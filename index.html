@@ -43,13 +43,21 @@ footer a{color:inherit;font-weight:700}
 <footer id="foot"></footer>
 <script>
 const DECKS=[{"file": "free-flashcards-maths-graphs.html", "key": "free-flashcards-maths-graphs-8300-foundation", "title": "Graphs", "tag": "Maths", "level": "GCSE Foundation", "n": 20, "bg": "#FCE8E8", "fg": "#9B1C1C"}, {"file": "free-flashcards-physics-electricity.html", "key": "free-flashcards-physics-current-potential-difference-and-resistance-8464", "title": "Electricity: current, potential difference and resistance", "tag": "Physics", "level": "GCSE Combined Science", "n": 40, "bg": "#E6F1FB", "fg": "#0C447C"}];
-const META={"title": "Pick a topic", "intro": "", "kicker": "FREE FLASHCARDS", "name": "Underground Learning", "blurb": "Free flashcards from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "navy": "#0D1B2A", "gold": "#D4AF37", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"40\" height=\"40\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"26\" height=\"26\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"};
+const META={"title": "Pick a topic", "intro": "", "kicker": "FREE FLASHCARDS", "name": "Underground Learning", "blurb": "Free flashcards from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "navy": "#0D1B2A", "gold": "#D4AF37", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"40\" height=\"40\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"26\" height=\"26\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
 const $=id=>document.getElementById(id);
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 function load(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){return {}}}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5)}
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
+const PING=META.ping||"";
+// plays counter: anonymous - the event, the deck, the round type and a card count; no name, no device code
+function ping(ev,deck,mode,cards){if(!PING)return;
+  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct");
+  try{fetch(u,{mode:"no-cors",keepalive:true,credentials:"omit"}).catch(()=>{})}catch(e){try{(new Image()).src=u}catch(e2){}}}
+// first page of the day on this device (hub or deck): 'new' if this device has never been here before
+function pingVisit(deck,known){if(!PING)return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
+  if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
 $("logo").innerHTML=META.logo;$("kick").textContent=META.kicker+" · "+META.name;$("title").textContent=META.title;
 $("foot").innerHTML=META.logo_s+'<span>'+esc(META.blurb)+' <a href="'+META.href+'" target="_blank" rel="noopener">'+esc(META.url)+'</a></span>';
 function draw(){
@@ -67,6 +75,7 @@ function draw(){
       '<div class="st"><span>'+state+'</span><span class="go">'+(seen?"Carry on":"Start")+' &rsaquo;</span></div></a>'}).join("");
 }
 draw();
+pingVisit("hub",!!load("flashcards:player").name);ping("hub","hub","",0);
 window.addEventListener("pageshow",draw);
 function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Object.assign({ulgFrame:1},m),"*")}catch(e){}}
 function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
