@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free flashcards - Underground Learning</title>
+<style>
+:root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--gold:#D4AF37;--navy:#0D1B2A}
+*{box-sizing:border-box}
+body{margin:0;font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+header{background:var(--navy);color:#fff;padding:14px 16px}
+.hrow{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto}
+.k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+h1{margin:2px 0 0;font-size:22px}
+main{max-width:760px;margin:0 auto;padding:12px}
+.strip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
+.pname{font-weight:800;font-size:16px}
+.lvl{background:var(--navy);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.streak{margin-left:auto;font-weight:700;color:#b45309}
+.intro{color:var(--muted);font-size:14px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+a.tile{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none}
+a.tile:hover,a.tile:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 2px var(--gold) inset}
+.meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.tag{font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px}
+.tt{font-weight:700;font-size:17px;margin:5px 0 8px}
+.bar{height:7px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.st{font-size:12px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between}
+.go{color:var(--navy);font-weight:700}
+footer{max-width:760px;margin:6px auto 18px;padding:0 16px;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
+footer svg{flex:none}
+footer a{color:inherit;font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="hrow"><span id="logo"></span><div><div class="k" id="kick"></div><h1 id="title"></h1></div></div></header>
+<main>
+<div class="strip" id="strip"></div>
+<p class="intro" id="intro"></p>
+<div class="tiles" id="tiles"></div>
+</main>
+<footer id="foot"></footer>
+<script>
+const DECKS=[{"file": "free-flashcards-maths-graphs.html", "key": "free-flashcards-maths-graphs-8300-foundation", "title": "Graphs", "tag": "Maths", "level": "GCSE Foundation", "n": 20, "bg": "#E6F1FB", "fg": "#0C447C"}, {"file": "free-flashcards-physics-electricity.html", "key": "free-flashcards-physics-current-potential-difference-and-resistance-8464", "title": "Electricity: current, potential difference and resistance", "tag": "Physics", "level": "GCSE Combined Science", "n": 40, "bg": "#EEEDFE", "fg": "#3C3489"}];
+const META={"title": "Pick a topic", "intro": "", "kicker": "FREE FLASHCARDS", "name": "Underground Learning", "blurb": "Free flashcards from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "navy": "#0D1B2A", "gold": "#D4AF37", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"40\" height=\"40\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"26\" height=\"26\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"};
+const $=id=>document.getElementById(id);
+function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
+function load(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){return {}}}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5)}
+function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
+$("logo").innerHTML=META.logo;$("kick").textContent=META.kicker+" · "+META.name;$("title").textContent=META.title;
+$("foot").innerHTML=META.logo_s+'<span>'+esc(META.blurb)+' <a href="'+META.href+'" target="_blank" rel="noopener">'+esc(META.url)+'</a></span>';
+function draw(){
+  const P=load("flashcards:player");
+  const st=P.day&&dayGap(P.day,today())<=1?(P.streak||0):0;
+  $("strip").innerHTML=P.name?'<span class="pname">'+esc(P.name)+'</span><span class="lvl">Level '+level(P.xp||0)+'</span>'+(st?'<span class="streak">\u{1F525} '+st+(st===1?' day':' days')+'</span>':'<span class="streak" style="color:var(--muted);font-weight:400">Play today to start a streak</span>')
+    :'<span>New here? Pick a topic below - you\'ll choose a player name first. No sign-up.</span>';
+  $("intro").textContent=META.intro||"";$("intro").style.display=META.intro?"":"none";
+  $("tiles").innerHTML=DECKS.map(d=>{
+    const s=load("flashcards:"+d.key),cs=s.cards||{};
+    const m=Object.keys(cs).filter(k=>(cs[k].s||0)>=2).length,seen=Object.keys(cs).length;
+    const state=!seen?"New":m+" of "+d.n+" mastered";
+    return '<a class="tile" href="'+d.file+'"><div class="meta"><span class="tag" style="background:'+d.bg+';color:'+d.fg+'">'+esc(d.tag)+'</span><span>'+esc(d.level)+' - '+d.n+' cards</span></div>'+
+      '<div class="tt">'+esc(d.title)+'</div><div class="bar"><i style="width:'+(100*m/d.n)+'%"></i></div>'+
+      '<div class="st"><span>'+state+'</span><span class="go">'+(seen?"Carry on":"Start")+' &rsaquo;</span></div></a>'}).join("");
+}
+draw();
+window.addEventListener("pageshow",draw);
+function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Object.assign({ulgFrame:1},m),"*")}catch(e){}}
+function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
+window.addEventListener("load",()=>{postH();frameMsg({top:1})});
+</script>
+</body>
+</html>
