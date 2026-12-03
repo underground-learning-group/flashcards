@@ -42,7 +42,7 @@ footer a{color:inherit;font-weight:700}
 </main>
 <footer id="foot"></footer>
 <script>
-const DECKS=[{"file": "free-flashcards-maths-graphs.html", "key": "free-flashcards-maths-graphs-8300-foundation", "title": "Graphs", "tag": "Maths", "level": "GCSE Foundation", "n": 20, "bg": "#FCE8E8", "fg": "#9B1C1C"}, {"file": "free-flashcards-physics-electricity.html", "key": "free-flashcards-physics-current-potential-difference-and-resistance-8464", "title": "Electricity: current, potential difference and resistance", "tag": "Physics", "level": "GCSE Combined Science", "n": 40, "bg": "#E6F1FB", "fg": "#0C447C"}];
+const DECKS=[{"file": "free-mathsladder-ratio.html", "key": "free-flashcards-mathsladder-ratio", "title": "Ratio: simplifying, sharing and ratio problems", "tag": "Maths", "level": "MathsLadder - 5 questions a day", "n": 5, "bg": "#FCE8E8", "fg": "#9B1C1C", "kind": "ladder"}, {"file": "free-mathsladder-percentages.html", "key": "free-flashcards-mathsladder-percentages", "title": "Percentages and percentage change", "tag": "Maths", "level": "MathsLadder - 5 questions a day", "n": 5, "bg": "#FCE8E8", "fg": "#9B1C1C", "kind": "ladder"}, {"file": "free-mathsladder-speed-density-pressure.html", "key": "free-flashcards-mathsladder-speed-density-pressure", "title": "Speed, density and pressure", "tag": "Maths", "level": "MathsLadder - 5 questions a day", "n": 5, "bg": "#FCE8E8", "fg": "#9B1C1C", "kind": "ladder"}, {"file": "free-mathsladder-circles.html", "key": "free-flashcards-mathsladder-circles", "title": "Circles, arcs, sectors and 3D solids", "tag": "Maths", "level": "MathsLadder - 5 questions a day", "n": 5, "bg": "#FCE8E8", "fg": "#9B1C1C", "kind": "ladder"}, {"file": "free-flashcards-maths-graphs.html", "key": "free-flashcards-maths-graphs-8300-foundation", "title": "Graphs", "tag": "Maths", "level": "GCSE Foundation", "n": 20, "bg": "#FCE8E8", "fg": "#9B1C1C"}, {"file": "free-flashcards-physics-electricity.html", "key": "free-flashcards-physics-current-potential-difference-and-resistance-8464", "title": "Electricity: current, potential difference and resistance", "tag": "Physics", "level": "GCSE Combined Science", "n": 40, "bg": "#E6F1FB", "fg": "#0C447C"}];
 const META={"title": "Pick a topic", "intro": "", "kicker": "FREE FLASHCARDS", "name": "Underground Learning", "blurb": "Free flashcards from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "navy": "#0D1B2A", "gold": "#D4AF37", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"40\" height=\"40\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"26\" height=\"26\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "privacy": "privacy.html"};
 const $=id=>document.getElementById(id);
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
@@ -67,6 +67,7 @@ function draw(){
     :'<span>New here? Pick a topic below - you\'ll choose a player name first. No sign-up.</span>';
   $("intro").textContent=META.intro||"";$("intro").style.display=META.intro?"":"none";
   $("tiles").innerHTML=DECKS.map(d=>{
+    if(d.kind==="ladder")return ladderTile(d);
     const s=load("flashcards:"+d.key),cs=s.cards||{};
     const m=Object.keys(cs).filter(k=>(cs[k].s||0)>=2).length,seen=Object.keys(cs).length;
     const state=!seen?"New":m+" of "+d.n+" mastered";
@@ -74,6 +75,13 @@ function draw(){
       '<div class="tt">'+esc(d.title)+'</div><div class="bar"><i style="width:'+(100*m/d.n)+'%"></i></div>'+
       '<div class="st"><span>'+state+'</span><span class="go">'+(seen?"Carry on":"Start")+' &rsaquo;</span></div></a>'}).join("");
 }
+// a MathsLadder tile: today's 5 questions - how far today's ladder has got, and whether the topic is mastered
+function ladderTile(d){const s=load("flashcards:"+d.key),days=s.days||{},r=days[today()],n=r?r.res.filter(x=>x).length:0,
+    sc=r?r.res.filter(x=>x&&x.first).length:0,m=s.m&&s.m.s>=2,any=Object.keys(days).length>0;
+  const state=!any?"New":n>=5?"Today: "+sc+" / 5 right first time":n?"Today: "+n+" of 5 done":"Today's ladder is ready";
+  return '<a class="tile" href="'+d.file+'"><div class="meta"><span class="tag" style="background:'+d.bg+';color:'+d.fg+'">'+esc(d.tag)+'</span><span>'+esc(d.level)+'</span>'+(m?'<span title="Topic mastered">\u{1F3C6}</span>':'')+'</div>'+
+    '<div class="tt">'+esc(d.title)+'</div><div class="bar"><i style="width:'+(20*n)+'%"></i></div>'+
+    '<div class="st"><span>'+state+'</span><span class="go">'+(n>=5?"Practise":n?"Carry on":"Climb")+' &rsaquo;</span></div></a>'}
 draw();
 pingVisit("hub",!!load("flashcards:player").name);ping("hub","hub","",0);
 window.addEventListener("pageshow",draw);
