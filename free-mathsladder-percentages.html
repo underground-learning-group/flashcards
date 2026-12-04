@@ -95,7 +95,7 @@ footer svg{flex:none}
 </style>
 </head>
 <body>
-<header><div class="hrow"><div><a class="hublink" id="hubLink" href="./">&lsaquo; All topics</a><div class="k" id="kick"></div><h1 id="title"></h1><div class="c" id="course"></div></div><div id="hlogo"></div></div></header>
+<header><div class="hrow"><div><a class="hublink" id="hubLink" href="mathsladder.html">&lsaquo; All topics</a><div class="k" id="kick"></div><h1 id="title"></h1><div class="c" id="course"></div></div><div id="hlogo"></div></div></header>
 <main>
 <section id="start">
   <div class="panel hidden" id="pick">
@@ -115,6 +115,8 @@ footer svg{flex:none}
     <p class="small" id="week" style="margin:6px 0 0"></p>
     <div class="hidden" id="lbStartWrap"><button class="linkbtn" id="lbOpen" style="margin-top:4px">&#127942; This week's top 10</button><div class="lb" id="lbStart"></div></div>
   </div>
+  <div class="panel" id="climbP"><h2>&#129495; How high have you climbed?</h2><div id="climbTxt" style="font-size:15px"></div>
+    <div class="xpbar" style="margin-top:8px"><i id="climbBar"></i></div><div class="small" id="climbNext" style="margin-top:4px"></div></div>
   <details class="fold" id="foldMe"><summary><span>My progress and badges</span><span class="chev">&#9662;</span></summary><div>
     <div class="xpbar"><i id="pxp"></i></div><div class="small" id="pxpt" style="margin-top:3px"></div>
     <div class="badges" id="pbadges"></div>
@@ -344,7 +346,7 @@ const TOPIC={rungs:[
     method:["Overall multiplier: "+eqn(fmt(1-p/100)+" × "+fmt(1-q/100)+" = "+fmt((1-p/100)*(1-q/100))),"Original price: "+eqn(money(S)+" ÷ "+fmt((1-p/100)*(1-q/100))+" = "+money(O))]}}
 ]]};
 
-const META={"key": "free-flashcards-mathsladder-percentages", "title": "Percentages and percentage change", "course": "GCSE Maths - Foundation and Higher", "codes": "R9", "hub": "./", "brand": {"name": "Underground Learning", "kicker": "MATHSLADDER", "kicker_title": "MathsLadder", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
+const META={"key": "free-flashcards-mathsladder-percentages", "title": "Percentages and percentage change", "course": "GCSE Maths - Foundation and Higher", "codes": "R9", "hub": "mathsladder.html", "brand": {"name": "Underground Learning", "kicker": "MATHSLADDER", "kicker_title": "MathsLadder", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
 const PING=META.ping||"",BOARD=META.board||"";
 const $=id=>document.getElementById(id);
 const KEY="flashcards:"+META.key,PKEY="flashcards:player";
@@ -352,6 +354,8 @@ const STEPS=["Foundation","Foundation","Crossover","Higher","Higher"];
 function load(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){return {}}}
 let store=load(KEY);store.days=store.days||{};store.m=store.m||{s:0,d:null};store.hist=store.hist||[];store.sent=store.sent||{};
 let P=load(PKEY);P.xp=P.xp||0;P.badges=P.badges||{};P.streak=P.streak||0;
+const CLIMB=[[5, "climb5", "🏠", "Stairs at Home"], [10, "climb10", "🪟", "Window Cleaner"], [20, "climb20", "🚒", "Firefighter"], [35, "climb35", "🧗", "Climbing Wall"], [50, "climb50", "👼", "Angel of the North"], [75, "climb75", "🏛", "Nelson's Column"], [100, "climb100", "⛪", "Crooked Spire"], [150, "climb150", "🕰", "Big Ben"], [200, "climb200", "🗼", "Blackpool Tower"], [300, "climb300", "🏙", "The Shard"], [400, "climb400", "⛰", "Mam Tor"], [500, "climb500", "🥾", "Kinder Scout"], [650, "climb650", "🏔", "Yr Wyddfa (Snowdon)"], [800, "climb800", "🏔", "Ben Nevis"], [1000, "climb1000", "🚩", "Everest - Top of the World"]];
+if(P.rungs==null){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf("flashcards:free-flashcards-mathsladder-")===0){const d=JSON.parse(localStorage.getItem(k)||"{}").days||{};Object.keys(d).forEach(t=>(d[t].res||[]).forEach(x=>{if(x&&x.ok)n++}))}}}catch(e){}P.rungs=n;try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -372,8 +376,8 @@ function makeSet(seed){const out=[];TOPIC.rungs.forEach((rung,i)=>{const R=makeR
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
 function lvlFloor(L){return 50*L*(L-1)}
 function streakNow(){if(!P.day)return 0;return dayGap(P.day,today())<=1?P.streak:0}
-const BADGES=[["first","\u{1F389}","First round"],["perfect","\u{1F3AF}","Perfect round"],["streak7","\u{1F525}","7-day streak"],["deck","\u{1F3C6}","Topic mastered"]];
-const BTIP={first:"finish your first round",perfect:"every question right first time",streak7:"play 7 days in a row",deck:"master a whole topic"};
+const BADGES=[["first","\u{1F389}","First round"],["perfect","\u{1F3AF}","Perfect round"],["streak7","\u{1F525}","7-day streak"],["deck","\u{1F3C6}","Topic mastered"]].concat(CLIMB.map(c=>[c[1],c[2],c[3]]));
+const BTIP={first:"finish your first round",perfect:"every question right first time",streak7:"play 7 days in a row",deck:"master a whole topic"};CLIMB.forEach(c=>BTIP[c[1]]="climb "+c[0]+" rungs");
 const ADJ=["Turbo","Swift","Brave","Clever","Cosmic","Mighty","Lucky","Sunny","Rapid","Bold","Bright","Calm","Epic","Golden","Happy","Jolly","Keen","Lively","Magic","Nimble","Noble","Quick","Royal","Shiny","Smart","Speedy","Stellar","Super","Wise","Zesty","Atomic","Electric","Solar","Lunar","Frosty","Daring","Dazzling","Mega","Fearless","Silver"];
 const ANI=["Otter","Panda","Falcon","Tiger","Koala","Dolphin","Fox","Owl","Penguin","Badger","Hedgehog","Lynx","Puffin","Rabbit","Gecko","Llama","Orca","Raven","Squirrel","Turtle","Wolf","Zebra","Bison","Cheetah","Eagle","Giraffe","Hawk","Heron","Jaguar","Kiwi","Lemur","Meerkat","Narwhal","Octopus","Panther","Robin","Walrus","Yak","Pelican","Kingfisher"];
 function ri(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}}
@@ -382,11 +386,17 @@ function newCode(){const A="abcdefghjkmnpqrstuvwxyz23456789";let s="";for(let i=
 let roundXP=0,newBadges=[],levelUps=[],combo=0,bestCombo=0;
 function touchStreak(){const t=today();if(P.day===t)return;P.streak=(P.day&&dayGap(P.day,t)===1)?(P.streak||0)+1:1;P.day=t;P.bestStreak=Math.max(P.bestStreak||0,P.streak);saveP();if(P.streak>=7)award("streak7")}
 function award(id){if(P.badges[id])return;P.badges[id]=today();saveP();newBadges.push(id)}
+function climbUp(){P.rungs=(P.rungs||0)+1;saveP();CLIMB.forEach(c=>{if(P.rungs>=c[0])award(c[1])})}
+function drawClimb(){const r=P.rungs||0,past=CLIMB.filter(c=>r>=c[0]),last=past[past.length-1],nx=CLIMB.find(c=>r<c[0]),lo=last?last[0]:0;
+  $("climbTxt").innerHTML="You've climbed <b>"+r+" rung"+(r===1?"":"s")+"</b>"+(last?" - past "+last[2]+" <b>"+last[3]+"</b>.":".");
+  $("climbBar").style.width=(nx?100*(r-lo)/(nx[0]-lo):100)+"%";
+  $("climbNext").innerHTML=nx?"Next: "+nx[2]+" <b>"+nx[3]+"</b> - "+(nx[0]-r)+" rung"+(nx[0]-r===1?"":"s")+" to go. Every question you get right is a rung, on any topic.":"You've reached the top of the world! \u{1F3C6}"}
 function gain(x){const L0=level(P.xp);P.xp+=x;roundXP+=x;saveP();const L1=level(P.xp);if(L1>L0)levelUps.push(L1)}
 function xpBar(){const L=level(P.xp),a=lvlFloor(L),b=lvlFloor(L+1);return {L:L,pc:100*(P.xp-a)/(b-a),to:b-P.xp}}
 function drawPlayer(){$("pname").textContent=P.name||"";const x=xpBar();$("plvl").textContent="Level "+x.L;$("pxp").style.width=x.pc+"%";
   $("pxpt").textContent=P.xp+" XP - "+x.to+" XP to level "+(x.L+1);const st=streakNow();$("pstreak").textContent=st?"\u{1F525} "+st+(st===1?" day":" days"):"";
-  $("pbadges").innerHTML=BADGES.map(b=>'<span class="badge'+(P.badges[b[0]]?"":" off")+'" title="'+(P.badges[b[0]]?"Earned ":"To earn: ")+BTIP[b[0]]+'">'+b[1]+" "+b[2]+"</span>").join("")}
+  const nxC=CLIMB.find(c=>!P.badges[c[1]]);
+  $("pbadges").innerHTML=BADGES.filter(b=>b[0].indexOf("climb")!==0||P.badges[b[0]]||(nxC&&nxC[1]===b[0])).map(b=>'<span class="badge'+(P.badges[b[0]]?"":" off")+'" title="'+(P.badges[b[0]]?"Earned ":"To earn: ")+BTIP[b[0]]+'">'+b[1]+" "+b[2]+"</span>").join("")}
 let pickSel=null;
 function drawPick(){const box=$("names");box.innerHTML="";pickSel=null;$("pickOK").disabled=true;const ns=new Set();while(ns.size<3)ns.add(rname());
   ns.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{pickSel=n;[...box.children].forEach(x=>x.classList.toggle("sel",x===b));$("pickOK").disabled=false};box.appendChild(b)})}
@@ -413,7 +423,7 @@ function rungMark(x){return !x?"":x.first?"✓":x.ok?"½":"✗"}
 function ladderHtml(res,cur,set){return STEPS.map((s,i)=>{const x=res?res[i]:null,ht=set&&set[i]&&set[i].ht;
   return '<div class="rung '+rungClass(x)+(i===cur?" now":"")+'"><span class="no">'+(i+1)+'</span><span class="lab">'+(i===4?"Top step":"Step "+(i+1))+' · '+s+(ht?' <span class="tag">HIGHER</span>':'')+'</span><span class="st">'+rungMark(x)+'</span></div>'}).join("")}
 function mastered(){return store.m.s>=2}
-function drawHome(){drawPlayer();const t=today(),r=dayRec(t),set=makeSet(META.key+"|"+t),n=r?r.res.filter(x=>x).length:0,done=r&&n>=5;
+function drawHome(){drawPlayer();drawClimb();const t=today(),r=dayRec(t),set=makeSet(META.key+"|"+t),n=r?r.res.filter(x=>x).length:0,done=r&&n>=5;
   $("ladder").innerHTML=ladderHtml(r?r.res:null,done?-1:n,set);
   $("todayH").textContent=done?"Today's ladder - done!":"Today's ladder";
   $("climb").textContent=!r||!n?"Climb today's ladder":done?"Today's score: "+r.res.filter(x=>x&&x.first).length+" / 5 - new questions tomorrow":"Carry on - question "+(n+1)+" of 5";
@@ -458,10 +468,11 @@ function submit(){if(answered||typed===""||typed==="-")return;const it=set[pos],
   const r=check(it,typedV);
   if(r.kind==="bad"){$("fb").innerHTML='<div class="fb warn">'+r.msg+'</div>';return}
   tries++;touchStreak();
-  if(r.ok){answered=true;const first=tries===1;combo=first?combo+1:0;bestCombo=Math.max(bestCombo,combo);
+  if(r.ok){answered=true;const first=tries===1;climbUp();combo=first?combo+1:0;bestCombo=Math.max(bestCombo,combo);
     const x=(first?15:5)+(first?Math.min(combo-1,5)*2:0);gain(x);$("pop").textContent="+"+x+" XP";$("combo").textContent=combo>1?"Combo x"+combo:"";
     finishQ({ok:true,first:first});drawBox("good");
-    $("fb").innerHTML='<div class="fb good"><b class="h">'+(first?"✓ Correct!":"✓ Correct on your second go.")+'</b>'+methodHtml(it,false)+'</div>';return}
+    const nb=newBadges.filter(id=>id.indexOf("climb")===0).map(id=>{const b=BADGES.find(y=>y[0]===id);return b?'<p class="won">'+b[1]+' <b>You climbed '+b[2]+'!</b> New badge.</p>':""}).join("");
+    $("fb").innerHTML='<div class="fb good"><b class="h">'+(first?"✓ Correct!":"✓ Correct on your second go.")+'</b>'+nb+methodHtml(it,false)+'</div>';return}
   combo=0;$("combo").textContent="";$("pop").textContent="";
   if(tries===1){drawBox("bad");
     $("fb").innerHTML=r.kind==="trap"?'<div class="fb warn"><b class="h">⚠ A common mistake</b>'+r.msg+' <b>Have another go.</b></div>':

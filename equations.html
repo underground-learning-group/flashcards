@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EquationsLadder - Free games - Underground Learning</title>
+<style>
+:root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--gold:#D4AF37;--navy:#0D1B2A;--good:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+header{background:var(--navy);color:#fff;padding:12px 16px 14px}
+.hrow{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto}
+.back{display:inline-block;color:var(--gold);font-size:14px;font-weight:700;text-decoration:none;margin:0 0 4px}
+.k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+h1{margin:2px 0 0;font-size:22px}
+main{max-width:760px;margin:0 auto;padding:12px}
+.strip{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
+.pname{font-weight:800;font-size:16px}
+.lvl{background:var(--navy);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.streak{margin-left:auto;font-weight:700;color:#b45309}
+.intro{color:var(--muted);font-size:14px;margin:0 0 12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:16px;margin:0 0 6px}
+.chal{background:var(--navy);color:#fff;border-radius:12px;padding:14px;margin-bottom:12px}
+.chal .k{margin-bottom:2px}.chal .what{font-size:17px;font-weight:700;margin:2px 0 10px}
+.chal a{display:block;text-align:center;background:var(--gold);color:var(--navy);font-weight:800;font-size:18px;border-radius:999px;padding:12px;text-decoration:none}
+.doors{display:flex;flex-direction:column;gap:10px}
+a.door{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:14px;color:inherit;text-decoration:none}
+a.door:hover,a.door:focus{box-shadow:0 0 0 2px var(--gold) inset;outline:none}
+.door .ic{font-size:34px;flex:none;width:46px;text-align:center}
+.door .tx{flex:1}.door .nm{font-weight:800;font-size:19px;color:var(--c)}.door .tg{font-size:14px;margin:2px 0 4px}.door .stat{font-size:13px;color:var(--muted)}
+.door .go{font-weight:800;color:var(--navy);white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+a.tile{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:inherit;text-decoration:none}
+a.tile:hover,a.tile:focus{border-color:var(--gold);outline:none;box-shadow:0 0 0 2px var(--gold) inset}
+.meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.tag{font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px}
+.tt{font-weight:700;font-size:17px;margin:5px 0 8px;flex:1}
+.eqt{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:24px;font-weight:800;color:var(--navy);margin:4px 0 0}
+.bar{height:7px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.st{font-size:12px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;gap:6px}
+.go{color:var(--navy);font-weight:700}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.badge{display:flex;align-items:center;gap:5px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff}
+.badge.off{opacity:.4;filter:grayscale(1)}
+details.fold{background:#fff;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+details.fold>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;font-size:15px;display:flex;justify-content:space-between}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>div{padding:0 16px 14px;font-size:14px}
+details.fold h3{font-size:14px;margin:10px 0 2px}
+.lvdots{display:flex;gap:4px}.lvdots i{width:14px;height:14px;border-radius:50%;background:var(--line);display:block}.lvdots i.on{background:var(--good)}
+footer{max-width:760px;margin:6px auto 18px;padding:0 16px;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
+footer svg{flex:none}
+footer a{color:inherit;font-weight:700}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="hrow"><span id="logo"></span><div><a class="back hidden" id="back" href="index.html">&lsaquo; All games</a><div class="k" id="kick"></div><h1 id="title"></h1></div></div></header>
+<main>
+<div class="strip" id="strip"></div>
+<p class="intro" id="intro"></p>
+<div id="body"></div>
+</main>
+<footer id="foot"></footer>
+<script>
+const DATA={"flashcards": [{"file": "free-flashcards-physics-electricity.html", "key": "free-flashcards-physics-current-potential-difference-and-resistance-8464", "title": "Electricity: current, potential difference and resistance", "tag": "Physics", "level": "GCSE Combined Science", "n": 40, "bg": "#E6F1FB", "fg": "#0C447C"}, {"file": "free-flashcards-chemistry-atomic-structure.html", "key": "free-flashcards-chemistry-atomic-structure-8464", "title": "Atomic structure", "tag": "Chemistry", "level": "GCSE Combined Science", "n": 39, "bg": "#FDF4C7", "fg": "#7A5A00"}, {"file": "free-flashcards-biology-cell-structure.html", "key": "free-flashcards-biology-cell-structure-8464", "title": "Cell structure", "tag": "Biology", "level": "GCSE Combined Science", "n": 37, "bg": "#EAF3DE", "fg": "#27500A"}], "mathsladder": [{"file": "free-mathsladder-ratio.html", "key": "free-flashcards-mathsladder-ratio", "title": "Ratio: simplifying, sharing and ratio problems", "tag": "Maths", "level": "GCSE Maths - Foundation and Higher", "bg": "#FCE8E8", "fg": "#9B1C1C"}, {"file": "free-mathsladder-percentages.html", "key": "free-flashcards-mathsladder-percentages", "title": "Percentages and percentage change", "tag": "Maths", "level": "GCSE Maths - Foundation and Higher", "bg": "#FCE8E8", "fg": "#9B1C1C"}, {"file": "free-mathsladder-speed-density-pressure.html", "key": "free-flashcards-mathsladder-speed-density-pressure", "title": "Speed, density and pressure", "tag": "Maths", "level": "GCSE Maths - Foundation and Higher", "bg": "#FCE8E8", "fg": "#9B1C1C"}, {"file": "free-mathsladder-circles.html", "key": "free-flashcards-mathsladder-circles", "title": "Circles, arcs, sectors and 3D solids", "tag": "Maths", "level": "GCSE Maths - Foundation and Higher", "bg": "#FCE8E8", "fg": "#9B1C1C"}], "equations": [{"file": "free-equationsladder-v-ir.html", "key": "free-flashcards-equationsladder-v-ir", "eq": "V = I R", "eq_text": "V = I R", "title": "Potential difference, current and resistance", "tag": "Physics", "bg": "#E6F1FB", "fg": "#0C447C"}, {"file": "free-equationsladder-e-pt.html", "key": "free-flashcards-equationsladder-e-pt", "eq": "E = P t", "eq_text": "E = P t", "title": "Energy transferred, power and time", "tag": "Physics", "bg": "#E6F1FB", "fg": "#0C447C"}, {"file": "free-equationsladder-kinetic-energy.html", "key": "free-flashcards-equationsladder-kinetic-energy", "eq": "E<sub>k<\/sub> = ½ m v²", "eq_text": "Ek = ½mv²", "title": "Kinetic energy", "tag": "Physics", "bg": "#E6F1FB", "fg": "#0C447C"}]};
+const META={"page": "equations", "kicker": "EQUATIONSLADDER", "name": "Underground Learning", "title": "Pick an equation", "intro": "GCSE Physics equations - 5 levels: Substitute, Rearrange, Traps, Standard form and rounding, Units. New numbers every time. Don't fall into the trap!", "blurb": "Free revision games from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"40\" height=\"40\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"26\" height=\"26\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "pingdeck": "free-flashcards-hub-equations", "games": [{"id": "flashcards", "name": "Science Flashcards", "icon": "🃏", "colour": "#3E8E89", "file": "flashcards.html", "tagline": "Flip, test yourself and race the clock. Biology, Chemistry and Physics."}, {"id": "mathsladder", "name": "MathsLadder", "icon": "🪜", "colour": "#9B1C1C", "file": "mathsladder.html", "tagline": "5 maths questions a day, each one harder than the last. How high can you climb?"}, {"id": "equations", "name": "EquationsLadder", "icon": "⚡", "colour": "#0C447C", "file": "equations.html", "tagline": "GCSE Physics equations - 5 levels. Don't fall into the trap!"}], "fcb": [["first", "🎉", "First round", "finish your first round"], ["perfect", "🎯", "Perfect round", "every question right first time"], ["streak7", "🔥", "7-day streak", "play 7 days in a row"], ["deck", "🏆", "Mastered", "master a whole deck, ladder or equation"], ["speed", "⚡", "Speed demon", "15 or more in a full flashcard speed round"]], "skb": [["sk_rearr", "🔀", "Rearrange This", "10 rearranging questions right first time in a row"], ["sk_trap", "🪤", "Trap Master", "10 trap questions right first time in a row"], ["sk_std", "📏", "Good Form", "10 standard form answers right first time in a row"], ["sk_sf", "🎖️", "Person of Significance", "10 significant figure answers right first time in a row"], ["sk_dp", "🔢", "Decimally Placed", "10 decimal place answers right first time in a row"], ["sk_unit", "🥷", "Unit Ninja", "10 answers with the right number AND unit in a row"]], "skk": {"sk_rearr": "rearrange", "sk_trap": "trap", "sk_std": "std", "sk_sf": "sf", "sk_dp": "dp", "sk_unit": "unit"}};
+const CLIMB=[[5, "climb5", "🏠", "Stairs at Home"], [10, "climb10", "🪟", "Window Cleaner"], [20, "climb20", "🚒", "Firefighter"], [35, "climb35", "🧗", "Climbing Wall"], [50, "climb50", "👼", "Angel of the North"], [75, "climb75", "🏛", "Nelson's Column"], [100, "climb100", "⛪", "Crooked Spire"], [150, "climb150", "🕰", "Big Ben"], [200, "climb200", "🗼", "Blackpool Tower"], [300, "climb300", "🏙", "The Shard"], [400, "climb400", "⛰", "Mam Tor"], [500, "climb500", "🥾", "Kinder Scout"], [650, "climb650", "🏔", "Yr Wyddfa (Snowdon)"], [800, "climb800", "🏔", "Ben Nevis"], [1000, "climb1000", "🚩", "Everest - Top of the World"]];
+const $=id=>document.getElementById(id);
+function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
+function load(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){return {}}}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function stamp(){return new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5)}
+function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
+const PING=META.ping||"";
+// plays counter: anonymous - the event, the deck, the round type and a card count; no name, no device code
+function ping(ev,deck,mode,cards){if(!PING)return;
+  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct");
+  try{fetch(u,{mode:"no-cors",keepalive:true,credentials:"omit"}).catch(()=>{})}catch(e){try{(new Image()).src=u}catch(e2){}}}
+// first page of the day on this device (hub or deck): 'new' if this device has never been here before
+function pingVisit(deck,known){if(!PING)return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
+  if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
+$("logo").innerHTML=META.logo;$("kick").textContent=META.kicker+" · "+META.name;$("title").textContent=META.title;
+if(META.page!=="landing")$("back").classList.remove("hidden");
+$("foot").innerHTML=META.logo_s+'<span>'+esc(META.blurb)+' <a href="'+META.href+'" target="_blank" rel="noopener">'+esc(META.url)+'</a>'+(META.privacy?' · <a href="'+META.privacy+'">Privacy</a>':'')+'</span>';
+// ---------------------------------------------------------------- progress read from this device
+function fcState(d){const s=load("flashcards:"+d.key),cs=s.cards||{};const m=Object.keys(cs).filter(k=>(cs[k].s||0)>=2).length,seen=Object.keys(cs).length;
+  const played=(s.hist||[]).some(h=>h.date===stamp())||Object.keys(cs).some(k=>cs[k].last===today());return {m:m,seen:seen,played:played}}
+function mlState(d){const s=load("flashcards:"+d.key),days=s.days||{},r=days[today()],n=r?r.res.filter(x=>x).length:0;
+  return {n:n,sc:r?r.res.filter(x=>x&&x.first).length:0,m:s.m&&s.m.s>=2,any:Object.keys(days).length>0}}
+function eqState(d){const s=load("flashcards:"+d.key),days=s.days||{},r=days[today()],n=r?r.res.filter(x=>x).length:0,best=s.best||{};
+  return {n:n,sc:r?r.res.filter(x=>x&&x.first).length:0,m:s.m&&s.m.s>=2,any:Object.keys(days).length>0||Object.keys(best).length>0,best:best}}
+function rungs(){const P=load("flashcards:player");return P.rungs||0}
+function climbHtml(){const r=rungs(),past=CLIMB.filter(c=>r>=c[0]),last=past[past.length-1],nx=CLIMB.find(c=>r<c[0]),lo=last?last[0]:0;
+  return "You've climbed <b>"+r+" rung"+(r===1?"":"s")+"</b>"+(last?" - past "+last[2]+" <b>"+last[3]+"</b>.":".")+
+    '<div class="bar" style="margin:6px 0 4px"><i style="width:'+(nx?100*(r-lo)/(nx[0]-lo):100)+'%"></i></div><span style="font-size:13px;color:var(--muted)">'+
+    (nx?"Next: "+nx[2]+" "+esc(nx[3])+" - "+(nx[0]-r)+" to go. Every MathsLadder question you get right is a rung.":"Top of the world!")+"</span>"}
+function badgeHtml(list,P){return '<div class="badges">'+list.map(b=>'<span class="badge'+(P.badges&&P.badges[b[0]]?"":" off")+'" title="'+(P.badges&&P.badges[b[0]]?"Earned ":"To earn: ")+esc(b[3])+'">'+b[1]+" "+esc(b[2])+"</span>").join("")+"</div>"}
+// ---------------------------------------------------------------- tiles
+function fcTile(d){const s=fcState(d),state=!s.seen?"New":s.m+" of "+d.n+" mastered";
+  return '<a class="tile" href="'+d.file+'"><div class="meta"><span class="tag" style="background:'+d.bg+';color:'+d.fg+'">'+esc(d.tag)+'</span><span>'+esc(d.level)+' - '+d.n+' cards</span></div>'+
+    '<div class="tt">'+esc(d.title)+'</div><div class="bar"><i style="width:'+(100*s.m/d.n)+'%"></i></div><div class="st"><span>'+state+'</span><span class="go">'+(s.seen?"Carry on":"Start")+' &rsaquo;</span></div></a>'}
+function mlTile(d){const s=mlState(d),state=!s.any?"New":s.n>=5?"Today: "+s.sc+" / 5 right first time":s.n?"Today: "+s.n+" of 5 done":"Today's ladder is ready";
+  return '<a class="tile" href="'+d.file+'"><div class="meta"><span class="tag" style="background:'+d.bg+';color:'+d.fg+'">Maths</span><span>5 questions a day</span>'+(s.m?'<span title="Topic mastered">\u{1F3C6}</span>':'')+'</div>'+
+    '<div class="tt">'+esc(d.title)+'</div><div class="bar"><i style="width:'+(20*s.n)+'%"></i></div><div class="st"><span>'+state+'</span><span class="go">'+(s.n>=5?"Practise":s.n?"Carry on":"Climb")+' &rsaquo;</span></div></a>'}
+function eqTile(d){const s=eqState(d),state=!s.any?"New":s.n>=10?"Today's 10: "+s.sc+" / 10":s.n?"Today's 10: "+s.n+" done":"Today's 10 is ready";
+  const dots='<span class="lvdots" title="Levels with 10 in a row">'+[0,1,2,3,4].map(i=>'<i class="'+((s.best[i]||0)>=10?"on":"")+'"></i>').join("")+'</span>';
+  return '<a class="tile" href="'+d.file+'"><div class="meta"><span class="tag" style="background:'+d.bg+';color:'+d.fg+'">Physics</span><span>5 levels</span>'+(s.m?'<span title="Equation mastered">\u{1F3C6}</span>':'')+'</div>'+
+    '<div class="eqt">'+d.eq+'</div><div class="tt" style="font-size:15px;margin-top:2px">'+esc(d.title)+'</div><div class="bar"><i style="width:'+(10*s.n)+'%"></i></div>'+
+    '<div class="st"><span>'+state+'</span>'+dots+'<span class="go">'+(s.any?"Carry on":"Start")+' &rsaquo;</span></div></a>'}
+// ---------------------------------------------------------------- today's challenge (landing): one tap into something not done today
+function challenge(){const day=Math.floor(Date.parse(today()+"T12:00:00Z")/864e5);
+  const lists={flashcards:DATA.flashcards.map(d=>({d:d,done:fcState(d).played,label:"Science Flashcards - "+d.title,what:"today's cards"})),
+    mathsladder:DATA.mathsladder.map(d=>({d:d,done:mlState(d).n>=5,label:"MathsLadder - "+d.title,what:"today's ladder"})),
+    equations:DATA.equations.map(d=>({d:d,done:eqState(d).n>=10,label:"EquationsLadder - "+d.eq_text,what:"today's 10"}))};
+  const order=["mathsladder","equations","flashcards"];for(let i=0;i<3;i++){const g=order[(day+i)%3],L=lists[g];if(!L.length)continue;
+    for(let j=0;j<L.length;j++){const c=L[(day+j)%L.length];if(!c.done)return c}}return null}
+// ---------------------------------------------------------------- pages
+function draw(){const P=load("flashcards:player");
+  const st=P.day&&dayGap(P.day,today())<=1?(P.streak||0):0;
+  $("strip").innerHTML=P.name?'<span class="pname">'+esc(P.name)+'</span><span class="lvl">Level '+level(P.xp||0)+'</span>'+(st?'<span class="streak">\u{1F525} '+st+(st===1?' day':' days')+'</span>':'<span class="streak" style="color:var(--muted);font-weight:400">Play today to start a streak</span>')
+    :'<span>New here? Pick a game - you\'ll choose a player name first. No sign-up.</span>';
+  $("intro").textContent=META.intro||"";$("intro").style.display=META.intro?"":"none";
+  let h="";
+  if(META.page==="landing"){const c=challenge();
+    h+='<div class="chal"><div class="k">Today\'s challenge</div>'+(c?'<div class="what">'+esc(c.label)+'</div><a href="'+c.d.file+'">Play '+c.what+' &rsaquo;</a>':'<div class="what">All done for today - brilliant! Come back tomorrow for new questions.</div>')+'</div>';
+    const fm=DATA.flashcards.reduce((a,d)=>a+fcState(d).m,0),fn=DATA.flashcards.reduce((a,d)=>a+d.n,0);
+    const sk=META.skb.filter(b=>P.badges&&P.badges[b[0]]).length,r=rungs(),nx=CLIMB.find(c=>r<c[0]);
+    const stat={flashcards:DATA.flashcards.length+" topics · "+fm+" of "+fn+" cards mastered",
+      mathsladder:DATA.mathsladder.length+" topics · "+r+" rung"+(r===1?"":"s")+" climbed"+(nx?" - next: "+nx[3]:""),
+      equations:DATA.equations.length+" equations · "+sk+" of "+META.skb.length+" skill badges"};
+    h+='<div class="doors">'+META.games.map(g=>'<a class="door" href="'+g.file+'" style="--c:'+g.colour+'"><span class="ic">'+g.icon+'</span><span class="tx"><div class="nm">'+esc(g.name)+'</div><div class="tg">'+esc(g.tagline)+'</div><div class="stat">'+stat[g.id]+'</div></span><span class="go">Play &rsaquo;</span></a>').join("")+'</div>';
+    const climbB=CLIMB.map(c=>[c[1],c[2],c[3],"climb "+c[0]+" rungs on MathsLadder"]);
+    const n=[].concat(META.fcb,climbB,META.skb).filter(b=>P.badges&&P.badges[b[0]]).length;
+    h+='<details class="fold"><summary><span>My badges ('+n+')</span><span>&#9662;</span></summary><div>'+
+      '<h3>All games</h3>'+badgeHtml(META.fcb,P)+'<h3>MathsLadder - how high have you climbed?</h3>'+badgeHtml(climbB,P)+'<h3>EquationsLadder - skills</h3>'+badgeHtml(META.skb,P)+
+      '<p style="font-size:12px;color:var(--muted)">Badges, XP and your streak are shared by every game, and saved in this browser on this device only.</p></div></details>'}
+  else if(META.page==="flashcards")h+='<div class="tiles">'+DATA.flashcards.map(fcTile).join("")+'</div>';
+  else if(META.page==="mathsladder")h+='<div class="panel"><h2>\u{1F9D7} How high have you climbed?</h2>'+climbHtml()+'</div><div class="tiles">'+DATA.mathsladder.map(mlTile).join("")+'</div>';
+  else if(META.page==="equations"){const S=P.skills||{};
+    h+='<div class="panel"><h2>Skill badges</h2><div style="font-size:13px;color:var(--muted)">10 right first time in a row on a skill - on any equations.</div>'+
+      '<div class="badges">'+META.skb.map(b=>{const k=META.skk[b[0]],run=S[k]?Math.min(S[k].run,10):0,got=P.badges&&P.badges[b[0]];
+        return '<span class="badge'+(got?"":" off")+'" title="'+esc(b[3])+'">'+b[1]+" "+esc(b[2])+(got?"":" "+run+"/10")+"</span>"}).join("")+'</div></div>'+
+      '<div class="tiles">'+DATA.equations.map(eqTile).join("")+'</div>'}
+  $("body").innerHTML=h}
+draw();window.addEventListener("pageshow",draw);
+pingVisit(META.pingdeck,!!load("flashcards:player").name);ping("hub",META.pingdeck,"",0);
+function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Object.assign({ulgFrame:1},m),"*")}catch(e){}}
+function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
+window.addEventListener("load",()=>{postH();frameMsg({top:1})});
+</script>
+</body>
+</html>
