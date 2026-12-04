@@ -371,13 +371,20 @@ function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5)}
 function weekStart(t){const d=new Date(t+"T12:00:00Z"),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10)}
-// plays counter: anonymous - the event, the deck, the round type and a card count; no name, no device code
+// plays counter: anonymous - the event, the deck, the round type and a card count; no name, no device code.
+// Since 4 Dec 2026 also: how many days this device has visited (a band: 1 / 2-5 / 6+), the device type (phone / tablet /
+// computer, from the screen size) and where the visit came from (?src= on the link, kept for this visit only).
+function pingExtra(){let vb="",dev="",src="";
+  try{const n=(JSON.parse(localStorage.getItem("flashcards:ping")||"{}")||{}).n||0;vb=n<1?"":n===1?"1":n<=5?"2-5":"6+"}catch(e){}
+  try{const w=Math.min(screen.width,screen.height);dev=w<600?"phone":(w<1024&&(navigator.maxTouchPoints||0)>0)?"tablet":"computer"}catch(e){}
+  try{const q=(new URLSearchParams(location.search).get("src")||"").toLowerCase();if(/^[a-z0-9-]{1,30}$/.test(q))sessionStorage.setItem("flashcards:src",q);src=sessionStorage.getItem("flashcards:src")||""}catch(e){}
+  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)}
 function ping(ev,deck,mode,cards){if(!PING)return;
-  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct");
+  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct")+pingExtra();
   try{fetch(u,{mode:"no-cors",keepalive:true,credentials:"omit"}).catch(()=>{})}catch(e){try{(new Image()).src=u}catch(e2){}}}
-// first page of the day on this device (hub or deck): 'new' if this device has never been here before
+// first page of the day on this device (hub or deck): 'new' if this device has never been here before; n = days visited
 function pingVisit(deck,known){if(!PING)return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
-  if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
+  if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t,n:(r.n||(r.day?1:0))+1}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ the questions: today's 5 are the same for everyone (seeded by topic + date)
 function makeSet(seed){const out=[];TOPIC.rungs.forEach((rung,i)=>{const R=makeR(seed+"|"+i);let it=null,k=0;
