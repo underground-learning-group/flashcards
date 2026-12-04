@@ -389,7 +389,7 @@ function touchStreak(){const t=today();if(P.day===t)return;P.streak=(P.day&&dayG
 function award(id){if(P.badges[id])return;P.badges[id]=today();saveP();newBadges.push(id)}
 function climbUp(){P.rungs=(P.rungs||0)+1;saveP();CLIMB.forEach(c=>{if(P.rungs>=c[0])award(c[1])})}
 function drawClimb(){const r=P.rungs||0,past=CLIMB.filter(c=>r>=c[0]),last=past[past.length-1],nx=CLIMB.find(c=>r<c[0]),lo=last?last[0]:0;
-  $("climbTxt").innerHTML="You've climbed <b>"+r+" rung"+(r===1?"":"s")+"</b>"+(last?" - past "+last[2]+" <b>"+last[3]+"</b>.":".");
+  $("climbTxt").innerHTML="You've climbed <b>"+r+" rung"+(r===1?"":"s")+"</b>."+(last?" Latest badge: "+last[2]+" <b>"+last[3]+"</b>.":"");
   $("climbBar").style.width=(nx?100*(r-lo)/(nx[0]-lo):100)+"%";
   $("climbNext").innerHTML=nx?"Next: "+nx[2]+" <b>"+nx[3]+"</b> - "+(nx[0]-r)+" rung"+(nx[0]-r===1?"":"s")+" to go. Every question you get right is a rung, on any topic.":"You've reached the top of the world! \u{1F3C6}"}
 function gain(x){const L0=level(P.xp);P.xp+=x;roundXP+=x;saveP();const L1=level(P.xp);if(L1>L0)levelUps.push(L1)}
@@ -469,10 +469,10 @@ function submit(){if(answered||typed===""||typed==="-")return;const it=set[pos],
   const r=check(it,typedV);
   if(r.kind==="bad"){$("fb").innerHTML='<div class="fb warn">'+r.msg+'</div>';return}
   tries++;touchStreak();
-  if(r.ok){answered=true;const first=tries===1;climbUp();combo=first?combo+1:0;bestCombo=Math.max(bestCombo,combo);
+  if(r.ok){answered=true;const first=tries===1;const nb0=newBadges.length;climbUp();combo=first?combo+1:0;bestCombo=Math.max(bestCombo,combo);
     const x=(first?15:5)+(first?Math.min(combo-1,5)*2:0);gain(x);$("pop").textContent="+"+x+" XP";$("combo").textContent=combo>1?"Combo x"+combo:"";
     finishQ({ok:true,first:first});drawBox("good");
-    const nb=newBadges.filter(id=>id.indexOf("climb")===0).map(id=>{const b=BADGES.find(y=>y[0]===id);return b?'<p class="won">'+b[1]+' <b>You climbed '+b[2]+'!</b> New badge.</p>':""}).join("");
+    const nb=newBadges.slice(nb0).filter(id=>id.indexOf("climb")===0).map(id=>{const b=BADGES.find(y=>y[0]===id);const c=CLIMB.find(y=>y[1]===id);return b?'<p class="won">'+b[1]+' <b>New badge: '+b[2]+'</b> - you\'ve climbed '+(c?c[0]:"")+' rungs!</p>':""}).join("");
     $("fb").innerHTML='<div class="fb good"><b class="h">'+(first?"✓ Correct!":"✓ Correct on your second go.")+'</b>'+nb+methodHtml(it,false)+'</div>';return}
   combo=0;$("combo").textContent="";$("pop").textContent="";
   if(tries===1){drawBox("bad");

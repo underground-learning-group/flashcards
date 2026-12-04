@@ -95,7 +95,7 @@ function eqState(d){const s=load("flashcards:"+d.key),days=s.days||{},r=days[tod
   return {n:n,sc:r?r.res.filter(x=>x&&x.first).length:0,m:s.m&&s.m.s>=2,any:Object.keys(days).length>0||Object.keys(best).length>0,best:best}}
 function rungs(){const P=load("flashcards:player");return P.rungs||0}
 function climbHtml(){const r=rungs(),past=CLIMB.filter(c=>r>=c[0]),last=past[past.length-1],nx=CLIMB.find(c=>r<c[0]),lo=last?last[0]:0;
-  return "You've climbed <b>"+r+" rung"+(r===1?"":"s")+"</b>"+(last?" - past "+last[2]+" <b>"+last[3]+"</b>.":".")+
+  return "You've climbed <b>"+r+" rung"+(r===1?"":"s")+"</b>."+(last?" Latest badge: "+last[2]+" <b>"+last[3]+"</b>.":"")+
     '<div class="bar" style="margin:6px 0 4px"><i style="width:'+(nx?100*(r-lo)/(nx[0]-lo):100)+'%"></i></div><span style="font-size:13px;color:var(--muted)">'+
     (nx?"Next: "+nx[2]+" "+esc(nx[3])+" - "+(nx[0]-r)+" to go. Every MathsLadder question you get right is a rung.":"Top of the world!")+"</span>"}
 function badgeHtml(list,P){return '<div class="badges">'+list.map(b=>'<span class="badge'+(P.badges&&P.badges[b[0]]?"":" off")+'" title="'+(P.badges&&P.badges[b[0]]?"Earned ":"To earn: ")+esc(b[3])+'">'+b[1]+" "+esc(b[2])+"</span>").join("")+"</div>"}
