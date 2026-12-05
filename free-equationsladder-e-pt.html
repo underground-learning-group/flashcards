@@ -157,6 +157,7 @@ s{text-decoration-thickness:2px;text-decoration-color:var(--bad)}
     <ul><li><b>Level 1 - Substitute:</b> the thing you want is already on its own. Write the equation, put the numbers in, work it out.</li>
     <li><b>Level 2 - Rearrange:</b> the thing you want isn't on its own. Substitute the numbers first, then rearrange.</li>
     <li><b>Level 3 - Traps:</b> watch the units! <b>Don't fall into the trap.</b> For a prefix, <b>cross out the prefix and write the power of ten</b>: 54 <s>m</s>A = 54 × 10⁻³ A, 240 <s>k</s>W = 240 × 10³ W. Minutes and hours go into seconds (× 60, × 3600).
+      <br><b>The eight prefixes:</b> T (tera) × 10¹², G (giga) × 10⁹, M (mega) × 10⁶, k (kilo) × 10³, c (centi) × 10⁻², m (milli) × 10⁻³, μ (micro) × 10⁻⁶, n (nano) × 10⁻⁹.
       <br><b>The kg trap:</b> mass is the odd one out - the SI unit is <b>already</b> the kilogram. Grams need changing (250 g = 250 × 10⁻³ kg), but leave kg alone.</li>
     <li><b>Level 4 - Standard form and rounding:</b> give the answer exactly as the question asks - in standard form, to a number of significant figures, or to a number of decimal places. Use the <b>× 10ⁿ</b> key for standard form.</li>
     <li><b>Level 5 - Units:</b> work out the number <b>and</b> pick the unit. Exam questions often say "give the unit" - it's a mark you shouldn't lose.</li></ul>
@@ -308,7 +309,8 @@ function p10(e){return "10"+sup(e)}                                    // 10⁻�
 function roundSF(x,n){if(x===0)return 0;const e=Math.floor(Math.log10(Math.abs(x)))-n+1,p=Math.pow(10,e);return Math.round(x/p+(x>=0?1e-9:-1e-9))*p}
 function truncSF(x,n){if(x===0)return 0;const e=Math.floor(Math.log10(Math.abs(x)))-n+1,p=Math.pow(10,e);return Math.trunc(x/p+1e-9)*p}
 function truncDP(x,n){const p=Math.pow(10,n);return Math.trunc(x*p+1e-9)/p}
-function near(a,b){return Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(b))+1e-12}
+// relative (5 Dec 2026): the old fixed 1e-9 floor treated tiny values (10⁻⁷ s periods) as equal after rounding
+function near(a,b){return Math.abs(a-b)<=1e-9*Math.max(Math.abs(a),Math.abs(b))+1e-300}
 // expo(x): the power of ten of x in standard form
 function expo(x){return Math.floor(Math.log10(Math.abs(x))+1e-12)}
 // fmtSF: x to n significant figures as an ordinary number, keeping zeros that count ("0.0450", "6.20")
@@ -339,8 +341,14 @@ function looseSame(x,s,v){if(near(x,v))return true;const k=sigOf(s);return k>=2&
 const UNITS={"Ω":["ohms","resistance"],"V":["volts","potential difference"],"A":["amps","current"],"W":["watts","power"],"J":["joules","energy"],
   "s":["seconds","time"],"kg":["kilograms","mass"],"g":["grams","mass"],"m/s":["metres per second","speed"],"m/s²":["metres per second squared","acceleration"],
   "N":["newtons","force"],"N/kg":["newtons per kilogram","gravitational field strength"],"C":["coulombs","charge"],"m":["metres","distance"],"Hz":["hertz","frequency"],
-  "kg m/s":["kilogram metres per second","momentum"],"Pa":["pascals","pressure"],"kg/m³":["kilograms per cubic metre","density"],"m³":["cubic metres","volume"]};
+  "kg m/s":["kilogram metres per second","momentum"],"Pa":["pascals","pressure"],"kg/m³":["kilograms per cubic metre","density"],"m³":["cubic metres","volume"],
+  "T":["tesla","magnetic flux density"],"N/m":["newtons per metre","spring constant"],"J/kg":["joules per kilogram","specific latent heat"],
+  "J/kg °C":["joules per kilogram per degree Celsius","specific heat capacity"],"°C":["degrees Celsius","temperature change"],"%":["per cent","efficiency (as a percentage)"],
+  "N m":["newton metres","moment"],"turns":["turns","the number of turns on a coil"],"none":["no unit","magnification"],
+  "m²":["square metres","area"],"cm":["centimetres","length"],"mm":["millimetres","length"]};   // N m, turns, none: Physics-only sets (5 Dec 2026)
 function unitMsg(picked,right){const p=UNITS[picked],r=UNITS[right];
+  if(right==="none")return "Your number is right, but magnification has <b>no unit<\/b> - it is one length divided by another, so the units cancel.";
+  if(picked==="none")return "Your number is right, but this answer does have a unit. "+(r?r[1].charAt(0).toUpperCase()+r[1].slice(1):"It")+" is measured in "+(r?r[0]:"")+" ("+right+").";
   if(picked==="g"&&right==="kg")return "Your number is right, but it's in kilograms (kg), not grams. In physics calculations mass is always in kg - the SI unit.";
   return "Your number is right, but "+picked+" ("+(p?p[0]:picked)+") is the unit of "+(p?p[1]:"something else")+". "+(r?r[1].charAt(0).toUpperCase()+r[1].slice(1):"This")+" is measured in "+(r?r[0]:"")+" ("+right+")."}
 function trapHit(item,x,s){for(const t of item.traps||[]){if(!isFinite(t.v)||near(t.v,item.ans.v)||looseSame(item.ans.v,s,t.v))continue;
@@ -387,8 +395,10 @@ function eqCheck(item,typed,unit){const a=item.ans,s=String(typed).replace(/−/
 // the answer as it should be written
 function eqAnsHtml(item){const a=item.ans;let t;
   if(a.type==="std"){const p=stdParts(a.v,a.n);t=p.m+" × 10<sup>"+String(p.e).replace("-","−")+"<\/sup>"}
-  else if(a.type==="sf")t=fmtSF(a.v,a.n);else if(a.type==="dp")t=fmtDP(a.v,a.n);else t=num(a.v);
-  return t+" "+item.unit}
+  else if(a.type==="sf")t=fmtSF(a.v,a.n);else if(a.type==="dp")t=fmtDP(a.v,a.n);
+  else if(a.v>=1e7){const e=expo(a.v);t=fmt(rnd(a.v/Math.pow(10,e),6))+" × 10<sup>"+e+"<\/sup>"}   // big answers in standard form (5 Dec 2026)
+  else t=num(a.v);
+  return item.unit==="none"?t+" (no unit)":t+" "+item.unit}
 // what a student would type for the right answer (used by the tests)
 function eqCanon(item){const a=item.ans;
   if(a.type==="std"){const p=stdParts(a.v,a.n);return p.m+"e"+p.e}
@@ -396,7 +406,7 @@ function eqCanon(item){const a=item.ans;
   if(a.type==="dp")return fmtDP(a.v,a.n).replace(/,/g,"").replace(/−/g,"-");
   return String(rnd(a.v,10))}
 // a prefix written out the "Traps" way: cross out the prefix, write the power of ten
-const PFX={"k":3,"M":6,"G":9,"m":-3,"μ":-6,"n":-9,"c":-2};
+const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eight GCSE prefixes (tera added 5 Dec 2026)
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
@@ -405,6 +415,8 @@ function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
 // a long unrounded value in a worked line: 6 s.f. then "..."
 function lng(x){return fmtSF(x,6)+"..."}
+// "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
+function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
 // EquationsLadder - E = P t (energy transferred, power and time)
 // Levels: 1 Substitute, 2 Rearrange, 3 Traps, 4 Standard form and rounding, 5 Units. Substitute first, then rearrange.
@@ -412,6 +424,8 @@ const APPL=["lamp","heater","motor","fan","hairdryer","toaster","kettle"];
 const UPOOL=["J","W","s","V","N","A"];
 // sfOK: the rounded answer must not end in a zero before the point (10, 20, 100, 450...) - ambiguous s.f., as exam boards avoid (5 Dec 2026)
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
+// sciX: an exact big or small number written in standard form for a worked line (7.2 × 10¹²)
+function sciX(x){const e=expo(x),m=rnd(x/Math.pow(10,e),6);return fmt(m)+" × "+p10(e)}
 const EQ={levels:[
 // ---- level 1: substitute (E is the subject)
 [function(R){const P=R.pick([5,10,20,40,60,100,150,200,500,800,1000,1200,2000]),t=R.pick([2,4,5,8,10,20,30,45,60,90,120,300]),E=P*t,ap=R.pick(APPL);
@@ -450,7 +464,23 @@ const EQ={levels:[
   return {q:aN(P,1)+" "+P+" W microwave oven transfers "+fmt(kJ)+" kJ of energy.<br>How long was it switched on for? Give your answer in seconds.",ans:{type:"num",v:t},unit:"s",skills:["trap","rearrange"],
     traps:[{v:kJ/P,m:"Trap! The energy is in <b>kilojoules<\/b>. Cross out the k and write × 10³: "+eqn(fmt(kJ)+" kJ = "+fmt(kJ)+" × 10³ J")+"."},
       {v:kJ/1000/P,m:"k (kilo) means × 10³ - a thousand - not × 10⁻³."},{v:E*P,m:"Rearrange "+eqn("E = P t")+": "+eqn("t = E ÷ P")+". You multiplied."}],
-    method:["Write the equation: "+eqn("E = P t"),"Trap - kilojoules: "+crossOut(kJ,"k","J"),"Substitute: "+eqn(fmt(kJ)+" × 10³ = "+P+" × t"),"Rearrange: "+eqn("t = "+fmt(kJ)+" × 10³ ÷ "+P+" = "+t+" s")]}}
+    method:["Write the equation: "+eqn("E = P t"),"Trap - kilojoules: "+crossOut(kJ,"k","J"),"Substitute: "+eqn(fmt(kJ)+" × 10³ = "+P+" × t"),"Rearrange: "+eqn("t = "+fmt(kJ)+" × 10³ ÷ "+P+" = "+t+" s")]}},
+// giga + hours (5 Dec 2026): a power station
+ function(R){const GW=R.pick([0.5,1.2,1.5,2,2.4,3]),h=R.pick([1,2,3,5,8,10,12,24]),E=GW*1e9*h*3600;
+  return {q:"A power station has a power output of "+fmt(GW)+" GW. It runs for "+h+" hour"+(h===1?"":"s")+".<br>Calculate the energy transferred in joules.",ans:{type:"num",v:E},unit:"J",skills:["trap"],
+    traps:[{v:GW*h,m:"Two traps! The power is in <b>gigawatts<\/b> and the time is in <b>hours<\/b>. G (giga) is × 10⁹; 1 hour = 3600 s."},
+      {v:GW*1e9*h,m:"Trap! The time is in <b>hours<\/b>. Change it to seconds: "+eqn(h+" × 3600 = "+fmt(h*3600)+" s")+"."},
+      {v:GW*h*3600,m:"Trap! The power is in <b>gigawatts<\/b>. Cross out the G and write × 10⁹: "+eqn(fmt(GW)+" GW = "+fmt(GW)+" × 10⁹ W")+"."},
+      {v:GW*1e6*h*3600,m:"G (giga) means × 10⁹ - a thousand million - not × 10⁶ (that's mega)."},{v:GW*1e9*h*60,m:"Nearly - 1 hour = 60 × 60 = 3600 s. You multiplied by 60 only once."}],
+    method:["Write the equation: "+eqn("E = P t"),"Trap - gigawatts: "+crossOut(GW,"G","W"),"Trap - hours: "+eqn(h+" hour"+(h===1?"":"s")+" = "+h+" × 3600 = "+fmt(h*3600)+" s"),"Substitute: "+eqn("E = "+fmt(GW)+" × 10⁹ × "+fmt(h*3600)),eqn("E = "+sciX(E)+" J")]}},
+// tera + hours (5 Dec 2026): find the power
+ function(R){const GW=R.pick([0.5,1,1.5,2,2.5,3,4]),h=R.pick([1,2,4,5,10,20]),TJ=rnd(GW*h*3.6,6),P=GW*1e9;
+  return {q:"A power station transfers "+fmt(TJ)+" TJ of energy in "+h+" hour"+(h===1?"":"s")+".<br>Calculate its power output in watts.",ans:{type:"num",v:P},unit:"W",skills:["trap","rearrange"],
+    traps:[{v:TJ/h,m:"Two traps! The energy is in <b>terajoules<\/b> and the time is in <b>hours<\/b>. T (tera) is × 10¹²; 1 hour = 3600 s."},
+      {v:TJ*1e12/h,m:"Trap! The time is in <b>hours<\/b>. Change it to seconds: "+eqn(h+" × 3600 = "+fmt(h*3600)+" s")+"."},
+      {v:TJ/(h*3600),m:"Trap! The energy is in <b>terajoules<\/b>. Cross out the T and write × 10¹²: "+eqn(fmt(TJ)+" TJ = "+fmt(TJ)+" × 10¹² J")+"."},
+      {v:TJ*1e9/(h*3600),m:"T (tera) means × 10¹² - a million million - not × 10⁹ (that's giga)."},{v:TJ*1e12*h*3600,m:"Rearrange "+eqn("E = P t")+": "+eqn("P = E ÷ t")+". You multiplied."}],
+    method:["Write the equation: "+eqn("E = P t"),"Trap - terajoules: "+crossOut(TJ,"T","J"),"Trap - hours: "+eqn(h+" hour"+(h===1?"":"s")+" = "+fmt(h*3600)+" s"),"Substitute: "+eqn(fmt(TJ)+" × 10¹² = P × "+fmt(h*3600)),"Rearrange: "+eqn("P = "+fmt(TJ)+" × 10¹² ÷ "+fmt(h*3600)+" = "+sciX(P)+" W")]}}
 ],
 // ---- level 4: standard form and rounding
 [function(R){const P=R.pick([1500,2000,2200,2500,3000,7000,9500,11000]),t=R.pick([3600,5400,7200,10800,14400,18000,28800]),E=P*t,n=R.pick([2,3]);
@@ -606,9 +636,9 @@ function drawQ(){tries=0;typed={m:"",e:null};unitSel=null;answered=false;const i
   $("qstep").textContent=mode==="daily"?"Question "+(pos+1)+" of 10 · "+lab:"Practice · "+lab;
   $("dots").innerHTML=mode==="daily"?res.map((x,i)=>'<i class="'+(x?(x.first?"ok":x.ok?"half":"x"):i===pos?"cur":"")+'"></i>').join(""):"";
   $("runbox").textContent=mode==="practice"?"Run: "+run+(store.best[pLv]?" · best "+store.best[pLv]:""):"";
-  $("qtext").innerHTML=it.q;$("unit").textContent=it.uopts?"":it.unit;
+  $("qtext").innerHTML=it.q;$("unit").textContent=it.uopts||it.unit==="none"?"":it.unit;
   $("units").classList.toggle("hidden",!it.uopts);
-  if(it.uopts){$("units").innerHTML='<span class="lab">Pick the unit</span>'+it.uopts.map(u=>'<button data-u="'+u+'">'+u+'</button>').join("");
+  if(it.uopts){$("units").innerHTML='<span class="lab">Pick the unit</span>'+it.uopts.map(u=>'<button data-u="'+u+'">'+(u==="none"?"no unit":u)+'</button>').join("");
     document.querySelectorAll("#units [data-u]").forEach(b=>b.onclick=()=>{if(answered)return;unitSel=b.dataset.u;document.querySelectorAll("#units [data-u]").forEach(x=>x.classList.toggle("sel",x===b));canCheck()})}
   $("fb").innerHTML="";$("next").classList.add("hidden");$("keys").classList.remove("hidden");$("keys").innerHTML=keyHtml();drawBox();
   document.querySelectorAll("#keys [data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));

@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>equationLadders - v² − u² = 2as</title>
+<style>
+:root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--good:#15803d;--bad:#b91c1c;--ht:#6d28d9;--gold:#D4AF37;--navy:#0D1B2A;--teal:#3E8E89}
+*{box-sizing:border-box}
+body{margin:0;font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.45}
+header{background:var(--navy);color:#fff;padding:10px 16px 12px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:720px;margin:0 auto}
+.hublink{display:inline-block;color:var(--gold);font-size:14px;font-weight:700;text-decoration:none;margin:0 0 4px}
+header .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+header h1{margin:2px 0 0;font-size:21px}
+header .c{font-size:13px;opacity:.85}
+main{max-width:720px;margin:0 auto;padding:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.panel h2{font-size:16px;margin:0 0 10px}
+button{font:inherit;border-radius:999px;border:1px solid var(--line);background:#fff;padding:10px 16px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--gold);border-color:var(--gold);color:var(--navy);font-weight:700}
+button:disabled{background:#e5e7eb!important;border-color:#d1d5db!important;color:#9ca3af!important;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.small{font-size:13px;color:var(--muted)}
+.linkbtn{border:0;background:none;padding:2px 4px;color:var(--muted);text-decoration:underline;font-size:13px;border-radius:0}
+.player{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.pname{font-weight:800;font-size:16px}
+.lvl{background:var(--navy);color:#fff;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700;white-space:nowrap}
+.streak{font-weight:700;white-space:nowrap;margin-left:auto}
+.xpbar{height:11px;background:var(--line);border-radius:99px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--gold);width:0;transition:width .5s}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.badge{display:flex;align-items:center;gap:5px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff}
+.badge.off{opacity:.4;filter:grayscale(1)}
+.names{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.names button{font-size:19px;font-weight:700;text-align:left;padding:12px 16px;border-radius:10px}
+.names button.sel{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold) inset}
+/* the ladder */
+.ladder{display:flex;flex-direction:column-reverse;gap:6px;margin:4px 0 12px;position:relative;padding-left:10px;border-left:6px solid #c9a227;border-right:6px solid #c9a227;border-radius:4px}
+.rung{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#fbfaf5;border:1px solid #efe7c8;border-radius:8px;font-size:14px}
+.rung .no{width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.rung .lab{flex:1}
+.rung .st{font-weight:800;font-size:16px;min-width:24px;text-align:center}
+.rung.ok{background:#ecf7ef;border-color:#bfe3c9}.rung.ok .st{color:var(--good)}
+.rung.half{background:#fff7e6;border-color:#f3d9a4}.rung.half .st{color:#b45309}
+.rung.no-{background:#fdeeee;border-color:#f2c4c4}.rung.no- .st{color:var(--bad)}
+.rung.now{box-shadow:0 0 0 2px var(--gold) inset}
+.big{font-size:18px;padding:14px;width:100%}
+.mast{font-size:14px;margin:8px 0 0}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;color:#fff;background:var(--ht);letter-spacing:.03em}
+/* question */
+.qtop{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.dots{display:flex;gap:5px;margin-left:auto}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block}
+.dots i.ok{background:var(--good)}.dots i.half{background:#d97706}.dots i.x{background:var(--bad)}.dots i.cur{background:var(--gold)}
+.qtext{font-size:19px;margin:6px 0 10px}
+.qtext .eq,.method .eq,.fb .eq{white-space:nowrap}
+.dgwrap{text-align:center;margin:4px 0 10px}.dgwrap svg{max-width:100%;height:auto}
+.ansrow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:700;margin:6px 0 10px}
+.ansbox{min-width:150px;max-width:70%;border:2px solid var(--navy);border-radius:10px;padding:8px 12px;text-align:center;background:#fff;min-height:48px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.ansbox.ph{color:#9ca3af;font-weight:400;font-size:16px;display:flex;align-items:center;justify-content:center}
+.ansbox.good{border-color:var(--good);background:#ecf7ef}.ansbox.bad{border-color:var(--bad);background:#fdeeee}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:360px;margin:0 auto}
+.keys button{font-size:22px;font-weight:700;padding:12px 0;border-radius:10px;background:#fff}
+.keys button.op{background:#f3f4f6}
+.keys button.go{grid-column:span 2;background:var(--gold);border-color:var(--gold);color:var(--navy);font-size:18px}
+.fb{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:15px}
+.fb.good{background:#ecf7ef;border:1px solid #bfe3c9}
+.fb.bad{background:#fdeeee;border:1px solid #f2c4c4}
+.fb.warn{background:#fff7e6;border:1px solid #f3d9a4}
+.fb b.h{display:block;margin-bottom:2px}
+.method{margin:6px 0 0;padding-left:18px}.method li{margin:3px 0}
+.hud{display:flex;gap:12px;font-weight:700;font-size:14px;min-height:22px;margin:4px 0}
+.hud .combo{color:#b45309}.hud .pop{color:var(--good)}
+.won{font-size:15px;margin:6px 0}
+.lb ol{margin:6px 0;padding:0;list-style:none}
+.lb li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);font-size:15px}
+.lb li .r{width:26px;font-weight:800;color:var(--muted);text-align:right}
+.lb li .s{margin-left:auto;font-weight:800}
+.lb li.me{background:#fdf6dc;border-radius:8px;font-weight:700}
+.lb .note{font-size:13px;color:var(--muted);margin:6px 0}
+details.fold{background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 10px}
+details.fold>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;font-size:15px;display:flex;justify-content:space-between}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold[open]>summary .chev{transform:rotate(180deg)}
+details.fold>div{padding:0 16px 14px;font-size:14px}
+details.fold h3{font-size:15px;margin:12px 0 4px}
+details.fold p,details.fold li{margin:4px 0}
+details.fold ul{margin:4px 0;padding-left:20px}
+footer{max-width:720px;margin:0 auto 24px;padding:0 16px;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
+footer a{color:inherit;font-weight:700}
+footer svg{flex:none}
+.hidden{display:none!important}
+@media (max-width:520px){.qtext{font-size:17px}.keys button{padding:11px 0}}
+/* EquationsLadder extras */
+.eqcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.eqbig{font-size:28px;font-weight:800;color:var(--navy);white-space:nowrap;font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.eqkey{font-size:13px;color:var(--muted);line-height:1.5}
+.eqkey b{color:var(--ink);font-family:Georgia,"Times New Roman",serif;font-style:italic}
+.d10{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 12px}
+.d10 .lv{font-size:11px;color:var(--muted);text-align:center;margin-bottom:2px}
+.d10 .pr{display:flex;gap:4px;justify-content:center}
+.d10 i{width:22px;height:22px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;color:#fff}
+.d10 i.ok{background:var(--good)}.d10 i.half{background:#d97706}.d10 i.x{background:var(--bad)}.d10 i.cur{background:var(--gold)}
+.levels{display:flex;flex-direction:column;gap:8px}
+.levels button{display:flex;align-items:center;gap:10px;text-align:left;border-radius:10px;padding:10px 12px}
+.levels .n{width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.levels .t{flex:1}.levels .t b{display:block}.levels .t span{font-size:12px;color:var(--muted)}
+.levels .best{font-size:12px;color:var(--muted);white-space:nowrap}
+.run{font-weight:800;color:var(--navy)}
+.units{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}
+.units button{min-width:64px;font-size:18px;font-weight:700;border-radius:10px;padding:8px 12px}
+.units button.sel{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold) inset;background:#fdf6dc}
+.units .lab{width:100%;text-align:center;font-size:13px;color:var(--muted)}
+.ansbox sup{font-size:.65em}
+.qeq{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;color:var(--navy)}
+.trapbox{background:#fff7e6;border:1px solid #f3d9a4;border-radius:10px;padding:8px 12px;font-size:14px;margin:8px 0}
+s{text-decoration-thickness:2px;text-decoration-color:var(--bad)}
+.ten{font-size:16px;font-weight:800;color:var(--good);text-align:center;margin:6px 0}
+</style>
+</head>
+<body>
+<header><div class="hrow"><div><a class="hublink" id="hubLink" href="equations.html">&lsaquo; All equations</a><div class="k" id="kick"></div><h1 id="title"></h1><div class="c" id="course"></div></div><div id="hlogo"></div></div></header>
+<main>
+<section id="start">
+  <div class="panel hidden" id="pick">
+    <h2>Pick your player name</h2>
+    <p class="small" style="margin:0">Choose one of these - or press <b>Shuffle</b> for three new ones. You never use your real name.</p>
+    <div class="names" id="names"></div>
+    <div class="row"><button id="shuffleNames">Shuffle</button><button class="primary" id="pickOK" disabled>That's me</button><button id="pickCancel">Cancel</button></div>
+  </div>
+  <div id="home">
+  <div class="panel" id="player"><div class="player"><span class="pname" id="pname"></span><button class="linkbtn" id="rename">Change name</button><span class="lvl" id="plvl"></span><span class="streak" id="pstreak"></span></div></div>
+  <div class="eqcard"><div class="eqbig" id="eqbig"></div><div class="eqkey" id="eqkey"></div></div>
+  <div class="panel" id="today">
+    <h2 id="todayH">Today's 10</h2>
+    <p class="small" style="margin:0 0 4px">Two questions from each level - the same 10 for everyone today.</p>
+    <div class="d10" id="d10"></div>
+    <button class="primary big" id="climb">Start today's 10</button>
+    <p class="mast" id="mast"></p>
+    <p class="small" id="week" style="margin:6px 0 0"></p>
+    <div class="hidden" id="lbStartWrap"><button class="linkbtn" id="lbOpen" style="margin-top:4px">&#127942; This week's top 10</button><div class="lb" id="lbStart"></div></div>
+  </div>
+  <div class="panel">
+    <h2>Practise a level</h2>
+    <p class="small" style="margin:0 0 10px">As many questions as you like - new numbers every time. Can you get <b>10 in a row</b>?</p>
+    <div class="levels" id="levels"></div>
+  </div>
+  <details class="fold" id="foldMe"><summary><span>My progress and badges</span><span class="chev">&#9662;</span></summary><div>
+    <div class="xpbar"><i id="pxp"></i></div><div class="small" id="pxpt" style="margin-top:3px"></div>
+    <div class="badges" id="pbadges"></div>
+    <h3>My last rounds</h3><div class="small" id="hist"></div>
+    <div class="row" style="margin-top:10px"><button id="copy">Copy my score</button><button id="reset">Reset this equation</button></div><div class="small" id="copied"></div>
+  </div></details>
+  <details class="fold" id="help"><summary><span>How it works</span><span class="chev">&#9662;</span></summary><div>
+    <h3>The five levels</h3>
+    <ul><li><b>Level 1 - Substitute:</b> the thing you want is already on its own. Write the equation, put the numbers in, work it out.</li>
+    <li><b>Level 2 - Rearrange:</b> the thing you want isn't on its own. Substitute the numbers first, then rearrange.</li>
+    <li><b>Level 3 - Traps:</b> watch the units! <b>Don't fall into the trap.</b> For a prefix, <b>cross out the prefix and write the power of ten</b>: 54 <s>m</s>A = 54 × 10⁻³ A, 240 <s>k</s>W = 240 × 10³ W. Minutes and hours go into seconds (× 60, × 3600).
+      <br><b>The eight prefixes:</b> T (tera) × 10¹², G (giga) × 10⁹, M (mega) × 10⁶, k (kilo) × 10³, c (centi) × 10⁻², m (milli) × 10⁻³, μ (micro) × 10⁻⁶, n (nano) × 10⁻⁹.
+      <br><b>The kg trap:</b> mass is the odd one out - the SI unit is <b>already</b> the kilogram. Grams need changing (250 g = 250 × 10⁻³ kg), but leave kg alone.</li>
+    <li><b>Level 4 - Standard form and rounding:</b> give the answer exactly as the question asks - in standard form, to a number of significant figures, or to a number of decimal places. Use the <b>× 10ⁿ</b> key for standard form.</li>
+    <li><b>Level 5 - Units:</b> work out the number <b>and</b> pick the unit. Exam questions often say "give the unit" - it's a mark you shouldn't lose.</li></ul>
+    <h3>Answering</h3>
+    <ul><li>Work it out on paper (you can use a calculator), then type your answer with the keypad and press <b>Check</b>.</li>
+    <li>If the answer doesn't come out exactly, give at least 2 significant figures (Levels 1, 2, 3 and 5).</li>
+    <li>Wrong first time? You get a hint and <b>one more go</b>. Then you see the answer, worked out step by step under <b>How to do it</b>.</li></ul>
+    <h3>Points, XP and badges</h3>
+    <ul><li><b>Today's 10:</b> your score is how many you get right first time. Your scores add up to this week's points - <b>Add my points</b> puts them on this week's top 10 (only your player name and points are shown).</li>
+    <li>Get all 10 right first time on <b>two different days</b> to <b>master</b> the equation.</li>
+    <li><b>Skill badges:</b> get 10 right first time in a row on a skill - on any equations - to earn <b>Rearrange This</b>, <b>Trap Master</b>, <b>Good Form</b> (standard form), <b>Person of Significance</b> (significant figures), <b>Decimally Placed</b> (decimal places) and <b>Unit Ninja</b>.</li></ul>
+    <p class="small">Your progress is saved in this browser on this device only.</p>
+  </div></details>
+  </div>
+</section>
+<section id="quiz" class="hidden">
+  <div class="panel">
+    <div class="qtop"><span id="qstep"></span><span class="dots" id="dots"></span></div>
+    <div class="hud" id="hud"><span class="combo" id="combo"></span><span class="pop" id="pop"></span><span class="run" id="runbox" style="margin-left:auto"></span></div>
+    <div class="qtext" id="qtext"></div>
+    <div class="ansrow"><div class="ansbox ph" id="ansbox">type your answer</div><span id="unit"></span></div>
+    <div class="units hidden" id="units"></div>
+    <div id="fb"></div>
+    <div class="keys" id="keys"></div>
+    <div class="row" style="justify-content:center;margin-top:12px"><button class="primary hidden" id="next">Next question &rsaquo;</button></div>
+    <div class="row" style="justify-content:center;margin-top:10px"><button class="linkbtn" id="quit">Stop for now</button></div>
+  </div>
+</section>
+<section id="done" class="hidden"><div class="panel">
+  <h2 id="dtitle"></h2><div class="d10" id="dd10"></div><div id="dgame"></div><div id="dtext"></div><div class="hidden" id="keep" style="margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff"><h2 style="margin:0 0 4px">Pick a player name</h2><p class="small" style="margin:0">It goes on your badges, and on this week's top 10 if you add your points. Choose one of these - you never use your real name. No email, no sign-up.</p><div class="names" id="knames"></div><div class="row"><button id="kShuffle">Shuffle</button><button class="primary" id="kOK" disabled>That's me</button><button class="linkbtn" id="kLater">Not now</button></div></div>
+  <div class="lb hidden" id="lbDoneWrap"><h2 style="margin:14px 0 4px">This week's leaderboard</h2>
+    <p class="note" id="lbNote"></p>
+    <div class="row"><button class="primary" id="lbSend">Add my points</button><button id="lbLook">See this week's top 10</button></div><div id="lbDone"></div></div>
+  <div class="row" style="margin-top:14px"><button id="back" class="primary">Back to the equation</button><button id="copy2">Copy my score</button></div><div class="small" id="copied2"></div>
+</div></section>
+</main>
+<footer id="foot"></footer>
+<script>
+// ===== MathsLadder core: seeded random numbers, number formatting, answer checking, simple diagrams =====
+// Shared by the ladder pages and by `mathsladder.py test` (run in Node), so what is tested is what students get.
+function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^=h>>>16)>>>0}}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+function makeR(seed){const f=mulberry(hashStr(String(seed))());
+  const R={rand:f,
+    int:(a,b)=>a+Math.floor(f()*(b-a+1)),
+    pick:a=>a[Math.floor(f()*a.length)],
+    chance:p=>f()<p,
+    shuffle:a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(f()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},
+    step:(a,b,s)=>{const n=Math.floor((b-a)/s);return a+s*Math.floor(f()*(n+1))}};
+  return R}
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a}
+function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e-6:-1e-6))/p}   // nudge so 2.45 -> 2.5, in units of the last digit
+// numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
+function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
+  if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
+  if(/e/.test(s))s=Number(s).toFixed(dp||0);
+  const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
+  if(i.length>4)i=i.replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return (neg?"−":"")+i+(d?"."+d:"")}
+function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,true))}
+function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation or worked line kept on one line
+// ---------------------------------------------------------------- answers
+// ans: {type:"num", v, dp}  correct to dp decimal places (more decimals accepted if they round right); no dp = exact
+//      {type:"money", v}     pounds, to the penny
+//      {type:"ratio", v:[a,b(,c)], simplest:true}
+//      {type:"mc", v:index, options:[...]}
+//      {type:"frac", v:[p,q]}     a fraction in its simplest form, typed like 11/12 (an equivalent fraction is "equiv"; 5 Dec 2026)
+function parseNum(s){s=String(s).replace(/[£,\s]/g,"").replace(/−/g,"-");
+  if(/^-?\d+\/\d+$/.test(s)){const [a,b]=s.split("/").map(Number);return b?a/b:NaN}
+  if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return Number(s)}
+function parseRatio(s){s=String(s).replace(/\s/g,"");if(!/^\d+(\.\d+)?(:\d+(\.\d+)?)+$/.test(s))return null;return s.split(":").map(Number)}
+function tolOf(ans){return ans.type==="money"?0.005+1e-9:(ans.dp==null?1e-9:0.5*Math.pow(10,-ans.dp)+1e-9)}
+// same(): does the typed answer match value v (a number or a ratio array)? 'equiv' = a ratio that is right but not simplest
+function same(ans,typed,v){
+  if(ans.type==="mc")return typed===v?"yes":"no";
+  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x))return "bad";
+    const val=Array.isArray(v)?v[0]/v[1]:v;if(Math.abs(x-val)>1e-9)return "no";const m=/^(\d+)\/(\d+)$/.exec(s);
+    return Array.isArray(v)&&m&&gcd(Number(m[1]),Number(m[2]))!==1?"equiv":"yes"}
+  if(ans.type==="ratio"){const p=parseRatio(typed);if(!p||p.length!==v.length)return "no";
+    if(p.every((x,i)=>Math.abs(x-v[i])<1e-9))return "yes";
+    const k=p[0]/v[0];if(k>0&&p.every((x,i)=>Math.abs(x-k*v[i])<1e-9))return "equiv";return "no"}
+  const x=parseNum(typed);if(!isFinite(x))return "bad";
+  return Math.abs(x-v)<=tolOf(ans)?"yes":"no"}
+// check(): {ok, kind: right|equiv|trap|wrong|bad, msg}
+function check(item,typed){const a=item.ans,r=same(a,typed,a.v);
+  if(r==="yes")return {ok:true,kind:"right"};
+  if(r==="bad")return {ok:false,kind:"bad",msg:"Type a number"+(a.type==="ratio"?" ratio, like 2:3":"")+"."};
+  if(r==="equiv")return {ok:false,kind:"equiv",msg:a.type==="frac"?"That's the right value, but it isn't in its simplest form - divide the top and the bottom by a common factor.":"That's an equivalent ratio, but it isn't in its simplest form - keep dividing until the parts have no common factor."};
+  for(const t of item.traps||[]){if(same(a,typed,t.v)==="yes")return {ok:false,kind:"trap",msg:t.m}}
+  return {ok:false,kind:"wrong",msg:null}}
+function ansText(item){const a=item.ans;
+  if(a.type==="mc")return a.options[a.v];
+  if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
+  if(a.type==="frac")return a.v[0]+"/"+a.v[1];
+  if(a.type==="money")return money(a.v);
+  return (item.pre||"")+fmt(a.v,a.dp)+(item.unit?" "+item.unit:"")}
+// ---------------------------------------------------------------- diagrams (SVG, labelled; 'Not drawn accurately')
+const SV={ink:"#1f2937",fill:"#e8eef6",line:"#0D1B2A"};
+function svgWrap(w,h,body){return '<svg class="dg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="diagram">'+body+
+  '<text x="'+(w-4)+'" y="'+(h-4)+'" font-size="10" text-anchor="end" fill="#6b7280">Not drawn accurately<\/text><\/svg>'}
+function txt(x,y,t,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+(o.s||14)+'" text-anchor="'+(o.a||"middle")+'" fill="'+SV.ink+'" font-weight="'+(o.b?700:400)+'">'+t+'<\/text>'}
+function dgCircle(label,kind){ // kind: 'r' radius line, 'd' diameter line
+  const cx=110,cy=85,r=62;let b='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/><circle cx="'+cx+'" cy="'+cy+'" r="2.5" fill="'+SV.line+'"/>';
+  if(kind==="d")b+='<line x1="'+(cx-r)+'" y1="'+cy+'" x2="'+(cx+r)+'" y2="'+cy+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx,cy-8,label);
+  else b+='<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+r)+'" y2="'+cy+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+r/2,cy-8,label);
+  return svgWrap(250,175,b)}
+function dgSemi(label){const cx=125,cy=120,r=85;
+  const b='<path d="M'+(cx-r)+' '+cy+' A'+r+' '+r+' 0 0 1 '+(cx+r)+' '+cy+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx,cy+20,label);
+  return svgWrap(260,160,b)}
+function dgSector(angle,label){const cx=120,cy=110,r=85,a=angle*Math.PI/180;
+  // sector drawn from the right-hand radius, anticlockwise; capped so the drawing stays readable
+  const show=Math.min(angle,300)*Math.PI/180,x2=cx+r*Math.cos(-show),y2=cy+r*Math.sin(-show),large=show>Math.PI?1:0;
+  let b='<path d="M'+cx+' '+cy+' L'+(cx+r)+' '+cy+' A'+r+' '+r+' 0 '+large+' 0 '+x2.toFixed(1)+' '+y2.toFixed(1)+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
+  b+=txt(cx+r/2,cy+18,label)+txt(cx+22*Math.cos(-show/2),cy+22*Math.sin(-show/2)+5,angle+"°",{s:13});
+  return svgWrap(250,200,b)}
+function dgCylinder(rl,hl){const cx=110,top=40,h=105,rx=55,ry=14;
+  let b='<path d="M'+(cx-rx)+' '+top+' V'+(top+h)+' A'+rx+' '+ry+' 0 0 0 '+(cx+rx)+' '+(top+h)+' V'+top+'" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
+  b+='<ellipse cx="'+cx+'" cy="'+top+'" rx="'+rx+'" ry="'+ry+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>';
+  b+='<line x1="'+cx+'" y1="'+top+'" x2="'+(cx+rx)+'" y2="'+top+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+rx/2,top-ry-6,rl,{s:13});
+  b+='<line x1="'+(cx+rx+14)+'" y1="'+top+'" x2="'+(cx+rx+14)+'" y2="'+(top+h)+'" stroke="'+SV.line+'" stroke-width="1.5"/>'+txt(cx+rx+20,top+h/2+5,hl,{a:"start",s:13});
+  return svgWrap(250,175,b)}
+function dgCone(rl,sl){const cx=110,ap=20,base=150,rx=60,ry=14;
+  let b='<path d="M'+(cx-rx)+' '+base+' L'+cx+' '+ap+' L'+(cx+rx)+' '+base+' A'+rx+' '+ry+' 0 0 1 '+(cx-rx)+' '+base+'" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
+  b+='<line x1="'+cx+'" y1="'+base+'" x2="'+(cx+rx)+'" y2="'+base+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+rx/2,base+ry+16,rl,{s:13});
+  b+=txt(cx+rx/2+14,(ap+base)/2-2,sl,{a:"start",s:13});
+  return svgWrap(250,205,b)}
+function dgHemi(label){const cx=125,cy=42,r=80,ry=16;
+  const b='<path d="M'+(cx-r)+' '+cy+' A'+r+' '+r+' 0 0 0 '+(cx+r)+' '+cy+'" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/><ellipse cx="'+cx+'" cy="'+cy+'" rx="'+r+'" ry="'+ry+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>'+
+    '<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+r)+'" y2="'+cy+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+r/2,cy-ry-6,label,{s:13});
+  return svgWrap(260,150,b)}
+function dgCuboid(a,b2,c){ // a = width (front), b2 = depth, c = height
+  const x=40,y=60,w=120,h=70,dx=40,dy=-30;
+  let s='<path d="M'+x+' '+y+' h'+w+' v'+h+' h-'+w+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
+  s+='<path d="M'+x+' '+y+' l'+dx+' '+dy+' h'+w+' l-'+dx+' '+(-dy)+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>';
+  s+='<path d="M'+(x+w)+' '+y+' l'+dx+' '+dy+' v'+h+' l-'+dx+' '+(-dy)+'" fill="#dde6f1" stroke="'+SV.line+'" stroke-width="2"/>';
+  s+=txt(x+w/2,y+h+18,a,{s:13})+txt(x+w+dx/2+14,y+h+dy/2+12,b2,{a:"start",s:13})+txt(x-6,y+h/2+5,c,{a:"end",s:13});
+  return svgWrap(250,165,s)}
+if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,parseNum,parseRatio,same,check,ansText,
+  dgCircle,dgSemi,dgSector,dgCylinder,dgCone,dgHemi,dgCuboid};
+
+// ===== EquationsLadder core (4 Dec 2026): loaded AFTER mathsladder_core.js (makeR, rnd, fmt, eqn come from there) =====
+// Answer checking for physics calculations: significant figures, decimal places, standard form, units.
+// Shared by the pages and by `equationsladder.py test` (Node), so what is tested is what students get.
+const SUPS={"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻"};
+function sup(e){return String(e).split("").map(c=>SUPS[c]||c).join("")}
+function p10(e){return "10"+sup(e)}                                    // 10⁻³
+function roundSF(x,n){if(x===0)return 0;const e=Math.floor(Math.log10(Math.abs(x)))-n+1,p=Math.pow(10,e);return Math.round(x/p+(x>=0?1e-9:-1e-9))*p}
+function truncSF(x,n){if(x===0)return 0;const e=Math.floor(Math.log10(Math.abs(x)))-n+1,p=Math.pow(10,e);return Math.trunc(x/p+1e-9)*p}
+function truncDP(x,n){const p=Math.pow(10,n);return Math.trunc(x*p+1e-9)/p}
+// relative (5 Dec 2026): the old fixed 1e-9 floor treated tiny values (10⁻⁷ s periods) as equal after rounding
+function near(a,b){return Math.abs(a-b)<=1e-9*Math.max(Math.abs(a),Math.abs(b))+1e-300}
+// expo(x): the power of ten of x in standard form
+function expo(x){return Math.floor(Math.log10(Math.abs(x))+1e-12)}
+// fmtSF: x to n significant figures as an ordinary number, keeping zeros that count ("0.0450", "6.20")
+function fmtSF(x,n){if(x===0)return "0";const e=expo(roundSF(x,n)),dp=Math.max(0,n-1-e);return fmt(roundSF(x,n),dp,true)}
+function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
+// standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
+function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
+function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
+// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
+function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// ---------------------------------------------------------------- what the student typed
+// typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
+function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
+  if(!/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/.test(s))return NaN;return Number(s)}
+function mantissa(s){return String(s).replace(/−/g,"-").split("e")[0]}
+function isStdTyped(s){return /e/.test(s)}
+// significant figures in what was typed (zeros at the front never count; zeros at the end do)
+function sigOf(s){let m=mantissa(s).replace("-","");if(!/[1-9]/.test(m))return 1;
+  if(m.indexOf(".")<0)return m.replace(/^0+/,"").length;
+  return m.replace(".","").replace(/^0+/,"").length}
+function dpOf(s){const m=mantissa(s),i=m.indexOf(".");return i<0?0:m.length-i-1}
+// right value to at least 2 s.f. (or exactly)?
+function looseSame(x,s,v){if(near(x,v))return true;const k=sigOf(s);return k>=2&&near(x,roundSF(v,k))}
+// ---------------------------------------------------------------- marking
+// item.ans: {type:"num", v}  levels 1-3 and 5: right if exact or correctly rounded to 2+ s.f.
+//           {type:"sf", v, n} / {type:"dp", v, n} / {type:"std", v, n}  level 4: the form is marked too
+// item.unit (the right unit); item.uopts (level 5: the unit picker); item.traps [{v, m}]
+const UNITS={"Ω":["ohms","resistance"],"V":["volts","potential difference"],"A":["amps","current"],"W":["watts","power"],"J":["joules","energy"],
+  "s":["seconds","time"],"kg":["kilograms","mass"],"g":["grams","mass"],"m/s":["metres per second","speed"],"m/s²":["metres per second squared","acceleration"],
+  "N":["newtons","force"],"N/kg":["newtons per kilogram","gravitational field strength"],"C":["coulombs","charge"],"m":["metres","distance"],"Hz":["hertz","frequency"],
+  "kg m/s":["kilogram metres per second","momentum"],"Pa":["pascals","pressure"],"kg/m³":["kilograms per cubic metre","density"],"m³":["cubic metres","volume"],
+  "T":["tesla","magnetic flux density"],"N/m":["newtons per metre","spring constant"],"J/kg":["joules per kilogram","specific latent heat"],
+  "J/kg °C":["joules per kilogram per degree Celsius","specific heat capacity"],"°C":["degrees Celsius","temperature change"],"%":["per cent","efficiency (as a percentage)"],
+  "N m":["newton metres","moment"],"turns":["turns","the number of turns on a coil"],"none":["no unit","magnification"],
+  "m²":["square metres","area"],"cm":["centimetres","length"],"mm":["millimetres","length"]};   // N m, turns, none: Physics-only sets (5 Dec 2026)
+function unitMsg(picked,right){const p=UNITS[picked],r=UNITS[right];
+  if(right==="none")return "Your number is right, but magnification has <b>no unit<\/b> - it is one length divided by another, so the units cancel.";
+  if(picked==="none")return "Your number is right, but this answer does have a unit. "+(r?r[1].charAt(0).toUpperCase()+r[1].slice(1):"It")+" is measured in "+(r?r[0]:"")+" ("+right+").";
+  if(picked==="g"&&right==="kg")return "Your number is right, but it's in kilograms (kg), not grams. In physics calculations mass is always in kg - the SI unit.";
+  return "Your number is right, but "+picked+" ("+(p?p[0]:picked)+") is the unit of "+(p?p[1]:"something else")+". "+(r?r[1].charAt(0).toUpperCase()+r[1].slice(1):"This")+" is measured in "+(r?r[0]:"")+" ("+right+")."}
+function trapHit(item,x,s){for(const t of item.traps||[]){if(!isFinite(t.v)||near(t.v,item.ans.v)||looseSame(item.ans.v,s,t.v))continue;
+    if(near(x,t.v)||looseSame(x,s,t.v)||(sigOf(s)>=2&&near(x,roundSF(t.v,sigOf(s)))))return t.m}return null}
+function formDiag(a,x,s){const n=a.n,std=isStdTyped(s),r=a.v;
+  if(a.type==="sf"){
+    const want=roundSF(r,n);
+    if(near(x,want)&&sigOf(s)===n&&(!std||(Math.abs(parseFloat(mantissa(s)))>=1&&Math.abs(parseFloat(mantissa(s)))<10)))return {ok:true};
+    if(near(x,want)&&sigOf(s)!==n)return {msg:"Give exactly "+n+" significant figures - you gave "+sigOf(s)+". Count from the first digit that isn't zero."};
+    if(!near(truncSF(r,n),want)&&near(x,truncSF(r,n))&&sigOf(s)===n)return {msg:"That's been cut off, not rounded. Look at the next digit: 5 or more rounds up."};
+    if(!near(rnd(r,n),want)&&near(x,rnd(r,n))&&!std)return {msg:"That's "+n+" decimal place"+(n>1?"s":"")+", not "+n+" significant figure"+(n>1?"s":"")+". Start counting at the first digit that isn't zero - zeros at the front don't count."};
+    if(looseSame(x,s,r))return {msg:"Right value - now round it to "+n+" significant figure"+(n>1?"s":"")+"."};
+    return null}
+  if(a.type==="dp"){
+    const want=rnd(r,n);
+    if(!std&&near(x,want)&&dpOf(s)===n)return {ok:true};
+    if(std&&looseSame(x,s,r))return {msg:"Right value, but this question wants an ordinary number to "+n+" decimal place"+(n>1?"s":"")+", not standard form."};
+    if(near(x,want)&&dpOf(s)<n)return {msg:"Give exactly "+n+" decimal places - keep the zero at the end (for example 3.50, not 3.5)."};
+    if(!near(truncDP(r,n),want)&&near(x,truncDP(r,n))&&dpOf(s)===n)return {msg:"That's been cut off, not rounded. Look at the next digit: 5 or more rounds up."};
+    if(!near(roundSF(r,n),want)&&near(x,roundSF(r,n)))return {msg:"That's "+n+" significant figure"+(n>1?"s":"")+". This question asks for "+n+" decimal place"+(n>1?"s":"")+" - "+n+" digit"+(n>1?"s":"")+" after the point."};
+    if(looseSame(x,s,r))return {msg:"Right value - now round it to "+n+" decimal place"+(n>1?"s":"")+"."};
+    return null}
+  if(a.type==="std"){
+    const want=roundSF(r,n),m=Math.abs(parseFloat(mantissa(s)));
+    if(std&&near(x,want)&&m>=1&&m<10&&sigOf(s)===n)return {ok:true};
+    if(!std&&looseSame(x,s,r))return {msg:"Right value - now write it in standard form: a number between 1 and 10, × 10 to a power. Use the × 10ⁿ key."};
+    if(std&&(m<1||m>=10)&&(looseSame(x,s,r)||near(x,want)||near(x,truncSF(r,n))))return {msg:"Not quite standard form - the first number must be between 1 and 10 (for example 36 × 10⁴ is written 3.6 × 10⁵)."};
+    if(std&&m>=1&&m<10&&sigOf(s)!==n&&(near(x,want)||looseSame(x,s,r)))return {msg:"Right value - now round the first number to exactly "+n+" significant figures."};
+    if(std&&!near(truncSF(r,n),want)&&near(x,truncSF(r,n)))return {msg:"That's been cut off, not rounded. Look at the next digit: 5 or more rounds up."};
+    const e=parseInt(s.split("e")[1],10);
+    if(std&&m>=1&&m<10&&e!==0&&near(parseFloat(mantissa(s))*Math.pow(10,-e),want))return {msg:"Check the sign of the power. Numbers smaller than 1 have a negative power of ten; numbers bigger than 10 have a positive one."};
+    return null}
+  return null}
+// eqCheck(item, typed, unitPicked) -> {ok, kind: right|bad|trap|form|unit|wrong, msg}
+function eqCheck(item,typed,unit){const a=item.ans,s=String(typed).replace(/−/g,"-"),x=parseTyped(s);
+  if(!isFinite(x))return {ok:false,kind:"bad",msg:"Type a number."};
+  if(item.uopts&&!unit)return {ok:false,kind:"bad",msg:"Pick the unit as well."};
+  let right=false;
+  if(a.type==="num")right=looseSame(x,s,a.v);
+  else{const d=formDiag(a,x,s);if(d&&d.ok)right=true;else if(d){const t=trapHit(item,x,s);return t?{ok:false,kind:"trap",msg:t}:{ok:false,kind:"form",msg:d.msg}}}
+  if(right){if(item.uopts&&unit!==item.unit)return {ok:false,kind:"unit",msg:unitMsg(unit,item.unit)};return {ok:true,kind:"right"}}
+  const t=trapHit(item,x,s);if(t)return {ok:false,kind:"trap",msg:t};
+  return {ok:false,kind:"wrong",msg:null}}
+// the answer as it should be written
+function eqAnsHtml(item){const a=item.ans;let t;
+  if(a.type==="std"){const p=stdParts(a.v,a.n);t=p.m+" × 10<sup>"+String(p.e).replace("-","−")+"<\/sup>"}
+  else if(a.type==="sf")t=fmtSF(a.v,a.n);else if(a.type==="dp")t=fmtDP(a.v,a.n);
+  else if(a.v>=1e7){const e=expo(a.v);t=fmt(rnd(a.v/Math.pow(10,e),6))+" × 10<sup>"+e+"<\/sup>"}   // big answers in standard form (5 Dec 2026)
+  else t=num(a.v);
+  return item.unit==="none"?t+" (no unit)":t+" "+item.unit}
+// what a student would type for the right answer (used by the tests)
+function eqCanon(item){const a=item.ans;
+  if(a.type==="std"){const p=stdParts(a.v,a.n);return p.m+"e"+p.e}
+  if(a.type==="sf")return fmtSF(a.v,a.n).replace(/,/g,"").replace(/−/g,"-");
+  if(a.type==="dp")return fmtDP(a.v,a.n).replace(/,/g,"").replace(/−/g,"-");
+  return String(rnd(a.v,10))}
+// a prefix written out the "Traps" way: cross out the prefix, write the power of ten
+const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eight GCSE prefixes (tera added 5 Dec 2026)
+function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
+if(typeof module!=="undefined")module.exports={};
+// level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
+function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
+// a long unrounded value in a worked line: 6 s.f. then "..."
+function lng(x){return fmtSF(x,6)+"..."}
+// "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
+function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
+
+// equationLadders - v² − u² = 2 a s (final velocity, initial velocity, acceleration and distance)
+// Levels: 1 Substitute, 2 Rearrange, 3 Traps, 4 Standard form and rounding, 5 Units. Substitute first, then rearrange.
+// Examiner mistakes built in (AQA 8463 / 8464 examiner reports, reworded): dividing instead of subtracting when moving u²;
+// squaring v² again, or giving v² as the answer (not square rooting); the 2 left out; (v − u)² instead of v² − u²;
+// km and cm not changed to m.
+const UPOOL=["m/s","m/s²","m","s","N","kg"];
+const EQS="v² − u² = 2 a s";
+function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
+function tidy(x,d){return Math.abs(rnd(x,d)-x)<1e-9}
+const VEH=["car","cyclist","train","motorbike","runner","bus"];
+function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
+  return {q:o[0]+"<br>Calculate the "+o[1]+" and <b>give the unit<\/b>.",ans:{type:"num",v:o[2]},unit:o[3],uopts:unitOpts(R,o[3],UPOOL),skills:["unit"],traps:o[5],
+    method:["Write the equation: "+eqn(EQS),eqn(o[4]+" = "+num(o[2])),"The unit: "+UNITS[o[3]][1]+" is measured in "+UNITS[o[3]][0]+" - "+eqn(num(o[2])+" "+o[3])]}}
+// a, s and v from rest with v a whole number: s = v² ÷ 2a
+function fromRest(R){const v=R.int(2,40),a=R.pick([0.5,1,1.5,2,2.5,4,5,8,10]),s=v*v/(2*a);if(!tidy(s,2)||s>2000)return null;return {v:v,a:a,s:s}}
+const EQ={levels:[
+// ---- level 1: substitute (starts from rest: v² = 2as, then square root)
+[function(R){const m=fromRest(R);if(!m)return null;const th=R.pick(VEH);
+  return {q:aW(th)+" "+th+" starts from rest and accelerates at "+fmt(m.a)+" m/s² over a distance of "+fmt(m.s)+" m.<br>Calculate the final velocity of the "+th+".",ans:{type:"num",v:m.v},unit:"m/s",
+    traps:[{v:m.v*m.v,m:"Nearly! That's v². Square root it to find v."},{v:Math.sqrt(m.a*m.s),m:"Don't forget the 2: "+eqn("v² = 2 × a × s")+"."},{v:2*m.a*m.s*2*m.a*m.s,m:"Square root v² - don't square it again."}],
+    method:["Write the equation: "+eqn(EQS),"From rest, u = 0: "+eqn("v² − 0² = 2 × "+fmt(m.a)+" × "+fmt(m.s)),eqn("v² = "+num(m.v*m.v)),"Square root: "+eqn("v = √"+num(m.v*m.v)+" = "+m.v+" m/s")]}},
+ function(R){const k=R.int(2,20),v=rnd(1.4*k,4),s=rnd(0.1*k*k,4);   // v = 1.4k, s = 0.1k² keeps both tidy with g = 9.8
+  return {q:"A stone is dropped from rest. It falls "+num(s)+" m. Its acceleration is 9.8 m/s².<br>Calculate the speed of the stone just before it lands.",ans:{type:"num",v:v},unit:"m/s",
+    traps:[{v:v*v,m:"That's v² - square root it."},{v:Math.sqrt(9.8*s),m:"Don't forget the 2: "+eqn("v² = 2 a s")+"."}],
+    method:["Write the equation: "+eqn(EQS),"From rest, u = 0: "+eqn("v² = 2 × 9.8 × "+num(s)+" = "+num(v*v)),"Square root: "+eqn("v = "+v+" m/s")]}}
+],
+// ---- level 2: rearrange
+[function(R){const u=R.int(2,20),v=u+R.int(2,20),a=R.pick([0.5,1,1.5,2,2.5,4,5]),s=(v*v-u*u)/(2*a);if(!tidy(s,2)||s>3000)return null;const th=R.pick(VEH);
+  return {q:aW(th)+" "+th+" speeds up from "+u+" m/s to "+v+" m/s over a distance of "+fmt(s)+" m.<br>Calculate the acceleration.",ans:{type:"num",v:a},unit:"m/s²",skills:["rearrange"],
+    traps:[{v:(v*v-u*u)/s,m:"Don't forget the 2: "+eqn("a = (v² − u²) ÷ (2 s)")+"."},{v:Math.pow(v-u,2)/(2*s),m:"v² − u² is not (v − u)². Square each speed first, then subtract."},{v:(v*v+u*u)/(2*s),m:"Subtract u² - it's v² <b>minus<\/b> u²."}],
+    method:["Write the equation: "+eqn(EQS),"Substitute: "+eqn(v+"² − "+u+"² = 2 × a × "+fmt(s)),eqn(num(v*v-u*u)+" = "+fmt(2*s)+" × a"),"Rearrange: "+eqn("a = "+num(v*v-u*u)+" ÷ "+fmt(2*s)+" = "+num(a)+" m/s²")]}},
+ function(R){const u=R.int(0,15),v=u+R.int(3,20),a=R.pick([0.5,1,2,2.5,4,5]),s=(v*v-u*u)/(2*a);if(!tidy(s,2)||s>3000)return null;const th=R.pick(VEH),k=R.int(0,1);
+  if(k===0||u===0)return {q:aW(th)+" "+th+" accelerates at "+fmt(a)+" m/s² from "+u+" m/s to "+v+" m/s.<br>Calculate the distance it travels while accelerating.",ans:{type:"num",v:s},unit:"m",skills:["rearrange"],
+    traps:[{v:(v*v-u*u)/a,m:"Don't forget the 2: "+eqn("s = (v² − u²) ÷ (2 a)")+"."},{v:Math.pow(v-u,2)/(2*a),m:"v² − u² is not (v − u)²."},{v:(v*v-u*u)*2*a,m:"Rearrange: divide by 2a, don't multiply."}],
+    method:["Write the equation: "+eqn(EQS),"Substitute: "+eqn(v+"² − "+u+"² = 2 × "+fmt(a)+" × s"),eqn(num(v*v-u*u)+" = "+fmt(2*a)+" × s"),"Rearrange: "+eqn("s = "+num(v*v-u*u)+" ÷ "+fmt(2*a)+" = "+num(s)+" m")]};
+  return {q:aW(th)+" "+th+" travelling at "+u+" m/s accelerates at "+fmt(a)+" m/s² over a distance of "+fmt(s)+" m.<br>Calculate its final velocity.",ans:{type:"num",v:v},unit:"m/s",skills:["rearrange"],
+    traps:[{v:v*v,m:"That's v² - square root it."},{v:Math.sqrt(2*a*s),m:"Add u² before square rooting: "+eqn("v² = u² + 2 a s")+"."},{v:u+Math.sqrt(2*a*s),m:"Add u² (not u) inside the square root: "+eqn("v = √(u² + 2 a s)")+"."}],
+    method:["Write the equation: "+eqn(EQS),"Substitute: "+eqn("v² − "+u+"² = 2 × "+fmt(a)+" × "+fmt(s)),"Rearrange: "+eqn("v² = "+(u*u)+" + "+num(2*a*s)+" = "+(v*v)),"Square root: "+eqn("v = "+v+" m/s")]}}
+],
+// ---- level 3: traps (km, cm)
+[function(R){const v=R.pick([40,50,60,70,75,80]),a=R.pick([1,1.25,1.5,2,2.5]),s=v*v/(2*a),km=s/1000;if(!tidy(km,3))return null;
+  return {q:"An aeroplane starts from rest and accelerates along a runway at "+fmt(a)+" m/s². It takes off after "+fmt(km)+" km.<br>Calculate its take-off speed.",ans:{type:"num",v:v},unit:"m/s",skills:["trap"],
+    traps:[{v:Math.sqrt(2*a*km),m:"Trap! The distance is in <b>kilometres<\/b>. Cross out the k and write × 10³: "+eqn(fmt(km)+" km = "+fmt(km)+" × 10³ m")+"."},{v:v*v,m:"That's v² - square root it."},{v:2*a*km,m:"Two slips: change km to m, and square root at the end."}],
+    method:["Write the equation: "+eqn(EQS),"Trap - kilometres: "+crossOut(km,"k","m"),"From rest: "+eqn("v² = 2 × "+fmt(a)+" × "+fmt(s)+" = "+num(v*v)),"Square root: "+eqn("v = "+v+" m/s")]}},
+ function(R){const v=R.pick([2,3,4,5,6,8,10]),cm=R.pick([20,25,40,50,80,100]),s=cm/100,a=v*v/(2*s);if(!tidy(a,2))return null;
+  return {q:"A trolley starts from rest and reaches "+v+" m/s after rolling "+cm+" cm down a ramp.<br>Calculate its acceleration.",ans:{type:"num",v:a},unit:"m/s²",skills:["trap","rearrange"],
+    traps:[{v:v*v/(2*cm),m:"Trap! The distance is in <b>centimetres<\/b>. Cross out the c and write × 10⁻²: "+eqn(cm+" cm = "+cm+" × 10⁻² m")+"."},{v:v*v/s,m:"Don't forget the 2: "+eqn("a = v² ÷ (2 s)")+"."}],
+    method:["Write the equation: "+eqn(EQS),"Trap - centimetres: "+crossOut(cm,"c","m")+" = "+fmt(s)+" m","Substitute: "+eqn(v+"² − 0² = 2 × a × "+fmt(s)),"Rearrange: "+eqn("a = "+(v*v)+" ÷ "+fmt(2*s)+" = "+num(a)+" m/s²")]}},
+ function(R){const u=R.pick([10,15,20,25,30]),a=R.pick([2,2.5,4,5,6.25,8]),s=u*u/(2*a);if(!tidy(s,2))return null;
+  return {q:"A car travelling at "+u+" m/s brakes to a stop. Its deceleration is "+fmt(a)+" m/s².<br>Calculate the braking distance.",ans:{type:"num",v:s},unit:"m",skills:["trap","rearrange"],
+    traps:[{v:u*u/a,m:"Don't forget the 2: "+eqn("s = u² ÷ (2 a)")+"."},{v:u/(2*a),m:"Square the speed: "+eqn(u+"² = "+(u*u))+"."}],
+    method:["Write the equation: "+eqn(EQS),"Trap - the car stops, so v = 0, and it is slowing down, so a = −"+fmt(a)+": "+eqn("0² − "+u+"² = 2 × (−"+fmt(a)+") × s"),"So "+eqn(u*u+" = "+fmt(2*a)+" × s"),"Rearrange: "+eqn("s = "+(u*u)+" ÷ "+fmt(2*a)+" = "+num(s)+" m")]}}
+],
+// ---- level 4: standard form and rounding
+[function(R){const a=R.pick([1.5,2.5,3.5,4.5,7,9]),s=R.pick([13,17,23,37,45,65,85]),v=Math.sqrt(2*a*s),n=R.pick([2,3]);
+  if(near(roundSF(v,n),v)||!sfOK(v,n))return null;
+  return {q:"A sprinter starts from rest and accelerates at "+fmt(a)+" m/s² over "+s+" m.<br>Calculate the final velocity. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:v,n:n},unit:"m/s",skills:["sf"],
+    traps:[{v:2*a*s,m:"That's v² - square root it."},{v:Math.sqrt(a*s),m:"Don't forget the 2."}],
+    method:["Write the equation: "+eqn(EQS),"From rest: "+eqn("v² = 2 × "+fmt(a)+" × "+s+" = "+num(2*a*s)),"Square root: "+eqn("v = "+lng(v)),"To "+n+" significant figures: "+eqn(fmtSF(v,n)+" m/s")]}},
+ function(R){const u=R.pick([3,4,6,7,9,11]),v=u+R.pick([5,6,8,9,13]),s=R.pick([30,45,70,90,110,150]),a=(v*v-u*u)/(2*s),n=R.pick([1,2]);
+  if(near(rnd(a,n),a)||rnd(a,n)===0)return null;
+  return {q:"A cyclist speeds up from "+u+" m/s to "+v+" m/s over "+s+" m.<br>Calculate the acceleration. Give your answer to <b>"+n+" decimal place"+(n>1?"s":"")+"<\/b>.",ans:{type:"dp",v:a,n:n},unit:"m/s²",skills:["dp"],
+    traps:[{v:(v*v-u*u)/s,m:"Don't forget the 2."},{v:Math.pow(v-u,2)/(2*s),m:"v² − u² is not (v − u)²."}],
+    method:["Write the equation: "+eqn(EQS),"Substitute: "+eqn(v+"² − "+u+"² = 2 × a × "+s),"Rearrange: "+eqn("a = "+(v*v-u*u)+" ÷ "+(2*s)+" = "+lng(a)),"To "+n+" decimal place"+(n>1?"s":"")+": "+eqn(fmtDP(a,n)+" m/s²")]}},
+ function(R){const v=R.pick([340,380,420,450,720,850]),s=R.pick([0.45,0.52,0.61,0.74,0.83]),a=v*v/(2*s),n=R.pick([2,3]);
+  if(near(roundSF(a,n),a))return null;
+  return {q:"A bullet starts from rest and leaves "+aN(fmt(s))+" "+fmt(s)+" m long barrel at "+v+" m/s.<br>Calculate its acceleration in the barrel. Give your answer in <b>standard form<\/b> to <b>"+n+" significant figures<\/b>.",ans:{type:"std",v:a,n:n},unit:"m/s²",skills:["std"],
+    traps:[{v:v*v/s,m:"Don't forget the 2."},{v:v/(2*s),m:"Square the speed."}],
+    method:["Write the equation: "+eqn(EQS),"From rest: "+eqn(v+"² = 2 × a × "+fmt(s)),"Rearrange: "+eqn("a = "+fmt(v*v)+" ÷ "+fmt(2*s)+" = "+lng(a)),"In standard form to "+n+" s.f.: "+eqn(stdText(a,n)+" m/s²")]}}
+],
+// ---- level 5: units (pick the unit)
+[function(R){const m=fromRest(R);if(!m)return null;const th=R.pick(VEH);
+  return l5(R,[[aW(th)+" "+th+" starts from rest and accelerates at "+fmt(m.a)+" m/s² over "+fmt(m.s)+" m.","final velocity",m.v,"m/s","v = √(2 × "+fmt(m.a)+" × "+fmt(m.s)+")",[{v:m.v*m.v,m:"Square root v²."}]],
+    [aW(th)+" "+th+" starts from rest and reaches "+m.v+" m/s over "+fmt(m.s)+" m.","acceleration",m.a,"m/s²","a = "+m.v+"² ÷ (2 × "+fmt(m.s)+")",[{v:m.v*m.v/m.s,m:"Don't forget the 2."}]],
+    [aW(th)+" "+th+" starts from rest and reaches "+m.v+" m/s with an acceleration of "+fmt(m.a)+" m/s².","distance travelled",m.s,"m","s = "+m.v+"² ÷ (2 × "+fmt(m.a)+")",[{v:m.v*m.v/m.a,m:"Don't forget the 2."}]]])}]
+]};
+
+const META={"key": "free-flashcards-equationsladder-v2-u2-2as", "eq": "v² − u² = 2 a s", "eq_text": "v² − u² = 2as", "title": "Final velocity, acceleration and distance", "symbols": [["v", "final velocity", "metres per second, m/s"], ["u", "initial velocity", "metres per second, m/s"], ["a", "acceleration", "metres per second squared, m/s²"], ["s", "distance", "metres, m"]], "course": "GCSE Physics - AQA Combined Science 8464 and Physics 8463", "hub": "equations.html", "brand": {"name": "Underground Learning", "kicker": "equationLadders", "kicker_title": "equationLadders", "blurb": "Free GCSE Physics equations practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
+const PING=META.ping||"",BOARD=META.board||"";
+const $=id=>document.getElementById(id);
+const KEY="flashcards:"+META.key,PKEY="flashcards:player";
+const LEVELS=[["Substitute","the thing you want is already on its own"],["Rearrange","get the thing you want on its own"],["Traps","prefixes, kg and time - don't fall into the trap"],["Standard form and rounding","give the answer in the form asked"],["Units","the number and the unit"]];
+const DAILY=[0,0,1,1,2,2,3,3,4,4];
+function load(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){return {}}}
+let store=load(KEY);store.days=store.days||{};store.m=store.m||{s:0,d:null};store.hist=store.hist||[];store.sent=store.sent||{};store.best=store.best||{};
+let P=load(PKEY);P.xp=P.xp||0;P.badges=P.badges||{};P.streak=P.streak||0;P.skills=P.skills||{};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5)}
+function weekStart(t){const d=new Date(t+"T12:00:00Z"),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10)}
+// plays counter: anonymous - the event, the deck, the round type and a card count; no name, no device code.
+// Since 4 Dec 2026 also: how many days this device has visited (a band: 1 / 2-5 / 6+), the device type (phone / tablet /
+// computer, from the screen size) and where the visit came from (?src= on the link, kept for this visit only).
+function pingExtra(){let vb="",dev="",src="";
+  try{const n=(JSON.parse(localStorage.getItem("flashcards:ping")||"{}")||{}).n||0;vb=n<1?"":n===1?"1":n<=5?"2-5":"6+"}catch(e){}
+  try{const w=Math.min(screen.width,screen.height);dev=w<600?"phone":(w<1024&&(navigator.maxTouchPoints||0)>0)?"tablet":"computer"}catch(e){}
+  try{const q=(new URLSearchParams(location.search).get("src")||"").toLowerCase();if(/^[a-z0-9-]{1,30}$/.test(q))sessionStorage.setItem("flashcards:src",q);src=sessionStorage.getItem("flashcards:src")||""}catch(e){}
+  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)}
+function ping(ev,deck,mode,cards){if(!PING)return;
+  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct")+pingExtra();
+  try{fetch(u,{mode:"no-cors",keepalive:true,credentials:"omit"}).catch(()=>{})}catch(e){try{(new Image()).src=u}catch(e2){}}}
+// first page of the day on this device (hub or deck): 'new' if this device has never been here before; n = days visited
+function pingVisit(deck,known){if(!PING)return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
+  if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t,n:(r.n||(r.day?1:0))+1}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
+function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
+// ------------------------------------------------------------------ questions
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
+  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
+// ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
+function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
+function lvlFloor(L){return 50*L*(L-1)}
+function streakNow(){if(!P.day)return 0;return dayGap(P.day,today())<=1?P.streak:0}
+const SKILLS={rearrange:["sk_rearr","\u{1F500}","Rearrange This","10 rearranging questions right first time in a row"],trap:["sk_trap","\u{1FAA4}","Trap Master","10 trap questions right first time in a row"],
+  std:["sk_std","\u{1F4CF}","Good Form","10 standard form answers right first time in a row"],sf:["sk_sf","\u{1F396}️","Person of Significance","10 significant figure answers right first time in a row"],
+  dp:["sk_dp","\u{1F522}","Decimally Placed","10 decimal place answers right first time in a row"],unit:["sk_unit","\u{1F977}","Unit Ninja","10 answers with the right number AND unit in a row"]};
+const BADGES=[["first","\u{1F389}","First round"],["perfect","\u{1F3AF}","Perfect round"],["streak7","\u{1F525}","7-day streak"],["deck","\u{1F3C6}","Topic mastered"]].concat(Object.keys(SKILLS).map(k=>SKILLS[k].slice(0,3)));
+const BTIP={first:"finish your first round",perfect:"every question right first time",streak7:"play 7 days in a row",deck:"master a whole topic"};Object.keys(SKILLS).forEach(k=>BTIP[SKILLS[k][0]]=SKILLS[k][3]);
+const ADJ=["Turbo","Swift","Brave","Clever","Cosmic","Mighty","Lucky","Sunny","Rapid","Bold","Bright","Calm","Epic","Golden","Happy","Jolly","Keen","Lively","Magic","Nimble","Noble","Quick","Royal","Shiny","Smart","Speedy","Stellar","Super","Wise","Zesty","Atomic","Electric","Solar","Lunar","Frosty","Daring","Dazzling","Mega","Fearless","Silver"];
+const ANI=["Otter","Panda","Falcon","Tiger","Koala","Dolphin","Fox","Owl","Penguin","Badger","Hedgehog","Lynx","Puffin","Rabbit","Gecko","Llama","Orca","Raven","Squirrel","Turtle","Wolf","Zebra","Bison","Cheetah","Eagle","Giraffe","Hawk","Heron","Jaguar","Kiwi","Lemur","Meerkat","Narwhal","Octopus","Panther","Robin","Walrus","Yak","Pelican","Kingfisher"];
+function ri(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}}
+function rname(){return ADJ[ri(ADJ.length)]+" "+ANI[ri(ANI.length)]+" "+(10+ri(90))}
+function newCode(){const A="abcdefghjkmnpqrstuvwxyz23456789";let s="";for(let i=0;i<12;i++)s+=A[ri(A.length)];return s}
+let roundXP=0,newBadges=[],levelUps=[],combo=0,bestCombo=0;
+function touchStreak(){const t=today();if(P.day===t)return;P.streak=(P.day&&dayGap(P.day,t)===1)?(P.streak||0)+1:1;P.day=t;P.bestStreak=Math.max(P.bestStreak||0,P.streak);saveP();if(P.streak>=7)award("streak7")}
+function award(id){if(P.badges[id])return;P.badges[id]=today();saveP();newBadges.push(id)}
+function gain(x){const L0=level(P.xp);P.xp+=x;roundXP+=x;saveP();const L1=level(P.xp);if(L1>L0)levelUps.push(L1)}
+function xpBar(){const L=level(P.xp),a=lvlFloor(L),b=lvlFloor(L+1);return {L:L,pc:100*(P.xp-a)/(b-a),to:b-P.xp}}
+// skill runs: right first time adds one to each of the question's skills; a miss starts that skill again
+function skillResult(it,first,kind){(it.skills||[]).forEach(k=>{const s=P.skills[k]=P.skills[k]||{run:0,best:0};
+  if(first){s.run++;s.best=Math.max(s.best,s.run);if(s.run>=10&&SKILLS[k])award(SKILLS[k][0])}else s.run=0});saveP()}
+function drawPlayer(){$("pname").textContent=P.name||"New player";$("rename").textContent=P.name?"Change name":"Pick a name";const x=xpBar();$("plvl").textContent="Level "+x.L;$("pxp").style.width=x.pc+"%";
+  $("pxpt").textContent=P.xp+" XP - "+x.to+" XP to level "+(x.L+1);const st=streakNow();$("pstreak").textContent=st?"\u{1F525} "+st+(st===1?" day":" days"):"";
+  $("pbadges").innerHTML=BADGES.map(b=>{const sk=Object.keys(SKILLS).find(k=>SKILLS[k][0]===b[0]),run=sk&&P.skills[sk]&&!P.badges[b[0]]?" ("+Math.min(P.skills[sk].run,9)+"/10)":"";
+    return '<span class="badge'+(P.badges[b[0]]?"":" off")+'" title="'+(P.badges[b[0]]?"Earned ":"To earn: ")+BTIP[b[0]]+'">'+b[1]+" "+b[2]+run+"</span>"}).join("")}
+let pickSel=null;
+function drawPick(){const box=$("names");box.innerHTML="";pickSel=null;$("pickOK").disabled=true;const ns=new Set();while(ns.size<3)ns.add(rname());
+  ns.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{pickSel=n;[...box.children].forEach(x=>x.classList.toggle("sel",x===b));$("pickOK").disabled=false};box.appendChild(b)})}
+function gate(picking){const on=!!picking;$("pick").classList.toggle("hidden",!on);$("home").classList.toggle("hidden",on);if(on)drawPick()}
+$("shuffleNames").onclick=drawPick;
+$("pickOK").onclick=()=>{if(!pickSel)return;if(!P.name)ping("name",META.key,"",0);P.name=pickSel;if(!P.code)P.code=newCode();saveP();gate(false);drawHome();window.scrollTo(0,0);frameMsg({top:1})};
+$("pickCancel").onclick=()=>gate(false);$("rename").onclick=()=>gate(true);
+// name AFTER the first round (5 Dec 2026): nobody is asked for a name before they have played
+let kSel=null;
+function drawKeep(){const box=$("knames");box.innerHTML="";kSel=null;$("kOK").disabled=true;const ns=new Set();while(ns.size<3)ns.add(rname());
+  ns.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{kSel=n;[...box.children].forEach(x=>x.classList.toggle("sel",x===b));$("kOK").disabled=false};box.appendChild(b)})}
+function offerName(){let later=false;try{later=sessionStorage.getItem("flashcards:nameLater")==="1"}catch(e){}
+  const on=!P.name&&!later;$("keep").classList.toggle("hidden",!on);if(on)drawKeep()}
+$("kShuffle").onclick=drawKeep;
+$("kLater").onclick=()=>{try{sessionStorage.setItem("flashcards:nameLater","1")}catch(e){}$("keep").classList.add("hidden")};
+$("kOK").onclick=()=>{if(!kSel)return;ping("name",META.key,"",0);P.name=kSel;if(!P.code)P.code=newCode();saveP();$("keep").classList.add("hidden");afterName()};
+function afterName(){drawPlayer();const wk=weekPts();if(BOARD&&wk.pts>=1){$("lbSend").classList.remove("hidden");$("lbNote").textContent="Add this week's points to the leaderboard for this equation. Only your player name and points are shown."}}
+// ------------------------------------------------------------------ page chrome
+const B=META.brand;
+$("kick").textContent=B.kicker+" · "+B.name;$("title").innerHTML=META.eq;$("course").textContent=META.title;$("hlogo").innerHTML=B.logo;
+document.title=B.kicker_title+" - "+META.eq_text+" - "+META.title;
+$("eqbig").innerHTML=META.eq;$("eqkey").innerHTML=META.symbols.map(s=>"<b>"+s[0]+"</b> = "+s[1]+" ("+s[2]+")").join("<br>");
+if(META.hub)$("hubLink").href=META.hub;else $("hubLink").classList.add("hidden");
+$("foot").innerHTML=B.logo_s+'<span>'+esc(B.blurb)+' <a href="'+B.href+'" target="_blank" rel="noopener">'+esc(B.url)+'</a>'+(B.privacy?' · <a href="'+B.privacy+'">Privacy</a>':'')+'</span>';
+function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Object.assign({ulgFrame:1},m),"*")}catch(e){}}
+function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
+window.addEventListener("load",postH);
+function show(id){["start","quiz","done"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0);frameMsg({top:1})}
+// ------------------------------------------------------------------ home
+function dayRec(t){return store.days[t]}
+function weekPts(){const w=weekStart(today());let pts=0,q=0;Object.keys(store.days).forEach(d=>{if(weekStart(d)===w){store.days[d].res.forEach(x=>{if(x){q++;if(x.first)pts++}})}});return {pts:pts,q:q,w:w}}
+function dotCls(x){return !x?"":x.first?"ok":x.ok?"half":"x"}
+function d10Html(res,cur){return [0,1,2,3,4].map(l=>'<div><div class="lv">Level '+(l+1)+'</div><div class="pr">'+[2*l,2*l+1].map(i=>{const x=res?res[i]:null;
+  return '<i class="'+(x?dotCls(x):i===cur?"cur":"")+'">'+(x?(x.first?"✓":x.ok?"½":"✗"):"")+'</i>'}).join("")+'</div></div>').join("")}
+function mastered(){return store.m.s>=2}
+function drawHome(){drawPlayer();const t=today(),r=dayRec(t),n=r?r.res.filter(x=>x).length:0,done=r&&n>=10;
+  $("d10").innerHTML=d10Html(r?r.res:null,done?-1:n);
+  $("todayH").textContent=done?"Today's 10 - done!":"Today's 10";
+  $("climb").textContent=!r||!n?"Start today's 10":done?"Today's score: "+r.res.filter(x=>x&&x.first).length+" / 10 - new questions tomorrow":"Carry on - question "+(n+1)+" of 10";
+  $("climb").disabled=!!done;
+  $("mast").innerHTML=mastered()?"\u{1F3C6} <b>Equation mastered!</b> Keep your streak going with today's 10.":store.m.s===1?"You got all 10 right first time on "+store.m.d+". Do it again on another day to <b>master</b> this equation.":"Get all 10 right first time on two different days to <b>master</b> this equation.";
+  const w=weekPts();$("week").innerHTML="This week's points: <b>"+w.pts+"</b> (one for each question right first time in today's 10)";
+  $("lbStartWrap").classList.toggle("hidden",!BOARD);
+  $("levels").innerHTML=LEVELS.map((l,i)=>'<button data-lv="'+i+'"><span class="n">'+(i+1)+'</span><span class="t"><b>Level '+(i+1)+' - '+l[0]+'</b><span>'+l[1]+'</span></span><span class="best">'+(store.best[i]?"best run "+store.best[i]:"")+(store.best[i]>=10?" ⭐":"")+'</span></button>').join("");
+  document.querySelectorAll("#levels [data-lv]").forEach(b=>b.onclick=()=>startPractice(Number(b.dataset.lv)));
+  const h=store.hist.slice(-7).reverse();
+  $("hist").innerHTML=h.length?h.map(x=>x.date+" &middot; "+esc(x.what)+": <b>"+x.score+"</b>").join("<br>"):"Nothing yet - start with <b>today's 10</b> or practise a level."}
+drawHome();gate(false);
+pingVisit(META.key,!!P.name);ping("open",META.key,"",0);
+$("reset").onclick=()=>{if(confirm("Forget all your scores on this equation?")){store={days:{},m:{s:0,d:null},hist:[],sent:{},best:{}};save();drawHome()}};
+// ------------------------------------------------------------------ rounds: today's 10 (daily) or practice (endless, one level)
+let mode="",item=null,set=[],pos=0,tries=0,typed={m:"",e:null},unitSel=null,res=[],answered=false,roundDate="",pLv=0,run=0,pAnswered=0,pRight=0;
+function startDaily(){roundXP=0;newBadges=[];levelUps=[];combo=0;bestCombo=0;mode="daily";
+  roundDate=today();let r=dayRec(roundDate);if(!r){r=store.days[roundDate]={res:Array(10).fill(null)};save()}
+  set=makeDaily(META.key+"|"+roundDate);res=r.res;pos=res.findIndex(x=>!x);if(pos<0)return;
+  ping("start",META.key,"today",10);show("quiz");item=set[pos];drawQ()}
+function startPractice(lv){roundXP=0;newBadges=[];levelUps=[];combo=0;bestCombo=0;mode="practice";pLv=lv;run=0;pAnswered=0;pRight=0;
+  ping("start",META.key,"again",0);show("quiz");nextPractice()}
+function nextPractice(){item=makeOne(pLv,META.key+"|p|"+Date.now()+"|"+Math.random());drawQ()}
+$("climb").onclick=startDaily;
+function keyHtml(){const ks=["7","8","9","⌫","4","5","6","×10ⁿ","1","2","3",".","0","−"];
+  return ks.map(k=>'<button class="'+(/[0-9]/.test(k)&&k.length===1?"":"op")+'" data-k="'+k+'">'+k+'</button>').join("")+'<button class="go" id="checkBtn" disabled>Check</button>'}
+function drawQ(){tries=0;typed={m:"",e:null};unitSel=null;answered=false;const it=item;
+  const lab="Level "+(it.lv+1)+" · "+LEVELS[it.lv][0];
+  $("qstep").textContent=mode==="daily"?"Question "+(pos+1)+" of 10 · "+lab:"Practice · "+lab;
+  $("dots").innerHTML=mode==="daily"?res.map((x,i)=>'<i class="'+(x?(x.first?"ok":x.ok?"half":"x"):i===pos?"cur":"")+'"></i>').join(""):"";
+  $("runbox").textContent=mode==="practice"?"Run: "+run+(store.best[pLv]?" · best "+store.best[pLv]:""):"";
+  $("qtext").innerHTML=it.q;$("unit").textContent=it.uopts||it.unit==="none"?"":it.unit;
+  $("units").classList.toggle("hidden",!it.uopts);
+  if(it.uopts){$("units").innerHTML='<span class="lab">Pick the unit</span>'+it.uopts.map(u=>'<button data-u="'+u+'">'+(u==="none"?"no unit":u)+'</button>').join("");
+    document.querySelectorAll("#units [data-u]").forEach(b=>b.onclick=()=>{if(answered)return;unitSel=b.dataset.u;document.querySelectorAll("#units [data-u]").forEach(x=>x.classList.toggle("sel",x===b));canCheck()})}
+  $("fb").innerHTML="";$("next").classList.add("hidden");$("keys").classList.remove("hidden");$("keys").innerHTML=keyHtml();drawBox();
+  document.querySelectorAll("#keys [data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));
+  $("checkBtn").onclick=submit;$("quit").textContent=mode==="practice"?"Stop practising":"Stop for now";$("hud").classList.remove("hidden");window.scrollTo(0,0);frameMsg({top:1})}
+function typedStr(){if(typed.e===null)return typed.m;if(typed.e===""||typed.e==="-")return "";return typed.m+"e"+typed.e}
+function boxHtml(){if(typed.m===""&&typed.e===null)return "type your answer";let h=esc(typed.m.replace(/-/g,"−"));
+  if(typed.e!==null)h+=" × 10<sup>"+(typed.e===""?"▢":esc(typed.e.replace(/-/g,"−")))+"</sup>";return h}
+function drawBox(cls){const b=$("ansbox");const empty=typed.m===""&&typed.e===null;b.className="ansbox"+(empty?" ph":"")+(cls?" "+cls:"");b.innerHTML=boxHtml();canCheck()}
+function canCheck(){const c=$("checkBtn");if(c)c.disabled=answered||!typedStr()||typedStr()==="-"||(item.uopts&&!unitSel)}
+function press(k){if(answered)return;
+  if(k==="⌫"){if(typed.e!==null){if(typed.e==="")typed.e=null;else typed.e=typed.e.slice(0,-1)}else typed.m=typed.m.slice(0,-1)}
+  else if(k==="×10ⁿ"){if(typed.e===null&&/\d/.test(typed.m))typed.e=""}
+  else if(k==="−"){if(typed.e!==null){if(typed.e==="")typed.e="-"}else if(typed.m==="")typed.m="-"}
+  else if(k==="."){if(typed.e===null&&typed.m.indexOf(".")<0&&typed.m.length<12)typed.m+=typed.m===""||typed.m==="-"?"0.":"."}
+  else if(/^\d$/.test(k)){if(typed.e!==null){if(typed.e.replace("-","").length<3)typed.e+=k}else if(typed.m.length<12)typed.m+=k}
+  drawBox()}
+document.addEventListener("keydown",e=>{if($("quiz").classList.contains("hidden"))return;
+  if(answered){if(e.key==="Enter"){e.preventDefault();$("next").click()}return}
+  if(/^[0-9.]$/.test(e.key))press(e.key);else if(e.key==="-")press("−");else if(e.key==="e"||e.key==="E"||e.key==="^")press("×10ⁿ");
+  else if(e.key==="Backspace"){e.preventDefault();press("⌫")}else if(e.key==="Enter"){e.preventDefault();if(!$("checkBtn").disabled)submit()}});
+function methodHtml(it,open){return '<details'+(open?" open":"")+'><summary><b>How to do it</b></summary><ol class="method">'+it.method.map(m=>"<li>"+m+"</li>").join("")+'</ol></details>'}
+function submit(){if(answered)return;const s=typedStr();if(!s||s==="-")return;const it=item;
+  const r=eqCheck(it,s,unitSel);
+  if(r.kind==="bad"){$("fb").innerHTML='<div class="fb warn">'+r.msg+'</div>';return}
+  tries++;touchStreak();
+  if(r.ok){answered=true;const first=tries===1;combo=first?combo+1:0;bestCombo=Math.max(bestCombo,combo);
+    const base=mode==="daily"?(first?15:5):(first?10:3),x=base+(first?Math.min(combo-1,5)*2:0);gain(x);$("pop").textContent="+"+x+" XP";$("combo").textContent=combo>1?"Combo x"+combo:"";
+    if(tries===1)skillResult(it,true);
+    let extra="";
+    if(mode==="practice"){pAnswered++;if(first){pRight++;run++;if(run>(store.best[pLv]||0)){store.best[pLv]=run;save()}
+        if(run===10){gain(20);extra='<p class="ten">\u{1F31F} 10 in a row! +20 XP</p>'}}else run=0;$("runbox").textContent="Run: "+run+" · best "+(store.best[pLv]||run)}
+    finishQ({ok:true,first:first});drawBox("good");
+    const nb=newBadges.splice(0).map(id=>{const b=BADGES.find(y=>y[0]===id);return b?'<p class="won">'+b[1]+' <b>New badge: '+b[2]+'</b></p>':""}).join("");
+    $("fb").innerHTML='<div class="fb good"><b class="h">'+(first?"✓ Correct!":"✓ Correct on your second go.")+'</b>'+extra+nb+methodHtml(it,false)+'</div>';return}
+  combo=0;$("combo").textContent="";$("pop").textContent="";
+  if(tries===1){skillResult(it,false,r.kind);drawBox("bad");
+    const head=r.kind==="trap"?(it.lv===2?"⚠ You fell into the trap!":"⚠ A common mistake"):r.kind==="form"?"Nearly!":r.kind==="unit"?"Check the unit":"Not quite.";
+    $("fb").innerHTML='<div class="fb warn"><b class="h">'+head+'</b>'+(r.msg?r.msg+" ":"")+(r.kind==="wrong"?"Check your working and have another go.":"<b>Have another go.</b>")+'</div>';
+    if(r.kind==="unit"){unitSel=null;document.querySelectorAll("#units [data-u]").forEach(x=>x.classList.remove("sel"));canCheck()}
+    else{typed={m:"",e:null};setTimeout(()=>{if(!answered)drawBox()},900)}
+    if(mode==="practice"){run=0;$("runbox").textContent="Run: 0 · best "+(store.best[pLv]||0)}return}
+  answered=true;drawBox("bad");if(mode==="practice")pAnswered++;finishQ({ok:false,first:false});
+  $("fb").innerHTML='<div class="fb bad"><b class="h">The answer is '+eqAnsHtml(it)+'</b>'+(r.msg?r.msg+"<br>":"")+methodHtml(it,true)+'</div>'}
+function finishQ(x){if(mode==="daily"){res[pos]=x;save();$("dots").innerHTML=res.map((y,i)=>'<i class="'+(y?(y.first?"ok":y.ok?"half":"x"):"")+'"></i>').join("")}
+  $("keys").classList.add("hidden");canCheck();
+  $("next").textContent=mode==="daily"&&(pos>=9||res.every(y=>y))?"See my score ›":"Next question ›";$("next").classList.remove("hidden")}
+$("next").onclick=()=>{if(mode==="practice")return nextPractice();if(pos>=9||res.every(x=>x))return endRound();pos=res.findIndex(x=>!x);item=set[pos];drawQ()};
+$("quit").onclick=()=>{if(mode==="daily"&&res.some(x=>x))ping("end",META.key,"today-early",res.filter(x=>x).length);
+  if(mode==="practice"){if(pAnswered)ping("end",META.key,"again",pAnswered);if(pAnswered){store.hist.push({date:stamp(),what:"Level "+(pLv+1)+" practice",score:pRight+" / "+pAnswered+" right first time"});save()}}
+  show("start");drawHome()};
+// ------------------------------------------------------------------ end of today's 10
+function stamp(){const d=new Date();return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
+let lastLine="";
+function endRound(){const score=res.filter(x=>x&&x.first).length;ping("end",META.key,"today",10);
+  if(score===10)gain(25);
+  store.hist.push({date:stamp(),what:"today's 10",score:score+" / 10"});if(store.hist.length>60)store.hist=store.hist.slice(-60);
+  award("first");if(score===10)award("perfect");
+  const t=roundDate,m=store.m;let newly=false;
+  if(score===10){if(m.s===1&&m.d&&m.d!==t){m.s=2;m.d=t;newly=true}else if(m.s<1){m.s=1;m.d=t}}else if(m.s<2){m.s=0;m.d=null}
+  if(newly){gain(40);award("deck")}save();
+  $("dtitle").textContent="Today's 10: "+score+" / 10 right first time";
+  $("dd10").innerHTML=d10Html(res,-1);
+  const x=xpBar(),st=streakNow();let h='<p class="won"><b>+'+roundXP+' XP</b>'+(bestCombo>1?' &middot; best combo x'+bestCombo:'')+(st?' &middot; \u{1F525} '+st+'-day streak':'')+'</p>';
+  if(score===10)h+='<p class="won">\u{1F3AF} <b>Perfect 10!</b> +25 XP</p>';
+  if(newly)h+='<p class="won">\u{1F3C6} <b>Equation mastered!</b> +40 XP</p>';
+  levelUps.forEach(l=>h+='<p class="won">⭐ <b>Level up!</b> You are now level '+l+'.</p>');
+  newBadges.forEach(id=>{const b=BADGES.find(y=>y[0]===id);if(b)h+='<p class="won">'+b[1]+' <b>New badge: '+b[2]+'</b> - '+BTIP[id]+'.</p>'});
+  h+='<div style="margin:8px 0"><div class="xpbar"><i style="width:'+x.pc+'%"></i></div><div class="small" style="margin-top:3px">Level '+x.L+' &middot; '+x.to+' XP to level '+(x.L+1)+'</div></div>';
+  $("dgame").innerHTML=h;
+  const wk=weekPts();
+  $("dtext").innerHTML='<p>'+(score===10?"Every question right first time - brilliant. ":"")+'Come back tomorrow for a new 10 - or practise a level.'+(store.m.s===1&&score===10?" Get 10 / 10 again on another day to master this equation.":"")+'</p><p class="small">This week\'s points: <b>'+wk.pts+'</b></p>';
+  lastLine="equationLadders - "+META.eq_text+": "+score+" / 10 right first time on today's 10, "+stamp()+". This week's points: "+wk.pts+".";
+  const canSend=BOARD&&wk.pts>=1&&P.name;$("lbDoneWrap").classList.toggle("hidden",!BOARD);
+  $("lbSend").classList.toggle("hidden",!canSend);$("lbSend").disabled=false;$("lbSend").textContent="Add my points ("+Math.min(wk.pts,60)+")";$("lbDone").innerHTML="";
+  $("lbNote").textContent=canSend?"Add this week's points to the leaderboard for this equation. Only your player name and points are shown.":(!P.name&&wk.pts>=1)?"Pick a player name above to add your points to this week's top 10.":"Get at least one question right first time to go on this week's leaderboard.";
+  $("copied2").textContent="";offerName();show("done")}
+$("back").onclick=()=>{show("start");drawHome()};
+// ------------------------------------------------------------------ leaderboard: weekly points (nothing is sent unless the student asks)
+function lbCall(params){const q=Object.keys(params).map(k=>k+"="+encodeURIComponent(params[k])).join("&");
+  const ctl=typeof AbortController!=="undefined"?new AbortController():null;if(ctl)setTimeout(()=>ctl.abort(),12000);
+  return fetch(BOARD+(BOARD.indexOf("?")<0?"?":"&")+q,ctl?{signal:ctl.signal}:{}).then(r=>r.json())}
+function lbHtml(d){if(!d||!d.ok)return '<p class="note">'+(d&&d.error==="slow"?"Too many scores sent - try again in a minute.":"The leaderboard isn't available right now - try again later.")+'</p>';
+  if(!d.top.length)return '<p class="note">No points on the board yet this week - do today\'s 10 and be the first!</p>';
+  let h='<ol>'+d.top.map(r=>'<li'+(r.me?' class="me"':'')+'><span class="r">'+r.rank+'</span><span>'+esc(r.name)+(r.me?' (you)':'')+'</span><span class="s">'+r.score+'</span></li>').join("")+'</ol>';
+  if(d.me&&d.me.rank>d.top.length)h+='<p class="note"><b>You: #'+d.me.rank+'</b> of '+d.players+' with '+d.me.score+'.</p>';
+  return h+'<p class="note">Points this week (questions right first time in today\'s 10). Starts again every Monday.</p>'}
+function lbShow(el){$(el).innerHTML='<p class="note">Loading...</p>';lbCall({action:"top",deck:META.key,code:P.code||""}).then(d=>$(el).innerHTML=lbHtml(d),()=>$(el).innerHTML=lbHtml(null))}
+$("lbOpen").onclick=()=>lbShow("lbStart");$("lbLook").onclick=()=>lbShow("lbDone");
+$("lbSend").onclick=()=>{const wk=weekPts();if(!wk.pts)return;$("lbSend").disabled=true;$("lbDone").innerHTML='<p class="note">Sending...</p>';
+  if(!P.code){P.code=newCode();saveP()}
+  lbCall({action:"submit",deck:META.key,name:P.name,code:P.code,score:Math.min(wk.pts,60),seen:Math.min(Math.max(wk.q,wk.pts),90)}).then(d=>{
+    if(d&&d.ok){store.sent[wk.w]=wk.pts;save();$("lbSend").textContent="Added"+(d.me?" - you're #"+d.me.rank+" this week":"")}else $("lbSend").disabled=false;
+    $("lbDone").innerHTML=lbHtml(d)},()=>{$("lbSend").disabled=false;$("lbDone").innerHTML=lbHtml(null)})};
+function copy(txt,el){const ok=()=>{$(el).textContent="Copied - paste it into an email or message: "+txt};try{navigator.clipboard.writeText(txt).then(ok,()=>{$(el).textContent=txt})}catch(e){$(el).textContent=txt}}
+$("copy").onclick=()=>{const h=store.hist[store.hist.length-1];copy(h?"equationLadders - "+META.eq_text+": "+h.what+" "+h.score+", "+h.date+".":"equationLadders - "+META.eq_text+": nothing yet.","copied")};
+$("copy2").onclick=()=>copy(lastLine,"copied2");
+// ?play=1 (the landing page's Play now, 5 Dec 2026): start today's round straight away
+(function(){let q=null;try{q=new URLSearchParams(location.search).get("play")}catch(e){}if(q!=="1")return;
+  try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
+  const r=dayRec(today());if(!(r&&r.res.every(x=>x)))startDaily();})();
+</script>
+</body>
+</html>
