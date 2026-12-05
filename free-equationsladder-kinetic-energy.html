@@ -127,7 +127,7 @@ s{text-decoration-thickness:2px;text-decoration-color:var(--bad)}
     <h2>Pick your player name</h2>
     <p class="small" style="margin:0">Choose one of these - or press <b>Shuffle</b> for three new ones. You never use your real name.</p>
     <div class="names" id="names"></div>
-    <div class="row"><button id="shuffleNames">Shuffle</button><button class="primary" id="pickOK" disabled>That's me</button><button class="hidden" id="pickCancel">Cancel</button></div>
+    <div class="row"><button id="shuffleNames">Shuffle</button><button class="primary" id="pickOK" disabled>That's me</button><button id="pickCancel">Cancel</button></div>
   </div>
   <div id="home">
   <div class="panel" id="player"><div class="player"><span class="pname" id="pname"></span><button class="linkbtn" id="rename">Change name</button><span class="lvl" id="plvl"></span><span class="streak" id="pstreak"></span></div></div>
@@ -186,7 +186,7 @@ s{text-decoration-thickness:2px;text-decoration-color:var(--bad)}
   </div>
 </section>
 <section id="done" class="hidden"><div class="panel">
-  <h2 id="dtitle"></h2><div class="d10" id="dd10"></div><div id="dgame"></div><div id="dtext"></div>
+  <h2 id="dtitle"></h2><div class="d10" id="dd10"></div><div id="dgame"></div><div id="dtext"></div><div class="hidden" id="keep" style="margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff"><h2 style="margin:0 0 4px">Pick a player name</h2><p class="small" style="margin:0">It goes on your badges, and on this week's top 10 if you add your points. Choose one of these - you never use your real name. No email, no sign-up.</p><div class="names" id="knames"></div><div class="row"><button id="kShuffle">Shuffle</button><button class="primary" id="kOK" disabled>That's me</button><button class="linkbtn" id="kLater">Not now</button></div></div>
   <div class="lb hidden" id="lbDoneWrap"><h2 style="margin:14px 0 4px">This week's leaderboard</h2>
     <p class="note" id="lbNote"></p>
     <div class="row"><button class="primary" id="lbSend">Add my points</button><button id="lbLook">See this week's top 10</button></div><div id="lbDone"></div></div>
@@ -531,17 +531,27 @@ function xpBar(){const L=level(P.xp),a=lvlFloor(L),b=lvlFloor(L+1);return {L:L,p
 // skill runs: right first time adds one to each of the question's skills; a miss starts that skill again
 function skillResult(it,first,kind){(it.skills||[]).forEach(k=>{const s=P.skills[k]=P.skills[k]||{run:0,best:0};
   if(first){s.run++;s.best=Math.max(s.best,s.run);if(s.run>=10&&SKILLS[k])award(SKILLS[k][0])}else s.run=0});saveP()}
-function drawPlayer(){$("pname").textContent=P.name||"";const x=xpBar();$("plvl").textContent="Level "+x.L;$("pxp").style.width=x.pc+"%";
+function drawPlayer(){$("pname").textContent=P.name||"New player";$("rename").textContent=P.name?"Change name":"Pick a name";const x=xpBar();$("plvl").textContent="Level "+x.L;$("pxp").style.width=x.pc+"%";
   $("pxpt").textContent=P.xp+" XP - "+x.to+" XP to level "+(x.L+1);const st=streakNow();$("pstreak").textContent=st?"\u{1F525} "+st+(st===1?" day":" days"):"";
   $("pbadges").innerHTML=BADGES.map(b=>{const sk=Object.keys(SKILLS).find(k=>SKILLS[k][0]===b[0]),run=sk&&P.skills[sk]&&!P.badges[b[0]]?" ("+Math.min(P.skills[sk].run,9)+"/10)":"";
     return '<span class="badge'+(P.badges[b[0]]?"":" off")+'" title="'+(P.badges[b[0]]?"Earned ":"To earn: ")+BTIP[b[0]]+'">'+b[1]+" "+b[2]+run+"</span>"}).join("")}
 let pickSel=null;
 function drawPick(){const box=$("names");box.innerHTML="";pickSel=null;$("pickOK").disabled=true;const ns=new Set();while(ns.size<3)ns.add(rname());
   ns.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{pickSel=n;[...box.children].forEach(x=>x.classList.toggle("sel",x===b));$("pickOK").disabled=false};box.appendChild(b)})}
-function gate(picking){const on=picking||!P.name;$("pick").classList.toggle("hidden",!on);$("home").classList.toggle("hidden",on);if(on){$("pickCancel").classList.toggle("hidden",!P.name);drawPick()}}
+function gate(picking){const on=!!picking;$("pick").classList.toggle("hidden",!on);$("home").classList.toggle("hidden",on);if(on)drawPick()}
 $("shuffleNames").onclick=drawPick;
 $("pickOK").onclick=()=>{if(!pickSel)return;if(!P.name)ping("name",META.key,"",0);P.name=pickSel;if(!P.code)P.code=newCode();saveP();gate(false);drawHome();window.scrollTo(0,0);frameMsg({top:1})};
 $("pickCancel").onclick=()=>gate(false);$("rename").onclick=()=>gate(true);
+// name AFTER the first round (5 Dec 2026): nobody is asked for a name before they have played
+let kSel=null;
+function drawKeep(){const box=$("knames");box.innerHTML="";kSel=null;$("kOK").disabled=true;const ns=new Set();while(ns.size<3)ns.add(rname());
+  ns.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{kSel=n;[...box.children].forEach(x=>x.classList.toggle("sel",x===b));$("kOK").disabled=false};box.appendChild(b)})}
+function offerName(){let later=false;try{later=sessionStorage.getItem("flashcards:nameLater")==="1"}catch(e){}
+  const on=!P.name&&!later;$("keep").classList.toggle("hidden",!on);if(on)drawKeep()}
+$("kShuffle").onclick=drawKeep;
+$("kLater").onclick=()=>{try{sessionStorage.setItem("flashcards:nameLater","1")}catch(e){}$("keep").classList.add("hidden")};
+$("kOK").onclick=()=>{if(!kSel)return;ping("name",META.key,"",0);P.name=kSel;if(!P.code)P.code=newCode();saveP();$("keep").classList.add("hidden");afterName()};
+function afterName(){drawPlayer();const wk=weekPts();if(BOARD&&wk.pts>=1){$("lbSend").classList.remove("hidden");$("lbNote").textContent="Add this week's points to the leaderboard for this equation. Only your player name and points are shown."}}
 // ------------------------------------------------------------------ page chrome
 const B=META.brand;
 $("kick").textContent=B.kicker+" · "+B.name;$("title").innerHTML=META.eq;$("course").textContent=META.title;$("hlogo").innerHTML=B.logo;
@@ -670,8 +680,8 @@ function endRound(){const score=res.filter(x=>x&&x.first).length;ping("end",META
   lastLine="EquationsLadder - "+META.eq_text+": "+score+" / 10 right first time on today's 10, "+stamp()+". This week's points: "+wk.pts+".";
   const canSend=BOARD&&wk.pts>=1&&P.name;$("lbDoneWrap").classList.toggle("hidden",!BOARD);
   $("lbSend").classList.toggle("hidden",!canSend);$("lbSend").disabled=false;$("lbSend").textContent="Add my points ("+Math.min(wk.pts,60)+")";$("lbDone").innerHTML="";
-  $("lbNote").textContent=canSend?"Add this week's points to the leaderboard for this equation. Only your player name and points are shown.":"Get at least one question right first time to go on this week's leaderboard.";
-  $("copied2").textContent="";show("done")}
+  $("lbNote").textContent=canSend?"Add this week's points to the leaderboard for this equation. Only your player name and points are shown.":(!P.name&&wk.pts>=1)?"Pick a player name above to add your points to this week's top 10.":"Get at least one question right first time to go on this week's leaderboard.";
+  $("copied2").textContent="";offerName();show("done")}
 $("back").onclick=()=>{show("start");drawHome()};
 // ------------------------------------------------------------------ leaderboard: weekly points (nothing is sent unless the student asks)
 function lbCall(params){const q=Object.keys(params).map(k=>k+"="+encodeURIComponent(params[k])).join("&");
@@ -692,6 +702,10 @@ $("lbSend").onclick=()=>{const wk=weekPts();if(!wk.pts)return;$("lbSend").disabl
 function copy(txt,el){const ok=()=>{$(el).textContent="Copied - paste it into an email or message: "+txt};try{navigator.clipboard.writeText(txt).then(ok,()=>{$(el).textContent=txt})}catch(e){$(el).textContent=txt}}
 $("copy").onclick=()=>{const h=store.hist[store.hist.length-1];copy(h?"EquationsLadder - "+META.eq_text+": "+h.what+" "+h.score+", "+h.date+".":"EquationsLadder - "+META.eq_text+": nothing yet.","copied")};
 $("copy2").onclick=()=>copy(lastLine,"copied2");
+// ?play=1 (the landing page's Play now, 5 Dec 2026): start today's round straight away
+(function(){let q=null;try{q=new URLSearchParams(location.search).get("play")}catch(e){}if(q!=="1")return;
+  try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
+  const r=dayRec(today());if(!(r&&r.res.every(x=>x)))startDaily();})();
 </script>
 </body>
 </html>
