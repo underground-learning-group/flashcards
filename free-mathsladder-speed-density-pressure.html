@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MathsLadder - Speed, density and pressure</title>
+<title>mathsLadders - Speed, density and pressure</title>
 <style>
 :root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--good:#15803d;--bad:#b91c1c;--ht:#6d28d9;--gold:#D4AF37;--navy:#0D1B2A;--teal:#3E8E89}
 *{box-sizing:border-box}
@@ -347,7 +347,7 @@ const TOPIC={rungs:[
     method:["Time for part 2: "+eqn(d2+" ÷ "+s2+" = "+fmt(d2/s2)+" h = "+t2+" minutes"),"Total time: "+eqn(m1+" + "+t2+" = "+T+" minutes = "+fmt(T/60,4)+" h"),"Average speed: "+eqn((d1+d2)+" ÷ "+fmt(T/60,4)+" = "+fmt(av,1)+" mph")]}}
 ]]};
 
-const META={"key": "free-flashcards-mathsladder-speed-density-pressure", "title": "Speed, density and pressure", "course": "GCSE Maths - Foundation and Higher", "codes": "R11", "hub": "mathsladder.html", "brand": {"name": "Underground Learning", "kicker": "MATHSLADDER", "kicker_title": "MathsLadder", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
+const META={"key": "free-flashcards-mathsladder-speed-density-pressure", "title": "Speed, density and pressure", "course": "GCSE Maths - Foundation and Higher", "codes": "R11", "hub": "mathsladder.html", "brand": {"name": "Underground Learning", "kicker": "mathsLadders", "kicker_title": "mathsLadders", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
 const PING=META.ping||"",BOARD=META.board||"";
 const $=id=>document.getElementById(id);
 const KEY="flashcards:"+META.key,PKEY="flashcards:player";
@@ -524,7 +524,7 @@ function endRound(){const score=res.filter(x=>x&&x.first).length;ping("end",META
   const wk=weekPts();
   $("dtext").innerHTML=practice?'<p class="small">Practice rounds earn XP but don\'t change your points or mastery.</p>':
     '<p>'+(score===5?"Every question right first time - brilliant. ":"")+'Come back tomorrow for a new ladder.'+(store.m.s===1&&score===5?" Get 5 / 5 again on another day to master this topic.":"")+'</p><p class="small">This week\'s points: <b>'+wk.pts+'</b></p>';
-  lastLine="MathsLadder - "+META.title+": "+score+" / 5 right first time on "+(practice?"a practice ladder":"today's ladder")+", "+stamp()+". This week's points: "+wk.pts+".";
+  lastLine="mathsLadders - "+META.title+": "+score+" / 5 right first time on "+(practice?"a practice ladder":"today's ladder")+", "+stamp()+". This week's points: "+wk.pts+".";
   const canSend=BOARD&&!practice&&wk.pts>=1&&P.name;$("lbDoneWrap").classList.toggle("hidden",!BOARD||practice);
   $("lbSend").classList.toggle("hidden",!canSend);$("lbSend").disabled=false;$("lbSend").textContent="Add my points ("+wk.pts+")";$("lbDone").innerHTML="";
   $("lbNote").textContent=canSend?"Add this week's points to the leaderboard for this topic. Only your player name and points are shown.":(!P.name&&wk.pts>=1)?"Pick a player name above to add your points to this week's top 10.":"Get at least one question right first time to go on this week's leaderboard.";
@@ -547,7 +547,7 @@ $("lbSend").onclick=()=>{const wk=weekPts();if(!wk.pts)return;$("lbSend").disabl
     if(d&&d.ok){store.sent[wk.w]=wk.pts;save();$("lbSend").textContent="Added"+(d.me?" - you're #"+d.me.rank+" this week":"")}else $("lbSend").disabled=false;
     $("lbDone").innerHTML=lbHtml(d)},()=>{$("lbSend").disabled=false;$("lbDone").innerHTML=lbHtml(null)})};
 function copy(txt,el){const ok=()=>{$(el).textContent="Copied - paste it into an email or message: "+txt};try{navigator.clipboard.writeText(txt).then(ok,()=>{$(el).textContent=txt})}catch(e){$(el).textContent=txt}}
-$("copy").onclick=()=>{const h=store.hist[store.hist.length-1];copy(h?"MathsLadder - "+META.title+": "+h.score+" / 5 right first time, "+h.date+".":"MathsLadder - "+META.title+": no ladders yet.","copied")};
+$("copy").onclick=()=>{const h=store.hist[store.hist.length-1];copy(h?"mathsLadders - "+META.title+": "+h.score+" / 5 right first time, "+h.date+".":"mathsLadders - "+META.title+": no ladders yet.","copied")};
 $("copy2").onclick=()=>copy(lastLine,"copied2");
 // ?play=1 (the landing page's Play now, 5 Dec 2026): start today's round straight away
 (function(){let q=null;try{q=new URLSearchParams(location.search).get("play")}catch(e){}if(q!=="1")return;
