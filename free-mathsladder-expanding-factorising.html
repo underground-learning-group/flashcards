@@ -92,6 +92,9 @@ footer a{color:inherit;font-weight:700}
 footer svg{flex:none}
 .calcbtn{width:46px;height:46px;border-radius:10px;padding:0;background:var(--gold);border-color:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
 .calcbtn.on{background:var(--navy);border-color:var(--navy);color:var(--gold)}
+.nocalc{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:4px;background:#fff7e6;color:#854F0B;border:1px solid #f3d9a4}
+header .nocalc{display:flex;width:max-content;margin:5px 0 0}
+.ansbox{cursor:text}
 .hidden{display:none!important}
 @media (max-width:520px){.qtext{font-size:17px}.keys button{padding:11px 0}}
 </style>
@@ -146,7 +149,7 @@ footer svg{flex:none}
 </section>
 <section id="quiz" class="hidden">
   <div class="panel">
-    <div class="qtop"><span id="qstep"></span><span id="qht"></span><span class="dots" id="dots"></span></div>
+    <div class="qtop"><span id="qstep"></span><span id="qht"></span><span id="qnc"></span><span class="dots" id="dots"></span></div>
     <div class="hud" id="hud"><span class="combo" id="combo"></span><span class="pop" id="pop"></span></div>
     <div class="qtext" id="qtext"></div>
     <div class="dgwrap" id="qsvg"></div>
@@ -704,7 +707,10 @@ $("kOK").onclick=()=>{if(!kSel)return;ping("name",META.key,"",0);P.name=kSel;if(
 function afterName(){drawPlayer();const wk=weekPts();if(BOARD&&!practice&&wk.pts>=1){$("lbSend").classList.remove("hidden");$("lbNote").textContent="Add this week's points to the leaderboard for this topic. Only your player name and points are shown."}}
 // ------------------------------------------------------------------ page chrome
 const B=META.brand;
-$("kick").textContent=B.kicker+" · "+B.name;$("title").textContent=META.title;$("course").textContent=META.course;$("hlogo").innerHTML=B.logo;
+$("kick").textContent=B.kicker+" · "+B.name;$("title").textContent=META.title;$("course").textContent=META.course;
+// non-calculator topics are signposted in the header and on every question (5 Dec 2026)
+const NC_TAG='<span class="nocalc" title="Practise this topic without a calculator"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M3 3l18 18"/></svg>Non-calculator</span>';
+if(META.calc===false)$("course").insertAdjacentHTML("beforeend",NC_TAG);$("hlogo").innerHTML=B.logo;
 document.title=B.kicker_title+" - "+META.title;
 if(META.hub)$("hubLink").href=META.hub;else $("hubLink").classList.add("hidden");
 $("foot").innerHTML=B.logo_s+'<span>'+esc(B.blurb)+' <a href="'+B.href+'" target="_blank" rel="noopener">'+esc(B.url)+'</a>'+(B.privacy?' · <a href="'+B.privacy+'">Privacy</a>':'')+'</span>';
@@ -717,7 +723,9 @@ const CALC_ON=META.calc!==false&&typeof ULGCalc!=="undefined";
 if(CALC_ON){ULGCalc.init($("calc"),{onOpen:()=>{$("keys").classList.add("hidden");$("calcBtn").classList.add("on");$("calcBtn").setAttribute("aria-pressed","true")},
   onClose:()=>{if(!answered)$("keys").classList.remove("hidden");$("calcBtn").classList.remove("on");$("calcBtn").setAttribute("aria-pressed","false")}});
   $("calcBtn").classList.remove("hidden");$("calcBtn").onclick=()=>ULGCalc.toggle()}
-else $("calcHelp").textContent="(this topic is practised without a calculator)";
+else $("calcHelp").innerHTML="(this is a <b>non-calculator</b> topic, as on Paper 1 - no calculator, so work it out on paper)";
+// tapping the answer box means the student wants to type: close the calculator and bring the keypad back (5 Dec 2026)
+$("ansbox").addEventListener("click",()=>{if(CALC_ON&&ULGCalc.isOpen())ULGCalc.close()});
 function show(id){["start","quiz","done"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0);frameMsg({top:1})}
 // ------------------------------------------------------------------ home: today's ladder
 function dayRec(t){return store.days[t]}
@@ -754,7 +762,7 @@ function keyHtml(it){const a=it.ans;if(a.type==="mc")return a.options.map((o,i)=
   return ks.map(k=>'<button class="'+(/[0-9]/.test(k)?"":"op")+'" data-k="'+k+'">'+k+'</button>').join("")+'<button class="go" id="checkBtn">Check</button>'}
 function drawQ(){if(CALC_ON)ULGCalc.close();const it=set[pos];tries=0;typed="";answered=false;
   $("qstep").textContent=(pos===4?"Top step":"Step "+(pos+1))+" of 5 · "+STEPS[pos]+(practice?" · practice":"");
-  $("qht").innerHTML=it.ht?'<span class="tag">HIGHER</span>':"";
+  $("qht").innerHTML=it.ht?'<span class="tag">HIGHER</span>':"";$("qnc").innerHTML=META.calc===false?NC_TAG:"";
   $("dots").innerHTML=res.map((x,i)=>'<i class="'+(x?(x.first?"ok":x.ok?"half":"x"):i===pos?"cur":"")+'"></i>').join("");
   $("qtext").innerHTML=it.q;$("qsvg").innerHTML=it.svg||"";$("pre").textContent=it.pre||(it.ans.type==="money"?"£":"");$("unit").textContent=it.unit||"";
   $("fb").innerHTML="";$("next").classList.add("hidden");$("keys").classList.remove("hidden");$("keys").innerHTML=keyHtml(it);drawBox();

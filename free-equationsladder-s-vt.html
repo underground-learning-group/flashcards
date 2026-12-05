@@ -92,6 +92,7 @@ footer a{color:inherit;font-weight:700}
 footer svg{flex:none}
 .calcbtn{width:46px;height:46px;border-radius:10px;padding:0;background:var(--gold);border-color:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
 .calcbtn.on{background:var(--navy);border-color:var(--navy);color:var(--gold)}
+.ansbox{cursor:text}
 .hidden{display:none!important}
 @media (max-width:520px){.qtext{font-size:17px}.keys button{padding:11px 0}}
 /* EquationsLadder extras */
@@ -864,6 +865,8 @@ if(CALC_ON){ULGCalc.init($("calc"),{onOpen:()=>{$("keys").classList.add("hidden"
   onClose:()=>{if(!answered)$("keys").classList.remove("hidden");$("calcBtn").classList.remove("on");$("calcBtn").setAttribute("aria-pressed","false")}});
   $("calcBtn").classList.remove("hidden");$("calcBtn").onclick=()=>ULGCalc.toggle()}
 else $("calcHelp").textContent="(this topic is practised without a calculator)";
+// tapping the answer box means the student wants to type: close the calculator and bring the keypad back (5 Dec 2026)
+$("ansbox").addEventListener("click",()=>{if(CALC_ON&&ULGCalc.isOpen())ULGCalc.close()});
 function show(id){["start","quiz","done"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0);frameMsg({top:1})}
 // ------------------------------------------------------------------ home
 function dayRec(t){return store.days[t]}
