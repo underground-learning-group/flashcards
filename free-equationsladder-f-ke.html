@@ -90,6 +90,8 @@ details.fold ul{margin:4px 0;padding-left:20px}
 footer{max-width:720px;margin:0 auto 24px;padding:0 16px;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
 footer a{color:inherit;font-weight:700}
 footer svg{flex:none}
+.calcbtn{width:46px;height:46px;border-radius:10px;padding:0;background:var(--gold);border-color:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;flex:none}
+.calcbtn.on{background:var(--navy);border-color:var(--navy);color:var(--gold)}
 .hidden{display:none!important}
 @media (max-width:520px){.qtext{font-size:17px}.keys button{padding:11px 0}}
 /* EquationsLadder extras */
@@ -162,7 +164,7 @@ s{text-decoration-thickness:2px;text-decoration-color:var(--bad)}
     <li><b>Level 4 - Standard form and rounding:</b> give the answer exactly as the question asks - in standard form, to a number of significant figures, or to a number of decimal places. Use the <b>× 10ⁿ</b> key for standard form.</li>
     <li><b>Level 5 - Units:</b> work out the number <b>and</b> pick the unit. Exam questions often say "give the unit" - it's a mark you shouldn't lose.</li></ul>
     <h3>Answering</h3>
-    <ul><li>Work it out on paper (you can use a calculator), then type your answer with the keypad and press <b>Check</b>.</li>
+    <ul><li>Work it out on paper <span id="calcHelp">(you can use your own calculator, or the one on this page - press the calculator button next to the answer box)</span>, then type your answer with the keypad and press <b>Check</b>.</li>
     <li>If the answer doesn't come out exactly, give at least 2 significant figures (Levels 1, 2, 3 and 5).</li>
     <li>Wrong first time? You get a hint and <b>one more go</b>. Then you see the answer, worked out step by step under <b>How to do it</b>.</li></ul>
     <h3>Points, XP and badges</h3>
@@ -178,9 +180,10 @@ s{text-decoration-thickness:2px;text-decoration-color:var(--bad)}
     <div class="qtop"><span id="qstep"></span><span class="dots" id="dots"></span></div>
     <div class="hud" id="hud"><span class="combo" id="combo"></span><span class="pop" id="pop"></span><span class="run" id="runbox" style="margin-left:auto"></span></div>
     <div class="qtext" id="qtext"></div>
-    <div class="ansrow"><div class="ansbox ph" id="ansbox">type your answer</div><span id="unit"></span></div>
+    <div class="ansrow"><div class="ansbox ph" id="ansbox">type your answer</div><span id="unit"></span><button type="button" class="calcbtn hidden" id="calcBtn" aria-label="Calculator" title="Calculator"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/></svg></button></div>
     <div class="units hidden" id="units"></div>
     <div id="fb"></div>
+    <div id="calc" class="hidden"></div>
     <div class="keys" id="keys"></div>
     <div class="row" style="justify-content:center;margin-top:12px"><button class="primary hidden" id="next">Next question &rsaquo;</button></div>
     <div class="row" style="justify-content:center;margin-top:10px"><button class="linkbtn" id="quit">Stop for now</button></div>
@@ -489,7 +492,289 @@ const EQ={levels:[
     ["A force of "+num(F)+" N is applied to a spring with a spring constant of "+k+" N/m.","extension",e,"m","e = "+num(F)+" ÷ "+k,[{v:F*k,m:"Divide: "+eqn("e = F ÷ k")+"."}]]])}]
 ]};
 
-const META={"key": "free-flashcards-equationsladder-f-ke", "eq": "F = k e", "eq_text": "F = ke", "title": "Force on a spring", "symbols": [["F", "force", "newtons, N"], ["k", "spring constant", "newtons per metre, N/m"], ["e", "extension", "metres, m"]], "course": "GCSE Physics - AQA Combined Science 8464 and Physics 8463", "hub": "equations.html", "brand": {"name": "Underground Learning", "kicker": "equationLadders", "kicker_title": "equationLadders", "blurb": "Free GCSE Physics equations practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
+/* ladders_calc.js - the pop-up scientific calculator for mathsLadders and equationLadders (5 Dec 2026).
+   Natural display (stacked fractions, roots, raised powers, x10^n), degrees only, SHIFT, S<>D, Ans, history.
+   Two key layouts the student picks and the page remembers: "square" (keys placed as on an fx-991EX) and
+   "round" (keys placed as on an fx-83/85CW), in the Underground Learning navy and gold.
+   It never copies its answer into the answer box - typing the answer is part of the skill.
+   Inserted by mathsladder.py / equationsladder.py at the CALC placeholder. Exposes window.ULGCalc only. */
+(function(){
+"use strict";
+// ------------------------------------------------------------------ exact numbers: {q:[n,d]} (BigInt, d>0, lowest terms) or {f:number}
+const ERR_M="Math ERROR",ERR_S="Syntax ERROR";
+function fail(m){const e=new Error(m);e.calc=true;throw e}
+function bgcd(a,b){a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a}
+function Q(n,d){n=BigInt(n);d=d===undefined?1n:BigInt(d);if(d===0n)fail(ERR_M);if(d<0n){n=-n;d=-d}const g=bgcd(n,d)||1n;return {q:[n/g,d/g]}}
+function F(x){if(!isFinite(x))fail(ERR_M);return {f:x}}
+function num(v){return v.q?Number(v.q[0])/Number(v.q[1]):v.f}
+function big(v){return v.q&&(v.q[0]>10n**60n||v.q[0]< -(10n**60n)||v.q[1]>10n**60n)}
+function tidy(v){return big(v)?F(num(v)):v}
+function add(a,b){return a.q&&b.q?tidy(Q(a.q[0]*b.q[1]+b.q[0]*a.q[1],a.q[1]*b.q[1])):F(num(a)+num(b))}
+function neg(a){return a.q?Q(-a.q[0],a.q[1]):F(-a.f)}
+function sub(a,b){return add(a,neg(b))}
+function mul(a,b){return a.q&&b.q?tidy(Q(a.q[0]*b.q[0],a.q[1]*b.q[1])):F(num(a)*num(b))}
+function div(a,b){if(num(b)===0)fail(ERR_M);return a.q&&b.q?tidy(Q(a.q[0]*b.q[1],a.q[1]*b.q[0])):F(num(a)/num(b))}
+function isInt(v){return v.q&&v.q[1]===1n}
+function iroot(n,k){/* exact k-th root of a non-negative BigInt, or null */if(n<0n)return null;if(n<2n)return n;
+  let x=BigInt(Math.round(Math.pow(Number(n),1/k)));for(const c of [x-1n,x,x+1n])if(c>=0n&&c**BigInt(k)===n)return c;return null}
+function rootK(a,k){/* real k-th root, exact when it can be */const s=num(a);if(s<0&&k%2===0)fail(ERR_M);
+  if(a.q){const sg=a.q[0]<0n?-1n:1n,n=iroot(a.q[0]*sg,k),d=iroot(a.q[1],k);if(n!==null&&d!==null)return Q(sg*n,d)}
+  return F(s<0?-Math.pow(-s,1/k):Math.pow(s,1/k))}
+function pow(a,b){const x=num(a),y=num(b);
+  if(isInt(b)&&a.q){const k=b.q[0];if(k===0n){if(x===0)fail(ERR_M);return Q(1)}
+    if(k>0n&&k<=200n)return tidy(Q(a.q[0]**k,a.q[1]**k));if(k<0n&&k>=-200n){if(x===0)fail(ERR_M);return tidy(Q(a.q[1]**-k,a.q[0]**-k))}}
+  if(b.q&&a.q&&b.q[1]<=12n){const r=rootK(a,Number(b.q[1]));return pow(r,Q(b.q[0]))}
+  if(x<0&&!isInt(b))fail(ERR_M);if(x===0&&y<0)fail(ERR_M);return F(Math.pow(x,y))}
+const RAD=Math.PI/180;
+function snap(x){return Math.abs(x)<1e-12?0:x}
+function trig(fn,a){const d=num(a);if(Math.abs(d)>1e10)fail(ERR_M);const r=((d%360)+360)%360;
+  if(fn==="tan"&&Math.abs(snap(Math.cos(r*RAD)))===0)fail(ERR_M);
+  return F(snap(Math[fn](r*RAD)))}
+function atrig(fn,a){const x=num(a);if(fn!=="atan"&&(x>1+1e-12||x< -1-1e-12))fail(ERR_M);return F(snap(Math[fn](fn==="atan"?x:Math.max(-1,Math.min(1,x)))/RAD))}
+// ------------------------------------------------------------------ the expression: a list of tokens; structures hold lists of their own
+const SLOTS={frac:["a","b"],sqrt:["a"],root:["n","a"],pow:["a"],e10:["a"],mixed:["w","a","b"]};
+const FUNCS={"sin(":1,"cos(":1,"tan(":1,"sin⁻¹(":1,"cos⁻¹(":1,"tan⁻¹(":1};
+function C(v){return {t:"c",v:v}}
+function isDigit(x){return x&&x.t==="c"&&/^[0-9.]$/.test(x.v)}
+function startsPrim(x){if(!x)return false;if(x.t!=="c")return x.t!=="pow";return /^[0-9.(]$/.test(x.v)||x.v==="π"||x.v==="Ans"||FUNCS[x.v]}
+function evalList(list,ans){if(!list.length)fail(ERR_S);const P={t:list,i:0,ans:ans};const v=pExpr(P);
+  if(P.i<P.t.length)fail(ERR_S);return v}
+function pk(P){return P.t[P.i]}
+function isOp(x,v){return x&&x.t==="c"&&x.v===v}
+function pExpr(P){let v=pMul(P);for(;;){const x=pk(P);if(isOp(x,"+")){P.i++;v=add(v,pMul(P))}else if(isOp(x,"−")){P.i++;v=sub(v,pMul(P))}else return v}}
+function pMul(P){let v=pUnary(P);for(;;){const x=pk(P);if(isOp(x,"×")){P.i++;v=mul(v,pUnary(P))}else if(isOp(x,"÷")){P.i++;v=div(v,pUnary(P))}else return v}}
+function pUnary(P){const x=pk(P);if(isOp(x,"neg")||isOp(x,"−")){P.i++;return neg(pUnary(P))}if(isOp(x,"+")){P.i++;return pUnary(P)}return pImp(P)}
+function pImp(P){let v=pPost(P);while(startsPrim(pk(P)))v=mul(v,pPost(P));return v}
+function pPost(P){let v=pPrim(P);for(;;){const x=pk(P);if(!x)return v;
+  if(isOp(x,"²")){P.i++;v=pow(v,Q(2))}else if(isOp(x,"³")){P.i++;v=pow(v,Q(3))}else if(isOp(x,"⁻¹")){P.i++;v=div(Q(1),v)}
+  else if(x.t==="pow"){P.i++;v=pow(v,evalList(x.a,P.ans))}else if(x.t==="e10"){P.i++;v=mul(v,pow(Q(10),evalList(x.a,P.ans)))}
+  else return v}}
+function pPrim(P){const x=pk(P);if(!x)fail(ERR_S);
+  if(isDigit(x)){let s="";while(isDigit(pk(P))){s+=pk(P).v;P.i++}if(s==="."||(s.match(/\./g)||[]).length>1)fail(ERR_S);
+    const parts=s.split("."),dp=parts[1]?parts[1].length:0;return Q(BigInt((parts[0]||"0")+(parts[1]||"")),10n**BigInt(dp))}
+  P.i++;
+  if(x.t==="c"){if(x.v==="π")return F(Math.PI);if(x.v==="Ans")return P.ans;
+    if(x.v==="("||FUNCS[x.v]){const v=pExpr(P);if(isOp(pk(P),")"))P.i++;else if(pk(P))fail(ERR_S);
+      if(x.v==="(")return v;const fn={"sin(":"sin","cos(":"cos","tan(":"tan"}[x.v];if(fn)return trig(fn,v);
+      return atrig({"sin⁻¹(":"asin","cos⁻¹(":"acos","tan⁻¹(":"atan"}[x.v],v)}
+    fail(ERR_S)}
+  if(x.t==="frac")return div(evalList(x.a,P.ans),evalList(x.b,P.ans));
+  if(x.t==="sqrt")return rootK(evalList(x.a,P.ans),2);
+  if(x.t==="root"){const n=evalList(x.n,P.ans);if(!isInt(n)||n.q[0]<2n||n.q[0]>99n){if(isInt(n)&&n.q[0]===1n)return evalList(x.a,P.ans);fail(ERR_M)}return rootK(evalList(x.a,P.ans),Number(n.q[0]))}
+  if(x.t==="mixed"){const w=evalList(x.w,P.ans),f=div(evalList(x.a,P.ans),evalList(x.b,P.ans));return num(w)<0?sub(w,f):add(w,f)}
+  if(x.t==="e10")return pow(Q(10),evalList(x.a,P.ans));
+  fail(ERR_S)}
+// a float that is really a simple fraction (sin 30 = 0.5) becomes exact
+function recognise(v){if(v.q)return v;const x=v.f;if(!isFinite(x))fail(ERR_M);if(x===0)return Q(0);
+  let h0=0,h1=1,k0=1,k1=0,y=Math.abs(x);for(let i=0;i<20;i++){const a=Math.floor(y);[h0,h1]=[h1,a*h1+h0];[k0,k1]=[k1,a*k1+k0];
+    if(k1>1000)break;if(Math.abs(Math.abs(x)-h1/k1)<=1e-11*Math.max(1,Math.abs(x)))return Q(BigInt(Math.sign(x)*h1),BigInt(k1));const r=y-a;if(r<1e-15)break;y=1/r}
+  return v}
+// ------------------------------------------------------------------ how a result is written
+function sfDigits(x){let s=Math.abs(x).toPrecision(10);if(s.indexOf("e")>=0){const m=Number(s);s=String(m)}return s}
+function decParts(x){/* {m: "5.4", e: -5} or {m:"123.4", e:null} - Casio Norm 1: below 0.01 or 10^10 and over in standard form */
+  if(x===0)return {m:"0",e:null};const ax=Math.abs(x),sg=x<0?"-":"";
+  if(ax<0.01||ax>=1e10){let e=Math.floor(Math.log10(ax)),m=ax/Math.pow(10,e);m=Number(m.toPrecision(10));if(m>=10){m/=10;e++}
+    return {m:sg+String(m),e:e}}
+  let s=ax.toPrecision(10);if(s.indexOf("e")>=0)s=String(Number(s));if(s.indexOf(".")>=0)s=s.replace(/0+$/,"").replace(/\.$/,"");return {m:sg+s,e:null}}
+function fracFits(v){return v.q&&v.q[1]!==1n&&(String(v.q[0]).replace("-","").length+String(v.q[1]).length)<=10}
+// ------------------------------------------------------------------ state
+let root=[],cur={l:root,i:0},shift=false,shown=null,err="",ansV=Q(0),hist=[],hpos=-1,shape="square",isOpen=false,host=null,opts={};
+function clone(list){return list.map(x=>{if(x.t==="c")return C(x.v);const y={t:x.t};SLOTS[x.t].forEach(s=>y[s]=clone(x[s]));return y})}
+function positions(list,out){for(let i=0;i<=list.length;i++){out.push({l:list,i:i});const x=list[i];if(x&&x.t!=="c")SLOTS[x.t].forEach(s=>positions(x[s],out))}return out}
+function curIndex(ps){return ps.findIndex(p=>p.l===cur.l&&p.i===cur.i)}
+function parentOf(list,tree,parent){tree=tree||root;for(let i=0;i<tree.length;i++){const x=tree[i];if(x.t!=="c")for(const s of SLOTS[x.t]){if(x[s]===list)return {l:tree,i:i,node:x,slot:s};const r=parentOf(list,x[s]);if(r)return r}}return null}
+function insert(node,into){cur.l.splice(cur.i,0,node);cur.i++;if(into){cur={l:node[into],i:node[into].length}}}
+function startEntry(keepAns){/* a key after a result: either start again, or carry on from Ans */
+  if(shown===null&&!err)return;const wasShown=shown!==null;shown=null;err="";hpos=-1;
+  if(keepAns&&wasShown){root=[C("Ans")];cur={l:root,i:1}}else{root=[];cur={l:root,i:0}}}
+function editAgain(atEnd){shown=null;err="";cur=atEnd?{l:root,i:root.length}:{l:root,i:0}}
+const OPS={"+":1,"−":1,"×":1,"÷":1,"²":1,"³":1,"⁻¹":1};
+function press(k){
+  if(err&&["ac","left","right","del","shift","up","down"].indexOf(k)<0){shift=false;render();return}
+  if(k!=="shift")shift=false;
+  switch(k){
+  case "shift":shift=!shift;break;
+  case "ac":root=[];cur={l:root,i:0};shown=null;err="";hpos=-1;break;
+  case "left":case "right":{if(shown!==null||err){editAgain(k==="left");break}
+    const ps=positions(root,[]),j=curIndex(ps),n=k==="left"?j-1:j+1;cur=ps[(n+ps.length)%ps.length];break}
+  case "up":case "down":{const p=parentOf(cur.l);
+    if(p&&(p.node.t==="frac"||p.node.t==="mixed")&&(p.slot!=="w")){const to=k==="up"?"a":"b";if(p.slot!==to){cur={l:p.node[to],i:Math.min(cur.i,p.node[to].length)}}break}
+    if(!hist.length)break;
+    if(k==="up")hpos=hpos<0?hist.length-1:Math.max(0,hpos-1);else{if(hpos<0)break;hpos=Math.min(hist.length-1,hpos+1)}
+    const h=hist[hpos];root=clone(h.expr);cur={l:root,i:root.length};shown=h.val;err="";break}
+  case "del":{if(shown!==null||err)editAgain(true);
+    if(cur.i>0){cur.l.splice(cur.i-1,1);cur.i--}else{const p=parentOf(cur.l);if(p){const empty=SLOTS[p.node.t].every(s=>!p.node[s].length);
+      if(empty){p.l.splice(p.i,1);cur={l:p.l,i:p.i}}else cur={l:p.l,i:p.i}}}break}
+  case "eq":{if(shown!==null&&!root.length)break;if(err)break;
+    try{let v=evalList(root,ansV);v=recognise(v);ansV=v;shown=v;showSD=!fracFits(v)?"d":"s";
+      hist.push({expr:clone(root),val:v});if(hist.length>30)hist.shift();hpos=-1}
+    catch(e){if(!e.calc)throw e;err=e.message;shown=null}break}
+  case "sd":{if(shown!==null&&fracFits(shown))showSD=showSD==="s"?"d":"s";break}
+  default:{
+    const keepAns=OPS[k]!==undefined||k==="pow"||k==="inv"||k==="sq"||k==="cube"||k==="e10";
+    startEntry(keepAns);
+    {const p=parentOf(cur.l);/* a x10 power only holds a whole number: any other key carries on after it */
+     if(p&&p.node.t==="e10"&&!(/^[0-9]$/.test(k)||((k==="neg"||k==="−")&&!cur.l.length)))cur={l:p.l,i:p.i+1};
+     if(p&&p.node.t==="e10"&&k==="−"&&!cur.l.length){insert(C("neg"));render();return}}
+    if(/^[0-9.]$/.test(k)||OPS[k]||k==="("||k===")"||k==="π"||k==="Ans"||k==="neg"||FUNCS[k])insert(C(k));
+    else if(k==="sq")insert(C("²"));else if(k==="cube")insert(C("³"));else if(k==="inv")insert(C("⁻¹"));
+    else if(k==="frac"){let j=cur.i;while(j>0&&isDigit(cur.l[j-1]))j--;const a=cur.l.splice(j,cur.i-j);cur.i=j;const f={t:"frac",a:a,b:[]};insert(f);cur=a.length?{l:f.b,i:0}:{l:f.a,i:0}}
+    else if(k==="mixed"){const f={t:"mixed",w:[],a:[],b:[]};insert(f,"w")}
+    else if(k==="sqrt")insert({t:"sqrt",a:[]},"a");
+    else if(k==="cbrt"){const r={t:"root",n:[C("3")],a:[]};insert(r,"a")}
+    else if(k==="nroot")insert({t:"root",n:[],a:[]},"n");
+    else if(k==="pow")insert({t:"pow",a:[]},"a");
+    else if(k==="e10")insert({t:"e10",a:[]},"a");
+  }}
+  render()}
+let showSD="s";
+// ------------------------------------------------------------------ drawing
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/[<]/g,"&lt;")}
+const CUR='<span class="uc-cur"><\/span>';
+const RADICAL='<svg class="uc-rad" viewBox="0 0 10 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0.5 12L3 10.5L6 19L9.5 0.8" fill="none" stroke="currentColor" stroke-width="1.4" vector-effect="non-scaling-stroke"/><\/svg>';
+function tok(v){if(v==="²")return '<sup class="uc-sup">2<\/sup>';if(v==="³")return '<sup class="uc-sup">3<\/sup>';if(v==="⁻¹")return '<sup class="uc-sup">−1<\/sup>';
+  if(v==="neg")return "−";if(v==="+"||v==="−"||v==="×"||v==="÷")return '<span class="uc-op">'+v+'<\/span>';if(v==="Ans")return "Ans";return esc(v)}
+function drawList(list,slot){let h="";const here=cur.l===list&&shown===null&&!err;
+  if(!list.length)return slot?'<span class="uc-box">'+(here?CUR:"")+'<\/span>':(here?CUR:"");
+  for(let i=0;i<=list.length;i++){if(here&&cur.i===i)h+=CUR;const x=list[i];if(!x)break;
+    if(x.t==="c")h+=tok(x.v);
+    else if(x.t==="frac")h+='<span class="uc-frac"><span>'+drawList(x.a,1)+'<\/span><span>'+drawList(x.b,1)+'<\/span><\/span>';
+    else if(x.t==="mixed")h+=drawList(x.w,1)+'<span class="uc-frac"><span>'+drawList(x.a,1)+'<\/span><span>'+drawList(x.b,1)+'<\/span><\/span>';
+    else if(x.t==="sqrt")h+='<span class="uc-sqrt">'+RADICAL+'<span class="uc-arg">'+drawList(x.a,1)+'<\/span><\/span>';
+    else if(x.t==="root")h+='<span class="uc-sqrt"><sup class="uc-idx">'+drawList(x.n,1)+'<\/sup>'+RADICAL+'<span class="uc-arg">'+drawList(x.a,1)+'<\/span><\/span>';
+    else if(x.t==="pow")h+='<sup class="uc-sup">'+drawList(x.a,1)+'<\/sup>';
+    else if(x.t==="e10")h+='<span class="uc-op">×<\/span>10<sup class="uc-sup">'+drawList(x.a,1)+'<\/sup>'}
+  return h}
+function resultHtml(){if(err)return '<span class="uc-err">'+err+'<\/span>';if(shown===null)return "";const v=shown;
+  if(showSD==="s"&&fracFits(v)){const n=v.q[0]<0n?-v.q[0]:v.q[0];return (v.q[0]<0n?"−":"")+'<span class="uc-frac"><span>'+n+'<\/span><span>'+v.q[1]+'<\/span><\/span>'}
+  const d=decParts(num(v));return esc(d.m.replace("-","−"))+(d.e!==null?'<span class="uc-op">×<\/span>10<sup class="uc-sup">'+String(d.e).replace("-","−")+'<\/sup>':"")}
+function resultText(){if(err)return err;if(shown===null)return "";const v=shown;if(showSD==="s"&&fracFits(v))return v.q[0]+"/"+v.q[1];
+  const d=decParts(num(v));return d.m+(d.e!==null?"x10^"+d.e:"")}
+function render(){if(!host||!isOpen)return;const disp=host.querySelector(".uc-in"),res=host.querySelector(".uc-out");
+  disp.innerHTML=drawList(root,0)||CUR;res.innerHTML=resultHtml();host.querySelector(".uc-sh").classList.toggle("uc-hide",!shift);
+  host.querySelectorAll("[data-k=shift]").forEach(b=>b.classList.toggle("uc-on",shift));
+  const c=disp.querySelector(".uc-cur");if(c){const r=c.offsetLeft;if(r>disp.scrollLeft+disp.clientWidth-12||r<disp.scrollLeft)disp.scrollLeft=Math.max(0,r-disp.clientWidth+24)}else disp.scrollLeft=0}
+// ------------------------------------------------------------------ the keys: [key, shift key, label, shift label, class]
+const SVG_SQRT='<svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M1.5 9.5L4 8.6L7.5 14.5L11.5 1.5H23"/><rect x="13.8" y="4.5" width="7" height="7.5" rx="1"/><\/svg>';
+const SVG_CBRT='<svg width="17" height="11" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><text x="1" y="7" font-size="8" font-weight="700" fill="currentColor" stroke="none" font-family="Arial,sans-serif">3<\/text><path d="M3.5 10.5L5.8 9.6L8.3 14.5L11.8 1.5H23"/><rect x="14" y="4.5" width="6.5" height="7" rx="1"/><\/svg>';
+const SVG_NROOT='<svg width="17" height="11" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="1" y="1" width="5" height="5" rx="0.8"/><path d="M3.5 10.5L5.8 9.6L8.3 14.5L11.8 1.5H23"/><rect x="14" y="4.5" width="6.5" height="7" rx="1"/><\/svg>';
+const SVG_POW='<svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><text x="1" y="15" font-size="16" font-weight="600" fill="currentColor" font-family="Arial,sans-serif">x<\/text><rect x="11" y="1.5" width="6.5" height="6.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><\/svg>';
+const SVG_FRAC='<span class="uc-fk"><i><\/i><b><\/b><i><\/i><\/span>';
+const SVG_SD='<span class="uc-row">S<svg width="14" height="10" viewBox="0 0 14 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.5L1 5L4 8.5M10 1.5L13 5L10 8.5M2.6 3.4H11.4M2.6 6.6H11.4"/><\/svg>D<\/span>';
+const K={
+  frac:["frac","mixed",SVG_FRAC,"mixed","f","Fraction (SHIFT: mixed number)"],
+  sqrtS:["sqrt","cbrt",SVG_SQRT,SVG_CBRT,"f","Square root (SHIFT: cube root)"],
+  sqrtR:["sqrt","nroot",SVG_SQRT,SVG_NROOT,"f","Square root (SHIFT: nth root)"],
+  sq:["sq","cube",'x<sup>2<\/sup>','x<sup>3<\/sup>',"f","Squared (SHIFT: cubed)"],
+  powS:["pow","nroot",SVG_POW,SVG_NROOT,"f","Power (SHIFT: nth root)"],
+  powR:["pow","inv",SVG_POW,'x<sup>−1<\/sup>',"f","Power (SHIFT: reciprocal)"],
+  inv:["inv",null,'x<sup>−1<\/sup>',"","f","Reciprocal"],
+  neg:["neg",null,"(−)","","f","Negative"],
+  sin:["sin(","sin⁻¹(","sin",'sin<sup>−1<\/sup>',"f t","sin (SHIFT: inverse sin)"],
+  cos:["cos(","cos⁻¹(","cos",'cos<sup>−1<\/sup>',"f t","cos (SHIFT: inverse cos)"],
+  tan:["tan(","tan⁻¹(","tan",'tan<sup>−1<\/sup>',"f t","tan (SHIFT: inverse tan)"],
+  lp:["(",null,"(","","f","Open bracket"],rp:[")",null,")","","f","Close bracket"],
+  sdF:["sd",null,SVG_SD,"","f s","S to D"],ansF:["Ans",null,"Ans","","f t","Answer memory"],
+  del:["del",null,"DEL","","g w","Delete"],ac:["ac",null,"AC","","g w","Clear all"],
+  mul:["×",null,"×","","o","Multiply"],dvd:["÷",null,"÷","","o","Divide"],plus:["+",null,"+","","o","Add"],
+  minS:["−",null,"−","","o","Subtract"],minR:["−","neg","−","(−)","o","Subtract (SHIFT: negative)"],
+  dot:[".",null,".","","d","Decimal point"],e10S:["e10","π",'×10<sup>x<\/sup>',"π","o w","Times ten to the power (SHIFT: pi)"],
+  e10R:["e10",null,'×10<sup>x<\/sup>',"","o w","Times ten to the power"],ansM:["Ans",null,"Ans","","o w","Answer memory"],
+  sdM:["sd",null,SVG_SD,"","o s","S to D"],eq:["eq",null,"=","","g e","Equals"],
+  sevenR:["7","π","7","π","d","7 (SHIFT: pi)"]};
+"0123456789".split("").forEach(d=>K["n"+d]=[d,null,d,"","d",d]);
+const LAYOUT={
+  square:{fn:[["frac","sqrtS","sq","powS","",""],["neg","","inv","sin","cos","tan"],["","","lp","rp","sdF",""]],
+          main:[["n7","n8","n9","del","ac"],["n4","n5","n6","mul","dvd"],["n1","n2","n3","plus","minS"],["n0","dot","e10S","ansM","eq"]]},
+  round:{fn:[["","frac","sqrtR","powR","sq",""],["ansF","sin","cos","tan","lp","rp"]],
+          main:[["sevenR","n8","n9","del","ac"],["n4","n5","n6","mul","dvd"],["n1","n2","n3","plus","minR"],["n0","dot","e10R","sdM","eq"]]}};
+function keyBtn(id){if(!id)return '<span aria-hidden="true"><\/span>';const k=K[id];
+  return '<button type="button" class="uc-k uc-'+k[4].split(" ").join(" uc-")+'" data-k="'+k[0]+'"'+(k[1]?' data-s="'+k[1]+'"':"")+' aria-label="'+esc(k[5])+'">'+
+    (k[3]?'<span class="uc-sl">'+k[3]+'<\/span>':"")+'<span class="uc-ml">'+k[2]+'<\/span><\/button>'}
+function padHtml(){return '<div class="uc-pad"><button type="button" class="uc-ar" data-k="up" aria-label="Up (last calculation)" style="left:50%;top:0;transform:translateX(-50%)">▲<\/button>'+
+  '<button type="button" class="uc-ar" data-k="left" aria-label="Cursor left" style="left:0;top:35px">◀<\/button>'+
+  (shape==="round"?'<span class="uc-ring" aria-hidden="true"><\/span>':"")+
+  '<button type="button" class="uc-ar" data-k="right" aria-label="Cursor right" style="right:0;top:35px">▶<\/button>'+
+  '<button type="button" class="uc-ar" data-k="down" aria-label="Down (next calculation)" style="left:50%;top:70px;transform:translateX(-50%)">▼<\/button><\/div>'}
+function bodyHtml(){const L=LAYOUT[shape],sh='<button type="button" class="uc-k uc-f uc-shift" data-k="shift" aria-label="SHIFT">SHIFT<\/button>';
+  return '<div class="uc-top" style="align-items:'+(shape==="round"?"flex-end":"center")+'">'+sh+padHtml()+'<span class="uc-sp" aria-hidden="true"><\/span><\/div>'+
+    '<div class="uc-fn">'+L.fn.map(r=>r.map(keyBtn).join("")).join("")+'<\/div>'+
+    '<div class="uc-main">'+L.main.map(r=>r.map(keyBtn).join("")).join("")+'<\/div>'}
+const CSS=`
+.uc{background:#12284A;border-radius:18px;padding:8px 12px 14px;margin:4px auto 0;max-width:420px;color:#fff;font-family:inherit;box-shadow:0 6px 18px rgba(10,24,48,.18)}
+.uc *{box-sizing:border-box}
+.uc-hd{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+.uc-hd .uc-t{font-weight:700;font-size:14px}
+.uc-seg{margin-left:auto;display:flex;gap:6px}
+.uc-seg button{height:34px;min-width:62px;border-radius:17px;font-size:12px;font-weight:600;font-family:inherit;padding:0 10px;cursor:pointer;background:transparent;color:#C9D3E3;border:1px solid #3D5680}
+.uc-seg button[aria-pressed=true]{background:#F2C14E;color:#12284A;border-color:#F2C14E}
+.uc-x{width:40px;height:34px;border:0;background:transparent;color:#C9D3E3;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;border-radius:8px}
+.uc-dsp{background:#EEF2F6;color:#12284A;border-radius:12px;padding:5px 12px 7px;min-height:86px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:8px}
+.uc-st{font-size:10px;font-weight:700;color:#4A5D7A;display:flex;gap:10px;height:13px}.uc-hide{visibility:hidden}
+.uc-in{font-size:19px;font-weight:500;white-space:nowrap;overflow-x:auto;overflow-y:hidden;padding:4px 0;line-height:1.25;scrollbar-width:none;display:flex;align-items:center}
+.uc-in::-webkit-scrollbar{display:none}
+.uc-out{font-size:19px;font-weight:600;text-align:right;min-height:26px;white-space:nowrap;overflow-x:auto;display:flex;justify-content:flex-end;align-items:center}
+.uc-err{font-size:15px;color:#B91C1C}
+.uc-op{margin:0 2px}
+.uc-cur{display:inline-block;width:2px;height:1.05em;background:#12284A;vertical-align:-2px;animation:ucb 1s steps(1) infinite;flex:none}
+@keyframes ucb{50%{opacity:0}}
+.uc-box{display:inline-flex;align-items:center;justify-content:center;min-width:.62em;height:.85em;border:1.2px dashed #7A8BA6;border-radius:2px;margin:0 1px;vertical-align:middle}
+.uc-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;font-size:.82em;line-height:1.1}
+.uc-frac>span{display:flex;align-items:center;padding:0 2px}.uc-frac>span+span{border-top:1.5px solid currentColor;align-self:stretch;justify-content:center}
+.uc-sqrt{display:inline-flex;align-items:stretch;vertical-align:middle}
+.uc-rad{width:.55em;height:auto;flex:none;align-self:stretch;min-height:1.2em}
+.uc-arg{border-top:1.5px solid currentColor;padding:1px 2px 0;display:inline-flex;align-items:center}
+.uc-idx{font-size:.55em;align-self:flex-start;margin-right:-.15em}
+.uc-sup,.uc-k sup{font-size:.62em;position:relative;top:-.55em;vertical-align:baseline;line-height:0;margin-left:1px}
+.uc-in .uc-sup{display:inline-flex;align-items:center;top:-.5em}
+.uc-top{display:flex;justify-content:space-between;margin-bottom:6px}
+.uc-sp{width:58px}
+.uc-pad{position:relative;width:156px;height:102px;flex:none}
+.uc-ar{position:absolute;width:52px;height:32px;border:0;border-radius:8px;background:#1F3B66;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.uc-ring{position:absolute;left:58px;top:35px;width:40px;height:32px;border-radius:16px;box-shadow:inset 0 0 0 1.5px #3D5680}
+.uc-fn{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.uc-main{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.uc-k{height:44px;border:0;border-radius:10px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;line-height:1.05;-webkit-tap-highlight-color:transparent;touch-action:manipulation;min-width:0}
+.uc-k:active{filter:brightness(1.15)}
+.uc-f{background:#1F3B66;color:#fff}
+.uc-d{background:#F5F2EA;color:#12284A;font-size:20px}.uc-o{background:#D6DEEA;color:#12284A;font-size:21px}.uc-g{background:#F2C14E;color:#12284A;font-weight:700}.uc-w{font-size:15px}.uc-e{font-size:22px}.uc-k.uc-t{font-size:14px}.uc-k.uc-s{font-size:13px}
+.uc-main .uc-k{height:46px}
+.uc-shift{width:58px;color:#F2C14E;box-shadow:inset 0 0 0 1.5px #F2C14E;font-size:11px}.uc-shift.uc-on{background:#F2C14E;color:#12284A}
+.uc-sl{font-size:10px;font-weight:600;color:#F2C14E;height:12px;line-height:12px;display:flex;align-items:center}
+.uc-d .uc-sl,.uc-o .uc-sl,.uc-g .uc-sl{color:#7A5200}
+.uc-ml{display:flex;align-items:center;white-space:nowrap}
+.uc-row{display:inline-flex;align-items:center;gap:2px}
+.uc-fk{display:inline-flex;flex-direction:column;align-items:center;gap:1px}.uc-fk i{width:8px;height:7px;border:1.5px solid currentColor;border-radius:1px;display:block}.uc-fk b{width:12px;height:1.5px;background:currentColor;display:block}
+.uc.round .uc-k{border-radius:50%;width:100%;max-width:46px;height:auto;aspect-ratio:1/1;justify-self:center}
+.uc.round .uc-main .uc-k{max-width:54px}
+.uc.round .uc-ar{border-radius:16px}
+.uc.round .uc-shift{width:46px;max-width:46px}
+.uc.round .uc-sp{width:46px}
+@media (max-width:360px){.uc{padding:8px 8px 12px}.uc-fn{gap:4px}.uc-main{gap:6px}}
+`;
+function build(){host.innerHTML='<div class="uc '+shape+'" role="group" aria-label="Calculator"><div class="uc-hd"><span class="uc-t">Calculator<\/span>'+
+  '<div class="uc-seg" role="group" aria-label="Button shape"><button type="button" data-shape="square" aria-pressed="'+(shape==="square")+'">Square<\/button><button type="button" data-shape="round" aria-pressed="'+(shape==="round")+'">Round<\/button><\/div>'+
+  '<button type="button" class="uc-x" aria-label="Close calculator"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/><\/svg><\/button><\/div>'+
+  '<div class="uc-dsp"><div class="uc-st"><span class="uc-sh">S<\/span><span>Deg<\/span><\/div><div class="uc-in"><\/div><div class="uc-out" aria-live="polite"><\/div><\/div>'+bodyHtml()+'<\/div>';
+  host.querySelector(".uc-x").onclick=close;
+  host.querySelectorAll("[data-shape]").forEach(b=>b.onclick=()=>{shape=b.dataset.shape;try{localStorage.setItem("flashcards:calcShape",shape)}catch(e){}build();render()});
+  host.querySelectorAll("[data-k]").forEach(b=>{b.onclick=()=>{const s=shift&&b.dataset.s;press(s||b.dataset.k)};});
+  render()}
+function onKey(e){if(!isOpen||!host||!host.offsetParent||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;
+  const m={"Enter":"eq","=":"eq","Backspace":"del","Delete":"ac","ArrowLeft":"left","ArrowRight":"right","ArrowUp":"up","ArrowDown":"down","*":"×","x":"×","/":"÷","-":"−","+":"+","^":"pow","(":"(",")":")"}[e.key]||(/^[0-9.]$/.test(e.key)?e.key:null);
+  if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();close();return}
+  if(!m)return;e.preventDefault();e.stopImmediatePropagation();press(m)}
+function open(){if(!host)return;isOpen=true;host.classList.remove("hidden");build();if(opts.onOpen)opts.onOpen()}
+function close(){if(!host)return;isOpen=false;shift=false;host.classList.add("hidden");host.innerHTML="";if(opts.onClose)opts.onClose()}
+function init(el,o){host=el;opts=o||{};try{const s=localStorage.getItem("flashcards:calcShape");if(s==="round"||s==="square")shape=s}catch(e){}
+  if(!document.getElementById("uc-css")){const st=document.createElement("style");st.id="uc-css";st.textContent=CSS;document.head.appendChild(st)}
+  document.addEventListener("keydown",onKey,true)}
+window.ULGCalc={init:init,open:open,close:close,toggle:()=>isOpen?close():open(),isOpen:()=>isOpen,
+  _test:{press:press,result:resultText,reset:()=>{root=[];cur={l:root,i:0};shown=null;err="";ansV=Q(0);hist=[];hpos=-1;shift=false;showSD="s"},
+    input:()=>drawList(root,0),sd:()=>showSD,setShape:s=>{shape=s},bodyHtml:()=>bodyHtml()}};
+})();
+
+const META={"key": "free-flashcards-equationsladder-f-ke", "eq": "F = k e", "eq_text": "F = ke", "title": "Force on a spring", "symbols": [["F", "force", "newtons, N"], ["k", "spring constant", "newtons per metre, N/m"], ["e", "extension", "metres, m"]], "course": "GCSE Physics - AQA Combined Science 8464 and Physics 8463", "calc": true, "hub": "equations.html", "brand": {"name": "Underground Learning", "kicker": "equationLadders", "kicker_title": "equationLadders", "blurb": "Free GCSE Physics equations practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
 const PING=META.ping||"",BOARD=META.board||"";
 const $=id=>document.getElementById(id);
 const KEY="flashcards:"+META.key,PKEY="flashcards:player";
@@ -576,6 +861,12 @@ function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Obj
 function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
 window.addEventListener("load",postH);
+// ------------------------------------------------------------------ the pop-up calculator (5 Dec 2026): opens in place of the answer keypad
+const CALC_ON=META.calc!==false&&typeof ULGCalc!=="undefined";
+if(CALC_ON){ULGCalc.init($("calc"),{onOpen:()=>{$("keys").classList.add("hidden");$("calcBtn").classList.add("on");$("calcBtn").setAttribute("aria-pressed","true")},
+  onClose:()=>{if(!answered)$("keys").classList.remove("hidden");$("calcBtn").classList.remove("on");$("calcBtn").setAttribute("aria-pressed","false")}});
+  $("calcBtn").classList.remove("hidden");$("calcBtn").onclick=()=>ULGCalc.toggle()}
+else $("calcHelp").textContent="(this topic is practised without a calculator)";
 function show(id){["start","quiz","done"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0);frameMsg({top:1})}
 // ------------------------------------------------------------------ home
 function dayRec(t){return store.days[t]}
@@ -611,7 +902,7 @@ function nextPractice(){item=makeOne(pLv,META.key+"|p|"+Date.now()+"|"+Math.rand
 $("climb").onclick=startDaily;
 function keyHtml(){const ks=["7","8","9","⌫","4","5","6","×10ⁿ","1","2","3",".","0","−"];
   return ks.map(k=>'<button class="'+(/[0-9]/.test(k)&&k.length===1?"":"op")+'" data-k="'+k+'">'+k+'</button>').join("")+'<button class="go" id="checkBtn" disabled>Check</button>'}
-function drawQ(){tries=0;typed={m:"",e:null};unitSel=null;answered=false;const it=item;
+function drawQ(){if(CALC_ON)ULGCalc.close();tries=0;typed={m:"",e:null};unitSel=null;answered=false;const it=item;
   const lab="Level "+(it.lv+1)+" · "+LEVELS[it.lv][0];
   $("qstep").textContent=mode==="daily"?"Question "+(pos+1)+" of 10 · "+lab:"Practice · "+lab;
   $("dots").innerHTML=mode==="daily"?res.map((x,i)=>'<i class="'+(x?(x.first?"ok":x.ok?"half":"x"):i===pos?"cur":"")+'"></i>').join(""):"";
