@@ -225,6 +225,7 @@ function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation
 //      {type:"money", v}     pounds, to the penny
 //      {type:"ratio", v:[a,b(,c)], simplest:true}
 //      {type:"mc", v:index, options:[...]}
+//      {type:"frac", v:[p,q]}     a fraction in its simplest form, typed like 11/12 (an equivalent fraction is "equiv"; 5 Dec 2026)
 function parseNum(s){s=String(s).replace(/[£,\s]/g,"").replace(/−/g,"-");
   if(/^-?\d+\/\d+$/.test(s)){const [a,b]=s.split("/").map(Number);return b?a/b:NaN}
   if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return Number(s)}
@@ -233,6 +234,9 @@ function tolOf(ans){return ans.type==="money"?0.005+1e-9:(ans.dp==null?1e-9:0.5*
 // same(): does the typed answer match value v (a number or a ratio array)? 'equiv' = a ratio that is right but not simplest
 function same(ans,typed,v){
   if(ans.type==="mc")return typed===v?"yes":"no";
+  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x))return "bad";
+    const val=Array.isArray(v)?v[0]/v[1]:v;if(Math.abs(x-val)>1e-9)return "no";const m=/^(\d+)\/(\d+)$/.exec(s);
+    return Array.isArray(v)&&m&&gcd(Number(m[1]),Number(m[2]))!==1?"equiv":"yes"}
   if(ans.type==="ratio"){const p=parseRatio(typed);if(!p||p.length!==v.length)return "no";
     if(p.every((x,i)=>Math.abs(x-v[i])<1e-9))return "yes";
     const k=p[0]/v[0];if(k>0&&p.every((x,i)=>Math.abs(x-k*v[i])<1e-9))return "equiv";return "no"}
@@ -242,12 +246,13 @@ function same(ans,typed,v){
 function check(item,typed){const a=item.ans,r=same(a,typed,a.v);
   if(r==="yes")return {ok:true,kind:"right"};
   if(r==="bad")return {ok:false,kind:"bad",msg:"Type a number"+(a.type==="ratio"?" ratio, like 2:3":"")+"."};
-  if(r==="equiv")return {ok:false,kind:"equiv",msg:"That's an equivalent ratio, but it isn't in its simplest form - keep dividing until the parts have no common factor."};
+  if(r==="equiv")return {ok:false,kind:"equiv",msg:a.type==="frac"?"That's the right value, but it isn't in its simplest form - divide the top and the bottom by a common factor.":"That's an equivalent ratio, but it isn't in its simplest form - keep dividing until the parts have no common factor."};
   for(const t of item.traps||[]){if(same(a,typed,t.v)==="yes")return {ok:false,kind:"trap",msg:t.m}}
   return {ok:false,kind:"wrong",msg:null}}
 function ansText(item){const a=item.ans;
   if(a.type==="mc")return a.options[a.v];
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
+  if(a.type==="frac")return a.v[0]+"/"+a.v[1];
   if(a.type==="money")return money(a.v);
   return (item.pre||"")+fmt(a.v,a.dp)+(item.unit?" "+item.unit:"")}
 // ---------------------------------------------------------------- diagrams (SVG, labelled; 'Not drawn accurately')
@@ -334,7 +339,7 @@ function looseSame(x,s,v){if(near(x,v))return true;const k=sigOf(s);return k>=2&
 const UNITS={"Ω":["ohms","resistance"],"V":["volts","potential difference"],"A":["amps","current"],"W":["watts","power"],"J":["joules","energy"],
   "s":["seconds","time"],"kg":["kilograms","mass"],"g":["grams","mass"],"m/s":["metres per second","speed"],"m/s²":["metres per second squared","acceleration"],
   "N":["newtons","force"],"N/kg":["newtons per kilogram","gravitational field strength"],"C":["coulombs","charge"],"m":["metres","distance"],"Hz":["hertz","frequency"],
-  "kg m/s":["kilogram metres per second","momentum"],"Pa":["pascals","pressure"],"kg/m³":["kilograms per cubic metre","density"]};
+  "kg m/s":["kilogram metres per second","momentum"],"Pa":["pascals","pressure"],"kg/m³":["kilograms per cubic metre","density"],"m³":["cubic metres","volume"]};
 function unitMsg(picked,right){const p=UNITS[picked],r=UNITS[right];
   if(picked==="g"&&right==="kg")return "Your number is right, but it's in kilograms (kg), not grams. In physics calculations mass is always in kg - the SI unit.";
   return "Your number is right, but "+picked+" ("+(p?p[0]:picked)+") is the unit of "+(p?p[1]:"something else")+". "+(r?r[1].charAt(0).toUpperCase()+r[1].slice(1):"This")+" is measured in "+(r?r[0]:"")+" ("+right+")."}
@@ -405,6 +410,8 @@ function lng(x){return fmtSF(x,6)+"..."}
 // Levels: 1 Substitute, 2 Rearrange, 3 Traps, 4 Standard form and rounding, 5 Units. Substitute first, then rearrange.
 const APPL=["lamp","heater","motor","fan","hairdryer","toaster","kettle"];
 const UPOOL=["J","W","s","V","N","A"];
+// sfOK: the rounded answer must not end in a zero before the point (10, 20, 100, 450...) - ambiguous s.f., as exam boards avoid (5 Dec 2026)
+function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 const EQ={levels:[
 // ---- level 1: substitute (E is the subject)
 [function(R){const P=R.pick([5,10,20,40,60,100,150,200,500,800,1000,1200,2000]),t=R.pick([2,4,5,8,10,20,30,45,60,90,120,300]),E=P*t,ap=R.pick(APPL);
@@ -452,7 +459,7 @@ const EQ={levels:[
     traps:[{v:P/t,m:eqn("E = P t")+" - multiply, don't divide."},{v:t/P,m:eqn("E = P t")+" - multiply, don't divide."}],
     method:["Write the equation: "+eqn("E = P t"),"Substitute: "+eqn("E = "+fmt(P)+" × "+fmt(t)+" = "+fmt(E)),"Move the point to just after the first digit and count the jumps: "+eqn(stdText(E,n)+" J")]}},
  function(R){const E=R.pick([500,750,1000,1200,2500,4000,6000]),t=R.pick([7,9,11,13,17,23,26,35,45]),P=E/t,n=R.pick([2,3]);
-  if(near(roundSF(P,n),P)||P>=Math.pow(10,n))return null;
+  if(near(roundSF(P,n),P)||!sfOK(P,n))return null;
   return {q:"A motor transfers "+fmt(E)+" J of energy in "+t+" s.<br>Calculate its power. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:P,n:n},unit:"W",skills:["sf"],
     traps:[{v:E*t,m:eqn("P = E ÷ t")+" - you multiplied."},{v:t/E,m:"Upside down - "+eqn("P = E ÷ t")+"."}],
     method:["Write the equation: "+eqn("E = P t"),"Substitute: "+eqn(fmt(E)+" = P × "+t),"Rearrange: "+eqn("P = "+fmt(E)+" ÷ "+t+" = "+lng(P)),"To "+n+" significant figures: "+eqn(fmtSF(P,n)+" W")]}},

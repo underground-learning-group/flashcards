@@ -225,6 +225,7 @@ function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation
 //      {type:"money", v}     pounds, to the penny
 //      {type:"ratio", v:[a,b(,c)], simplest:true}
 //      {type:"mc", v:index, options:[...]}
+//      {type:"frac", v:[p,q]}     a fraction in its simplest form, typed like 11/12 (an equivalent fraction is "equiv"; 5 Dec 2026)
 function parseNum(s){s=String(s).replace(/[£,\s]/g,"").replace(/−/g,"-");
   if(/^-?\d+\/\d+$/.test(s)){const [a,b]=s.split("/").map(Number);return b?a/b:NaN}
   if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return Number(s)}
@@ -233,6 +234,9 @@ function tolOf(ans){return ans.type==="money"?0.005+1e-9:(ans.dp==null?1e-9:0.5*
 // same(): does the typed answer match value v (a number or a ratio array)? 'equiv' = a ratio that is right but not simplest
 function same(ans,typed,v){
   if(ans.type==="mc")return typed===v?"yes":"no";
+  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x))return "bad";
+    const val=Array.isArray(v)?v[0]/v[1]:v;if(Math.abs(x-val)>1e-9)return "no";const m=/^(\d+)\/(\d+)$/.exec(s);
+    return Array.isArray(v)&&m&&gcd(Number(m[1]),Number(m[2]))!==1?"equiv":"yes"}
   if(ans.type==="ratio"){const p=parseRatio(typed);if(!p||p.length!==v.length)return "no";
     if(p.every((x,i)=>Math.abs(x-v[i])<1e-9))return "yes";
     const k=p[0]/v[0];if(k>0&&p.every((x,i)=>Math.abs(x-k*v[i])<1e-9))return "equiv";return "no"}
@@ -242,12 +246,13 @@ function same(ans,typed,v){
 function check(item,typed){const a=item.ans,r=same(a,typed,a.v);
   if(r==="yes")return {ok:true,kind:"right"};
   if(r==="bad")return {ok:false,kind:"bad",msg:"Type a number"+(a.type==="ratio"?" ratio, like 2:3":"")+"."};
-  if(r==="equiv")return {ok:false,kind:"equiv",msg:"That's an equivalent ratio, but it isn't in its simplest form - keep dividing until the parts have no common factor."};
+  if(r==="equiv")return {ok:false,kind:"equiv",msg:a.type==="frac"?"That's the right value, but it isn't in its simplest form - divide the top and the bottom by a common factor.":"That's an equivalent ratio, but it isn't in its simplest form - keep dividing until the parts have no common factor."};
   for(const t of item.traps||[]){if(same(a,typed,t.v)==="yes")return {ok:false,kind:"trap",msg:t.m}}
   return {ok:false,kind:"wrong",msg:null}}
 function ansText(item){const a=item.ans;
   if(a.type==="mc")return a.options[a.v];
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
+  if(a.type==="frac")return a.v[0]+"/"+a.v[1];
   if(a.type==="money")return money(a.v);
   return (item.pre||"")+fmt(a.v,a.dp)+(item.unit?" "+item.unit:"")}
 // ---------------------------------------------------------------- diagrams (SVG, labelled; 'Not drawn accurately')
@@ -334,7 +339,7 @@ function looseSame(x,s,v){if(near(x,v))return true;const k=sigOf(s);return k>=2&
 const UNITS={"Ω":["ohms","resistance"],"V":["volts","potential difference"],"A":["amps","current"],"W":["watts","power"],"J":["joules","energy"],
   "s":["seconds","time"],"kg":["kilograms","mass"],"g":["grams","mass"],"m/s":["metres per second","speed"],"m/s²":["metres per second squared","acceleration"],
   "N":["newtons","force"],"N/kg":["newtons per kilogram","gravitational field strength"],"C":["coulombs","charge"],"m":["metres","distance"],"Hz":["hertz","frequency"],
-  "kg m/s":["kilogram metres per second","momentum"],"Pa":["pascals","pressure"],"kg/m³":["kilograms per cubic metre","density"]};
+  "kg m/s":["kilogram metres per second","momentum"],"Pa":["pascals","pressure"],"kg/m³":["kilograms per cubic metre","density"],"m³":["cubic metres","volume"]};
 function unitMsg(picked,right){const p=UNITS[picked],r=UNITS[right];
   if(picked==="g"&&right==="kg")return "Your number is right, but it's in kilograms (kg), not grams. In physics calculations mass is always in kg - the SI unit.";
   return "Your number is right, but "+picked+" ("+(p?p[0]:picked)+") is the unit of "+(p?p[1]:"something else")+". "+(r?r[1].charAt(0).toUpperCase()+r[1].slice(1):"This")+" is measured in "+(r?r[0]:"")+" ("+right+")."}
@@ -408,6 +413,8 @@ const EKE=eqn("E<sub>k<\/sub> = ½ m v²");
 const UPOOL=["J","kg","g","m/s","m/s²","N","W"];
 function mover(m){return m>=500?R0(["car","van","horse and cart"]):m>=40?R0(["cyclist","runner","skier"]):m>=1?R0(["trolley","dog","bowling ball"]):R0(["ball","toy car","model rocket"])}
 let R0=a=>a[0];
+// sfOK: the rounded answer must not end in a zero before the point (10, 20, 100, 450...) - ambiguous s.f., as exam boards avoid (5 Dec 2026)
+function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 const EQ={levels:[
 // ---- level 1: substitute
 [function(R){R0=R.pick;const m=R.pick([0.5,1,2,4,5,10,20,50,60,70,80,1000,1200,1500]),v=m>=1000?R.int(2,30):R.int(2,20),E=0.5*m*v*v;if(Math.abs(rnd(E,2)-E)>1e-9)return null;
@@ -454,7 +461,7 @@ const EQ={levels:[
     traps:[{v:m*v*v,m:"Don't forget the ½: "+EKE+"."},{v:0.5*m*v,m:"The speed is <b>squared<\/b>."}],
     method:["Write the equation: "+EKE,"Substitute: "+eqn(EKQ+" = ½ × "+fmt(m)+" × "+v+"² = "+fmt(E)),"Move the point to just after the first digit and count the jumps: "+eqn(stdText(E,n)+" J")]}},
  function(R){const m=R.pick([0.06,0.15,0.42,2.5,4,60,75]),E=R.pick([3,5,8,12,20,45,300,500,1000]),v=Math.sqrt(2*E/m),n=R.pick([2,3]);
-  if(near(roundSF(v,n),v)||v>=Math.pow(10,n)||v<0.5||v>80)return null;
+  if(near(roundSF(v,n),v)||!sfOK(v,n)||v<0.5||v>80)return null;
   return {q:"An object of mass "+fmt(m)+" kg has "+fmt(E)+" J of kinetic energy.<br>Calculate its speed. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:v,n:n},unit:"m/s",skills:["sf"],
     traps:[{v:2*E/m,m:"That's v² - take the square root."},{v:Math.sqrt(E/m),m:"Don't lose the ½ - multiply by 2 before you divide by m."}],
     method:["Write the equation: "+EKE,"Substitute: "+eqn(fmt(E)+" = ½ × "+fmt(m)+" × v²"),"Rearrange: "+eqn("v² = 2 × "+fmt(E)+" ÷ "+fmt(m)+" = "+num(2*E/m)),eqn("v = √"+num(2*E/m)+" = "+lng(v)),"To "+n+" significant figures: "+eqn(fmtSF(v,n)+" m/s")]}},
