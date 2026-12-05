@@ -271,7 +271,7 @@ const TOPIC={rungs:[
   return {q:who+" travels "+d+" km in "+t+" hours.<br>Work out its average speed.",ans:{type:"num",v:s},unit:"km/h",
     traps:[{v:d*t,m:"Speed = distance ÷ time - you multiplied."},{v:t/d,m:"Speed = distance ÷ time, so it's "+eqn(d+" ÷ "+t)+", not the other way round."}],
     method:["speed = distance ÷ time",eqn("speed = "+d+" ÷ "+t+" = "+s+" km/h")]}},
- function(R){const s=R.pick([40,50,60,80]),t=R.pick([1.5,2.5,2.25,1.25,3.5,0.75,1.75]),d=s*t;if(d%1)return null;
+ function(R){const s=R.pick([40,50,60,80]),t=R.pick([2,3,4,1.5,2.5,3.5]),d=s*t;   // 5 Dec 2026: whole or half hours on the first stepif(d%1)return null;
   return {q:"A train travels "+d+" km at an average speed of "+s+" km/h.<br>How long does the journey take? Give your answer in hours.",ans:{type:"num",v:t,dp:2},unit:"hours",
     traps:[{v:d*s,m:"Time = distance ÷ speed - you multiplied."},{v:s/d,m:"Time = distance ÷ speed, so it's "+eqn(d+" ÷ "+s)+"."}],
     method:["time = distance ÷ speed",eqn("time = "+d+" ÷ "+s+" = "+fmt(t)+" hours")]}},

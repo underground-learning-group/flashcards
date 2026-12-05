@@ -269,35 +269,31 @@ if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,parse
 const NAMES=[["Ali","Ben"],["Amy","Dev"],["Jo","Sam"],["Kai","Mia"],["Zara","Tom"],["Leo","Isla"],["Noah","Ruby"],["Priya","Josh"]];
 function coprime(R,lo,hi){let a,b;do{a=R.int(lo,hi);b=R.int(lo,hi)}while(a===b||gcd(a,b)!==1);return [a,b]}
 const TOPIC={rungs:[
-// ---- rung 1: Foundation early
-[function(R){const [a,b]=coprime(R,1,9),k=R.int(2,12);
+// ---- rung 1: Foundation early - small friendly ratios (5 Dec 2026: gentler start)
+[function(R){const [a,b]=coprime(R,1,5),k=R.int(2,6);if(a+b>8)return null;
   return {q:"Write "+eqn(fmt(a*k)+" : "+fmt(b*k))+" in its simplest form.",ans:{type:"ratio",v:[a,b]},
     traps:[{v:[b,a],m:"Check the order - the ratio must stay in the same order as the question."}],
     method:["Find the highest common factor of "+(a*k)+" and "+(b*k)+": it is "+k+".","Divide both parts by "+k+": "+eqn((a*k)+" ÷ "+k+" = "+a)+" and "+eqn((b*k)+" ÷ "+k+" = "+b)+".","Answer: "+eqn(a+" : "+b)]}},
- function(R){const [a,b]=coprime(R,1,9),u=R.pick([2,3,4,5,6,8,10,12,15,20,25]),T=(a+b)*u,big=Math.max(a,b),sm=Math.min(a,b),n=R.pick(NAMES);
-  if(a+b<3)return null;
+ function(R){const [a,b]=coprime(R,1,5),u=R.pick([2,3,4,5,10]),T=(a+b)*u,big=Math.max(a,b),sm=Math.min(a,b),n=R.pick(NAMES);
+  if(a+b<3||a+b>8)return null;
   return {q:n[0]+" and "+n[1]+" share "+money(T)+" in the ratio "+eqn(a+" : "+b)+".<br>How much does the person with the <b>larger<\/b> share get?",ans:{type:"money",v:big*u},
     traps:[{v:T/sm,m:"Don't divide by each number in the ratio - divide by the total number of parts ("+a+" + "+b+" = "+(a+b)+")."},
       {v:T/big,m:"Don't divide by each number in the ratio - divide by the total number of parts ("+a+" + "+b+" = "+(a+b)+")."},
       {v:u,m:"That's one part. The larger share is "+big+" parts."},{v:sm*u,m:"That's the smaller share - the question asks for the larger one."}],
     method:["Total parts: "+eqn(a+" + "+b+" = "+(a+b)),"One part: "+eqn(money(T)+" ÷ "+(a+b)+" = "+money(u)),"Larger share: "+eqn(big+" × "+money(u)+" = "+money(big*u))]}},
- function(R){const [a,b]=coprime(R,1,9),u=R.int(2,6),N=(a+b)*u;if(N<12||N>40)return null;
+ function(R){const [a,b]=coprime(R,1,5),u=R.int(2,6),N=(a+b)*u;if(N<12||N>40||a+b>8)return null;
   return {q:"In a class, the ratio of boys to girls is "+eqn(a+" : "+b)+".<br>There are "+N+" students in the class. How many are girls?",ans:{type:"num",v:b*u},
     traps:[{v:a*u,m:"That's the number of boys - the ratio is boys : girls."},{v:N/b,m:"Divide by the total number of parts ("+(a+b)+"), not by "+b+"."},{v:u,m:"That's one part. Girls are "+b+" parts."}],
     method:["Total parts: "+eqn(a+" + "+b+" = "+(a+b)),"One part: "+eqn(N+" ÷ "+(a+b)+" = "+u),"Girls: "+eqn(b+" × "+u+" = "+(b*u))]}}
+
 ],
 // ---- rung 2: Foundation late
-[function(R){const [a,b]=coprime(R,1,9);if(a>=b)return null;const u=R.int(2,15),D=(b-a)*u,n=R.pick(NAMES);
-  return {q:n[0]+" and "+n[1]+" share some sweets in the ratio "+eqn(a+" : "+b)+".<br>"+n[1]+" gets "+D+" more sweets than "+n[0]+".<br>How many sweets does "+n[0]+" get?",ans:{type:"num",v:a*u},
-    traps:[{v:D/(a+b)*a,m:n[1]+"'s extra "+D+" is the <b>difference<\/b> in parts ("+b+" − "+a+" = "+(b-a)+"), not the total number of parts."},
-      {v:b*u,m:"That's how many "+n[1]+" gets."},{v:u,m:"That's one part - "+n[0]+" gets "+a+" parts."}],
-    method:["Difference in parts: "+eqn(b+" − "+a+" = "+(b-a)),"So "+(b-a)+" parts = "+D+", and one part = "+eqn(D+" ÷ "+(b-a)+" = "+u),n[0]+": "+eqn(a+" × "+u+" = "+(a*u))]}},
- function(R){const [a,b]=coprime(R,1,9),u=R.pick([5,6,8,10,12,15,20,25,30]),n=R.pick(NAMES);if(a===1&&b===1)return null;
+[function(R){const [a,b]=coprime(R,1,6),u=R.pick([2,3,4,5,10,20]),n=R.pick(NAMES);if(a===1&&b===1)return null;
   return {q:n[0]+" and "+n[1]+" share some money in the ratio "+eqn(a+" : "+b)+".<br>"+n[1]+" receives "+money(b*u)+". How much does "+n[0]+" receive?",ans:{type:"money",v:a*u},
     traps:[{v:b*u/(a+b)*a,m:n[1]+"'s "+money(b*u)+" is "+b+" parts, not the whole amount - one part is "+money(b*u)+" ÷ "+b+"."},
       {v:(a+b)*u,m:"That's the total - the question asks for "+n[0]+"'s share."},{v:u,m:"That's one part - "+n[0]+" gets "+a+" parts."}],
     method:[n[1]+" has "+b+" parts, so one part = "+eqn(money(b*u)+" ÷ "+b+" = "+money(u)),n[0]+": "+eqn(a+" × "+money(u)+" = "+money(a*u))]}},
- function(R){const [a,b]=coprime(R,1,9),u=R.int(2,8);if(a+b<4)return null;const red=a*u,blue=b*u,pc=100*a/(a+b);
+ function(R){const [a,b]=coprime(R,1,7),u=R.int(2,8);if(a+b<4)return null;const red=a*u,blue=b*u,pc=100*a/(a+b);
   if(Math.abs(rnd(pc,1)-pc)>1e-9)return null;
   return {q:"A bag has red counters and blue counters in the ratio red : blue = "+eqn(a+" : "+b)+".<br>What percentage of the counters are red?",ans:{type:"num",v:pc,dp:1},unit:"%",
     traps:[{v:100*a/b,m:"Red : blue compares red with blue. The fraction that is red is "+a+" out of "+(a+b)+" parts (add the parts for the total)."},
@@ -308,25 +304,27 @@ const TOPIC={rungs:[
     traps:[{v:[cm/gcd(cm,m),m/gcd(cm,m)],m:"Change both to the same units first: "+eqn("1 m = 100 cm")+", so "+m+" m = "+(100*m)+" cm."},
       {v:[cm/gcd(cm,10*m),10*m/gcd(cm,10*m)],m:"There are 100 cm in a metre, not 10."}],
     method:["Same units: "+eqn(m+" m = "+(100*m)+" cm"),"So the ratio is "+eqn(cm+" : "+(100*m)),"Divide both by "+g+": "+eqn((cm/g)+" : "+(100*m/g))]}}
+
 ],
 // ---- rung 3: Crossover
-[function(R){const [a,b]=coprime(R,1,9);if(a<2)return null;const u=R.pick([10,20,25,30,40,50]),F=a*u;
+[function(R){const [a,b]=coprime(R,1,9);if(a>=b)return null;const u=R.int(2,15),D=(b-a)*u,n=R.pick(NAMES);
+  return {q:n[0]+" and "+n[1]+" share some sweets in the ratio "+eqn(a+" : "+b)+".<br>"+n[1]+" gets "+D+" more sweets than "+n[0]+".<br>How many sweets does "+n[0]+" get?",ans:{type:"num",v:a*u},
+    traps:[{v:D/(a+b)*a,m:n[1]+"'s extra "+D+" is the <b>difference<\/b> in parts ("+b+" − "+a+" = "+(b-a)+"), not the total number of parts."},
+      {v:b*u,m:"That's how many "+n[1]+" gets."},{v:u,m:"That's one part - "+n[0]+" gets "+a+" parts."}],
+    method:["Difference in parts: "+eqn(b+" − "+a+" = "+(b-a)),"So "+(b-a)+" parts = "+D+", and one part = "+eqn(D+" ÷ "+(b-a)+" = "+u),n[0]+": "+eqn(a+" × "+u+" = "+(a*u))]}},
+ function(R){const [a,b]=coprime(R,1,9);if(a<2)return null;const u=R.pick([10,20,25,30,40,50]),F=a*u;
   const what=R.pick([["flour","sugar","a cake"],["red paint","blue paint","purple paint"],["cement","sand","mortar"],["juice","water","a drink"]]);
   return {q:"To make "+what[2]+", "+what[0]+" and "+what[1]+" are mixed in the ratio "+eqn(a+" : "+b)+".<br>Sam uses "+F+" g of "+what[0]+". How many grams of "+what[1]+" does Sam need?",ans:{type:"num",v:b*u},unit:"g",
     traps:[{v:F/(a+b)*b,m:"The "+F+" g is the "+what[0]+" only, so it is "+a+" parts - not the total. Don't divide by "+(a+b)+"."},
       {v:F/b,m:"Divide the "+what[0]+" by its own number of parts ("+a+") to find one part."},{v:F+b*u,m:"That's the total mixture - the question asks for the "+what[1]+" only."}],
     method:[what[0][0].toUpperCase()+what[0].slice(1)+" is "+a+" parts, so one part = "+eqn(F+" ÷ "+a+" = "+u+" g"),what[1][0].toUpperCase()+what[1].slice(1)+": "+eqn(b+" × "+u+" = "+(b*u)+" g")]}},
- function(R){const a=R.int(1,7),b=R.int(2,7),c=R.int(2,7),d=R.int(1,7);if(b===c||gcd(a,b)>1||gcd(c,d)>1)return null;
-  const p=a*c,q=b*d,g=gcd(p,q);if(p/g===a&&q/g===d)return null;
-  return {q:eqn("e : f = "+a+" : "+b)+" and "+eqn("f : g = "+c+" : "+d)+".<br>Work out "+eqn("e : g")+". Give your answer in its simplest form.",ans:{type:"ratio",v:[p/g,q/g]},
-    traps:[{v:[a,d],m:"You can't just join the outside numbers - first make the f parts the same in both ratios."},{v:[a+c,b+d],m:"Don't add the ratios - make the f parts the same in both ratios first."}],
-    method:["Make f the same: the lowest common multiple of "+b+" and "+c+" is "+(b*c/gcd(b,c))+".",eqn("e : f = "+(a*c/gcd(b,c))+" : "+(b*c/gcd(b,c)))+" and "+eqn("f : g = "+(b*c/gcd(b,c))+" : "+(d*b/gcd(b,c))),"So "+eqn("e : g = "+(a*c/gcd(b,c))+" : "+(d*b/gcd(b,c))+(g>1?" = "+(p/g)+" : "+(q/g):""))]}},
  function(R){const a=R.pick([2,4,5,8,10,20,25]),n=R.pick([1.5,2.5,3,3.5,4,4.5,6,7.5,12]),b=a*n;if(Math.abs(b-Math.round(b))>1e-9)return null;
   return {q:"Write the ratio "+eqn(fmt(a)+" : "+fmt(b))+" in the form "+eqn("1 : n")+".<br>What is the value of n?",ans:{type:"num",v:n,dp:2},pre:"n = ",
     traps:[{v:a/b,m:"For 1 : n, divide <b>both<\/b> parts by the first number ("+a+"), so the first part becomes 1."},{v:b,m:"Divide both parts by "+a+" so that the first part is 1."}],
     method:["Divide both parts by "+a+": "+eqn(a+" ÷ "+a+" = 1")+" and "+eqn(fmt(b)+" ÷ "+a+" = "+fmt(n)),"So the ratio is "+eqn("1 : "+fmt(n))+", and n = "+fmt(n)]}}
+
 ],
-// ---- rung 4: Higher early
+// ---- rung 4: Higher early (combining ratios moved up from step 3 on 5 Dec 2026)
 [function(R){const [a,b]=coprime(R,1,6);if(a>=b)return null;const [c,d]=R.pick([[1,1],[2,3],[3,4],[4,5],[5,6],[3,2],[5,4],[6,5]]);
   if(c/d<=a/b)return null;const k=d*R.int(1,4),girls=b*k,boys=a*k,x=girls*c/d-boys;if(x<=0||x%1||girls<8||girls>60)return null;
   const tr=[{v:boys,m:"That's the number of boys at the start - the question asks for the girls."}];
@@ -339,6 +337,12 @@ const TOPIC={rungs:[
   return {q:"Abby, Ben and Chloe share "+money(T)+".<br>Abby gets "+eqn("1/"+m)+" of the money. Ben and Chloe share the rest in the ratio "+eqn(p+" : "+q)+".<br>How much does Chloe get?",ans:{type:"money",v:rest*q/(p+q)},
     traps:[{v:T*q/(p+q),m:"Ben and Chloe share what is <b>left<\/b> after Abby's share, not the whole "+money(T)+"."},{v:rest*p/(p+q),m:"That's Ben's share - the ratio is Ben : Chloe."}],
     method:["Abby: "+eqn(money(T)+" ÷ "+m+" = "+money(T/m)),"Left: "+eqn(money(T)+" − "+money(T/m)+" = "+money(rest)),"One part: "+eqn(money(rest)+" ÷ "+(p+q)+" = "+money(rest/(p+q))),"Chloe: "+eqn(q+" × "+money(rest/(p+q))+" = "+money(rest*q/(p+q)))]}}
+,
+ function(R){const a=R.int(1,7),b=R.int(2,7),c=R.int(2,7),d=R.int(1,7);if(b===c||gcd(a,b)>1||gcd(c,d)>1)return null;
+  const p=a*c,q=b*d,g=gcd(p,q);if(p/g===a&&q/g===d)return null;
+  return {q:eqn("e : f = "+a+" : "+b)+" and "+eqn("f : g = "+c+" : "+d)+".<br>Work out "+eqn("e : g")+". Give your answer in its simplest form.",ans:{type:"ratio",v:[p/g,q/g]},
+    traps:[{v:[a,d],m:"You can't just join the outside numbers - first make the f parts the same in both ratios."},{v:[a+c,b+d],m:"Don't add the ratios - make the f parts the same in both ratios first."}],
+    method:["Make f the same: the lowest common multiple of "+b+" and "+c+" is "+(b*c/gcd(b,c))+".",eqn("e : f = "+(a*c/gcd(b,c))+" : "+(b*c/gcd(b,c)))+" and "+eqn("f : g = "+(b*c/gcd(b,c))+" : "+(d*b/gcd(b,c))),"So "+eqn("e : g = "+(a*c/gcd(b,c))+" : "+(d*b/gcd(b,c))+(g>1?" = "+(p/g)+" : "+(q/g):""))]}}
 ],
 // ---- rung 5: Higher late
 [function(R){const x=R.int(2,15),p=R.int(1,9),[m,n]=R.pick([[2,3],[3,4],[3,5],[4,5],[5,7],[2,5],[3,7],[4,7]]);
@@ -354,6 +358,7 @@ const TOPIC={rungs:[
   return {q:"b is "+eqn(p+"/"+q)+" of c, and "+eqn(s+"a = "+t+"c")+".<br>Work out the ratio "+eqn("a : b : c")+". Give your answer in its simplest form.",ans:{type:"ratio",v:[A/g,B/g,C/g]},
     traps:[{v:[A2/g2,B2/g2,L2/g2],m:"Check a: from "+eqn(s+"a = "+t+"c")+", a = "+eqn(t+"c/"+s)+" (divide both sides by "+s+"), not "+s+"c/"+t+"."}],
     method:["Write each in terms of c: "+eqn("a = "+t+"c/"+s)+" and "+eqn("b = "+p+"c/"+q),"So "+eqn("a : b : c = "+t+"/"+s+" : "+p+"/"+q+" : 1"),"Multiply by "+L+" to clear the fractions: "+eqn(A+" : "+B+" : "+C),"Simplest form: "+eqn((A/g)+" : "+(B/g)+" : "+(C/g))]}}
+
 ]]};
 
 const META={"key": "free-flashcards-mathsladder-ratio", "title": "Ratio: simplifying, sharing and ratio problems", "course": "GCSE Maths - Foundation and Higher", "codes": "R4, R5, R6, R8", "hub": "mathsladder.html", "brand": {"name": "Underground Learning", "kicker": "MATHSLADDER", "kicker_title": "MathsLadder", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
