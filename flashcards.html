@@ -227,7 +227,7 @@ pingVisit(META.pingdeck,!!load("flashcards:player").name);ping("hub",META.pingde
 function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Object.assign({ulgFrame:1},m),"*")}catch(e){}}
 function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
-window.addEventListener("load",()=>{postH();frameMsg({top:1})});
+if("scrollRestoration"in history)history.scrollRestoration="manual";window.addEventListener("pageshow",()=>{window.scrollTo(0,0);postH();frameMsg({top:1})});
 </script>
 </body>
 </html>
