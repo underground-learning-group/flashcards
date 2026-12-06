@@ -737,7 +737,7 @@ $("foot").innerHTML=B.logo_s+'<span>'+esc(B.blurb)+' <a href="'+B.href+'" target
 function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Object.assign({ulgFrame:1},m),"*")}catch(e){}}
 function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
-window.addEventListener("load",postH);
+if("scrollRestoration"in history)history.scrollRestoration="manual";window.addEventListener("pageshow",()=>{window.scrollTo(0,0);postH();frameMsg({top:1})});
 // ------------------------------------------------------------------ the pop-up calculator (5 Dec 2026): opens in place of the answer keypad
 const CALC_ON=META.calc!==false&&typeof ULGCalc!=="undefined";
 if(CALC_ON){ULGCalc.init($("calc"),{onOpen:()=>{$("keys").classList.add("hidden");$("calcBtn").classList.add("on");$("calcBtn").setAttribute("aria-pressed","true")},
