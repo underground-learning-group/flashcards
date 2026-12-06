@@ -171,7 +171,7 @@ s{text-decoration-thickness:2px;text-decoration-color:var(--bad)}
     <h3>Points, XP and badges</h3>
     <ul><li><b>Today's 10:</b> your score is how many you get right first time. Your scores add up to this week's points - <b>Add my points</b> puts them on this week's top 10 (only your player name and points are shown).</li>
     <li>Get all 10 right first time on <b>two different days</b> to <b>master</b> the equation.</li>
-    <li><b>Skill badges:</b> get 10 right first time in a row on a skill - on any equations - to earn <b>Rearrange This</b>, <b>Trap Master</b>, <b>Good Form</b> (standard form), <b>Person of Significance</b> (significant figures), <b>Decimally Placed</b> (decimal places) and <b>Unit Ninja</b>.</li></ul>
+    <li><b>Skill badges:</b> get 10 right first time in a row on a skill - on any equations - to earn <b>Super Sub</b> (Level 1), <b>Rearrange This</b>, <b>Trap Master</b>, <b>Good Form</b> (standard form), <b>Person of Significance</b> (significant figures), <b>Decimally Placed</b> (decimal places) and <b>Unit Ninja</b>.</li></ul>
     <p class="small">Your progress is saved in this browser on this device only.</p>
   </div></details>
   </div>
@@ -809,6 +809,25 @@ function ping(ev,deck,mode,cards){if(!PING)return;
 // first page of the day on this device (hub or deck): 'new' if this device has never been here before; n = days visited
 function pingVisit(deck,known){if(!PING)return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
   if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t,n:(r.n||(r.day?1:0))+1}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
+// shared badges (6 Dec 2026): flashCards collection (natural phenomena) + cross-game (All-rounder, Week Warrior)
+const FCOLL=[[10, "fcm10", "💧", "Dewdrop"], [25, "fcm25", "🌈", "Rainbow"], [50, "fcm50", "❄️", "Snowstorm"], [100, "fcm100", "⛈️", "Thunderstorm"], [200, "fcm200", "🌪️", "Tornado"], [350, "fcm350", "🌌", "Northern Lights"], [500, "fcm500", "🌑", "Total Eclipse"], [700, "fcm700", "🌋", "Volcano"], [900, "fcm900", "💥", "Supernova"]],XGAME=[["allround", "🌟", "All-rounder", "play all three games in the same week"], ["weekwar", "🛡️", "Week Warrior", "play on 5 different days in the same week"]];
+// cards mastered across every flashCards pack saved on this device (deck records have a 'cards' map; ladder records don't).
+// Only the current packs count: their keys end in the spec code 8461 / 8462 / 8463. The 10 old 8464 packs replaced on
+// 6 Dec keep their records on the device but are no longer played, so they are left out (add a code here for a new spec).
+function fcMastered(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf("flashcards:free-flashcards-")!==0||!/-846[123]$/.test(k))continue;
+  let o=null;try{o=JSON.parse(localStorage.getItem(k)||"null")}catch(e){continue}
+  if(o&&o.cards&&typeof o.cards==="object")Object.keys(o.cards).forEach(c=>{if(o.cards[c]&&(o.cards[c].s||0)>=2)n++})}}catch(e){}return n}
+function fcCollAward(aw){const n=fcMastered();FCOLL.forEach(c=>{if(n>=c[0])aw(c[1])});return n}
+function fcColl(n){let last=null,nx=null;FCOLL.forEach(c=>{if(n>=c[0])last=c;else if(!nx)nx=c});const lo=last?last[0]:0;
+  return {n:n,last:last,next:nx,pc:nx?100*(n-lo)/(nx[0]-lo):100,
+    line:"You've mastered <b>"+n+" card"+(n===1?"":"s")+"</b> across all the flashCards topics."+(last?" Latest badge: "+last[2]+" <b>"+last[3]+"</b>.":""),
+    nextLine:nx?"Next: "+nx[2]+" <b>"+nx[3]+"</b> - "+(nx[0]-n)+" card"+(nx[0]-n===1?"":"s")+" to go. A card is mastered when you get it right on two different days.":"Supernova - you've collected every phenomenon!"}}
+// one week = Monday to Sunday (device date); playing any round of a game counts that game and that day
+function weekOf(t){const d=new Date(t+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
+function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl.wk={w:w,g:{},d:[]};let ch=false;
+  if(!Pl.wk.g[g]){Pl.wk.g[g]=1;ch=true}if(Pl.wk.d.indexOf(t)<0){Pl.wk.d.push(t);ch=true}
+  if(ch){try{localStorage.setItem("flashcards:player",JSON.stringify(Pl))}catch(e){}if(Pl.wk.g.fc&&Pl.wk.g.ml&&Pl.wk.g.eq)aw("allround");if(Pl.wk.d.length>=5)aw("weekwar")}}
+
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
 function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
@@ -818,23 +837,23 @@ function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
 function lvlFloor(L){return 50*L*(L-1)}
 function streakNow(){if(!P.day)return 0;return dayGap(P.day,today())<=1?P.streak:0}
-const SKILLS={rearrange:["sk_rearr","\u{1F500}","Rearrange This","10 rearranging questions right first time in a row"],trap:["sk_trap","\u{1FAA4}","Trap Master","10 trap questions right first time in a row"],
+const SKILLS={sub:["sk_sub","\u26BD","Super Sub","10 Level 1 (substitute) questions right first time in a row"],rearrange:["sk_rearr","\u{1F500}","Rearrange This","10 rearranging questions right first time in a row"],trap:["sk_trap","\u{1FAA4}","Trap Master","10 trap questions right first time in a row"],
   std:["sk_std","\u{1F4CF}","Good Form","10 standard form answers right first time in a row"],sf:["sk_sf","\u{1F396}️","Person of Significance","10 significant figure answers right first time in a row"],
   dp:["sk_dp","\u{1F522}","Decimally Placed","10 decimal place answers right first time in a row"],unit:["sk_unit","\u{1F977}","Unit Ninja","10 answers with the right number AND unit in a row"]};
-const BADGES=[["first","\u{1F389}","First round"],["perfect","\u{1F3AF}","Perfect round"],["streak7","\u{1F525}","7-day streak"],["deck","\u{1F3C6}","Topic mastered"]].concat(Object.keys(SKILLS).map(k=>SKILLS[k].slice(0,3)));
-const BTIP={first:"finish your first round",perfect:"every question right first time",streak7:"play 7 days in a row",deck:"master a whole topic"};Object.keys(SKILLS).forEach(k=>BTIP[SKILLS[k][0]]=SKILLS[k][3]);
+const BADGES=[["first","\u{1F389}","First round"],["perfect","\u{1F3AF}","Perfect round"],["streak7","\u{1F525}","7-day streak"],["deck","\u{1F3C6}","Topic mastered"]].concat(Object.keys(SKILLS).map(k=>SKILLS[k].slice(0,3)),XGAME.map(b=>b.slice(0,3)));
+const BTIP={first:"finish your first round",perfect:"every question right first time",streak7:"play 7 days in a row",deck:"master a whole topic"};Object.keys(SKILLS).forEach(k=>BTIP[SKILLS[k][0]]=SKILLS[k][3]);XGAME.forEach(b=>BTIP[b[0]]=b[3]);
 const ADJ=["Turbo","Swift","Brave","Clever","Cosmic","Mighty","Lucky","Sunny","Rapid","Bold","Bright","Calm","Epic","Golden","Happy","Jolly","Keen","Lively","Magic","Nimble","Noble","Quick","Royal","Shiny","Smart","Speedy","Stellar","Super","Wise","Zesty","Atomic","Electric","Solar","Lunar","Frosty","Daring","Dazzling","Mega","Fearless","Silver"];
 const ANI=["Otter","Panda","Falcon","Tiger","Koala","Dolphin","Fox","Owl","Penguin","Badger","Hedgehog","Lynx","Puffin","Rabbit","Gecko","Llama","Orca","Raven","Squirrel","Turtle","Wolf","Zebra","Bison","Cheetah","Eagle","Giraffe","Hawk","Heron","Jaguar","Kiwi","Lemur","Meerkat","Narwhal","Octopus","Panther","Robin","Walrus","Yak","Pelican","Kingfisher"];
 function ri(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}}
 function rname(){return ADJ[ri(ADJ.length)]+" "+ANI[ri(ANI.length)]+" "+(10+ri(90))}
 function newCode(){const A="abcdefghjkmnpqrstuvwxyz23456789";let s="";for(let i=0;i<12;i++)s+=A[ri(A.length)];return s}
 let roundXP=0,newBadges=[],levelUps=[],combo=0,bestCombo=0;
-function touchStreak(){const t=today();if(P.day===t)return;P.streak=(P.day&&dayGap(P.day,t)===1)?(P.streak||0)+1:1;P.day=t;P.bestStreak=Math.max(P.bestStreak||0,P.streak);saveP();if(P.streak>=7)award("streak7")}
+function touchStreak(){weekPlay(P,"eq",award);const t=today();if(P.day===t)return;P.streak=(P.day&&dayGap(P.day,t)===1)?(P.streak||0)+1:1;P.day=t;P.bestStreak=Math.max(P.bestStreak||0,P.streak);saveP();if(P.streak>=7)award("streak7")}
 function award(id){if(P.badges[id])return;P.badges[id]=today();saveP();newBadges.push(id)}
 function gain(x){const L0=level(P.xp);P.xp+=x;roundXP+=x;saveP();const L1=level(P.xp);if(L1>L0)levelUps.push(L1)}
 function xpBar(){const L=level(P.xp),a=lvlFloor(L),b=lvlFloor(L+1);return {L:L,pc:100*(P.xp-a)/(b-a),to:b-P.xp}}
 // skill runs: right first time adds one to each of the question's skills; a miss starts that skill again
-function skillResult(it,first,kind){(it.skills||[]).forEach(k=>{const s=P.skills[k]=P.skills[k]||{run:0,best:0};
+function skillResult(it,first,kind){(it.skills||[]).concat(it.lv===0&&(it.skills||[]).indexOf("sub")<0?["sub"]:[]).forEach(k=>{const s=P.skills[k]=P.skills[k]||{run:0,best:0};
   if(first){s.run++;s.best=Math.max(s.best,s.run);if(s.run>=10&&SKILLS[k])award(SKILLS[k][0])}else s.run=0});saveP()}
 function drawPlayer(){$("pname").textContent=P.name||"New player";$("rename").textContent=P.name?"Change name":"Pick a name";const x=xpBar();$("plvl").textContent="Level "+x.L;$("pxp").style.width=x.pc+"%";
   $("pxpt").textContent=P.xp+" XP - "+x.to+" XP to level "+(x.L+1);const st=streakNow();$("pstreak").textContent=st?"\u{1F525} "+st+(st===1?" day":" days"):"";
