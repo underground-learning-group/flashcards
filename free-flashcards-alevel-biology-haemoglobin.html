@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards - Haemoglobin and oxygen transport</title>
+<style>
+:root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--card:#fff;--good:#15803d;--bad:#b91c1c;--ht:#6d28d9;--exam:#b45309;--accent:#1f6f8b;--gold:#D4AF37;--navy:#1f2937}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+header{background:#1f2937;color:#fff;padding:14px 18px}
+header .k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+header h1{margin:2px 0 2px;font-size:22px}
+header .c{font-size:13px;opacity:.85}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.chips:empty{display:none}
+.chip{font-size:11px;font-weight:700;letter-spacing:.02em;border-radius:4px;padding:2px 7px;background:rgba(255,255,255,.16);color:#fff}
+.chip.ht{background:var(--ht)}.chip.sep{background:#0f766e}
+.tag.sep{background:#0f766e}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:760px;margin:0 auto}
+footer{max-width:760px;margin:0 auto 24px;padding:0 16px;font-size:13px;color:var(--muted);display:flex;gap:10px;align-items:center}
+footer a{color:inherit;font-weight:700}
+footer svg{flex:none}
+body.branded{font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body.branded button.primary{color:var(--navy)!important;border-radius:999px}
+body.branded button{border-radius:999px}
+main{max-width:760px;margin:0 auto;padding:16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.panel h2{font-size:16px;margin:0 0 10px}
+.sec{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sec:last-child{border-bottom:0}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.sec .n{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.sec input{width:18px;height:18px}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}
+.opts label{display:flex;align-items:center;gap:6px}
+button{font:inherit;border-radius:10px;border:1px solid var(--line);background:#fff;padding:10px 16px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.good{background:var(--good);border-color:var(--good);color:#fff;font-weight:600}
+button.bad{background:#fff;border-color:var(--bad);color:var(--bad);font-weight:600}
+button:disabled,button.good:disabled,button.bad:disabled{background:#e5e7eb!important;border-color:#d1d5db!important;color:#9ca3af!important;cursor:not-allowed;opacity:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.small{font-size:13px;color:var(--muted)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%;background:var(--good);width:0;transition:width .3s}
+.stage{perspective:1400px}
+.flash{position:relative;min-height:300px;cursor:pointer;transform-style:preserve-3d;transition:transform .45s}
+.flash.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 18px 26px;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;box-shadow:0 2px 8px rgba(0,0,0,.06);overflow:auto}
+.face.back{transform:rotateY(180deg)}
+.face .strip{position:absolute;left:0;top:0;bottom:0;width:8px;border-radius:14px 0 0 14px}
+.face .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);gap:8px}
+.face .top b{font-weight:700}
+.tag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;color:#fff;background:var(--ht)}
+.examtag{font-size:12px;color:var(--exam);font-weight:700}
+.face .body{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:21px;padding:10px 4px}
+.face.back .body{font-size:19px}
+.face .body img{max-width:min(300px,85%);max-height:120px;margin-bottom:10px}
+.face .body img.big{max-height:190px}
+.face .not{font-size:15px;color:var(--muted);font-style:italic;margin-top:10px}
+.face .foot{font-size:12px;color:var(--muted)}
+.eq{white-space:nowrap;font-family:"Cambria Math","Times New Roman",serif;font-size:1.05em}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}.fr>span{padding:0 .15em;line-height:1.25}.fr>span:first-child{border-bottom:1px solid currentColor}
+.rt{display:inline-block;border-top:1px solid currentColor;padding:.12em .1em 0;margin-top:.25em;line-height:1.25}
+.hint{text-align:center;font-size:13px;color:var(--muted);margin:10px 0}
+.answerbtns{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.answerbtns button{min-width:140px;padding:12px 16px}
+.list .item{border-top:1px solid var(--line);padding:10px 0 10px 12px;border-left:5px solid #ccc;margin-top:6px}
+.list .q{font-weight:600}
+.list .a{margin-top:4px}
+.help summary{cursor:pointer;font-size:16px}
+.help h3{font-size:15px;margin:14px 0 4px}
+.help p,.help li{font-size:14px;margin:4px 0}
+.help ul{margin:4px 0;padding-left:20px}
+.mbar{height:7px;background:var(--line);border-radius:99px;overflow:hidden;width:64px;flex:none}
+.mbar i{display:block;height:100%;background:var(--gold)}
+.player{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.pname{font-weight:800;font-size:18px}
+.linkbtn{border:0;background:none;padding:2px 4px;color:var(--muted);text-decoration:underline;font-size:13px}
+.lvl{background:var(--navy);color:#fff;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700;white-space:nowrap}
+.xpwrap{flex:1;min-width:160px}
+.xpbar{height:11px;background:var(--line);border-radius:99px;overflow:hidden}
+.xpbar i{display:block;height:100%;background:var(--gold);width:0;transition:width .5s}
+.streak{font-weight:700;white-space:nowrap}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.badge{display:flex;align-items:center;gap:5px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff}
+.badge.off{opacity:.4;filter:grayscale(1)}
+.names{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.names button{font-size:19px;font-weight:700;text-align:left;padding:12px 16px}
+.names button.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent) inset}
+.hud{display:flex;gap:14px;align-items:center;font-size:15px;font-weight:700;margin:2px 0 8px;min-height:30px}
+.combo{color:var(--exam)}
+.pop{color:var(--good);transition:opacity .3s}
+.timer{margin-left:auto;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--bad)}
+.won{font-size:15px;margin:6px 0}
+.lb{margin-top:10px}
+.lb ol{margin:6px 0;padding:0;list-style:none}
+.lb li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line);font-size:15px}
+.lb li .r{width:26px;font-weight:800;color:var(--muted);text-align:right}
+.lb li .s{margin-left:auto;font-weight:800}
+.lb li.me{background:#fdf6dc;border-radius:8px;font-weight:700}
+.lb .note{font-size:13px;color:var(--muted);margin:6px 0}
+.hublink{display:inline-block;color:var(--gold);font-size:14px;font-weight:700;text-decoration:none;margin:0 0 4px}
+body.slim header{padding:10px 16px 12px}
+body.slim header h1{font-size:21px;margin:0}
+body.slim header .k{display:none}
+body.slim main{padding:12px}
+body.slim #player{padding:10px 14px;margin-bottom:10px}
+body.slim .pname{font-size:16px}
+body.slim #play{padding:14px}
+body.slim #play h2{display:none}
+body.slim #pmast{text-align:center;margin:0 0 10px}
+body.slim #play .row{flex-direction:column;align-items:stretch}
+body.slim #goToday{font-size:18px;padding:14px}
+body.slim #goSpeed{padding:12px}
+body.slim #pb,body.slim #lbStartWrap{text-align:center}
+body.slim #lbStart{text-align:left}
+details.fold{background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:0}
+details.fold>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .chev{color:var(--muted);transition:transform .2s}
+details.fold[open]>summary .chev{transform:rotate(180deg)}
+details.fold[open]{padding-bottom:14px}
+details.fold>:not(summary){margin-left:16px;margin-right:16px}
+details.fold .panel{border:0;padding:0;margin:0 0 14px;border-radius:0;background:none}
+details.fold .panel h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.hidden{display:none!important}
+@media (max-width:520px){.face .body{font-size:18px}.face.back .body{font-size:16.5px}.flash{min-height:340px}.answerbtns button{min-width:0;flex:1}}
+</style>
+</head>
+<body>
+<header><div class="hrow"><div><a class="hublink hidden" id="hubLink" href="./">&lsaquo; All flashcards</a><div class="k"><span id="kick">Flashcards</span> &middot; <span id="subj"></span></div><h1 id="title"></h1><div class="c" id="course"></div><div class="chips" id="chips"></div></div><div id="hlogo"></div></div></header>
+<main>
+<section id="start">
+  <div class="panel hidden" id="pick">
+    <h2>Pick your player name</h2>
+    <p class="small" style="margin:0">Choose one of these - or press <b>Shuffle</b> for three new ones. You never use your real name.</p>
+    <div class="names" id="names"></div>
+    <div class="row"><button id="shuffleNames">Shuffle</button><button class="primary" id="pickOK" disabled>That's me</button><button id="pickCancel">Cancel</button></div>
+  </div>
+  <div class="panel hidden" id="player">
+    <div class="player"><span class="pname" id="pname"></span><button class="linkbtn" id="rename">Change name</button><span class="lvl" id="plvl"></span><span class="streak" id="pstreak" style="margin-left:auto"></span></div>
+    <div class="xpwrap" style="margin-top:10px"><div class="xpbar"><i id="pxp"></i></div><div class="small" id="pxpt" style="margin-top:3px"></div></div>
+    <div class="badges" id="pbadges"></div>
+    <div id="pcoll" style="font-size:14px;margin-top:8px"></div>
+  </div>
+  <div class="panel hidden" id="play">
+    <h2>Play</h2>
+    <div class="small hidden" id="pmast"></div>
+    <div class="row"><button class="primary" id="goToday">Today's cards</button><button id="goSpeed">&#9889; Speed round - 60 seconds</button></div>
+    <div class="small" id="pb" style="margin-top:8px"></div>
+    <div class="hidden" id="lbStartWrap"><button class="linkbtn" id="lbOpen" style="margin-top:6px">&#127942; This week's top 10</button><div class="lb" id="lbStart"></div></div>
+  </div>
+  <details class="panel help" id="help"><summary><b>How to use these flashcards</b></summary>
+  <h3>1. Choose what to practise</h3>
+  <p>Tick the parts of the topic you want. Each part has its own colour, which is also the coloured strip on its cards. Tick <b>Answer first</b> to see the answer and give the question - a harder way to test yourself once you know the cards.</p>
+  <h3>2. Pick a test</h3>
+  <ul><li><b>Test all</b> - every card you have chosen.</li>
+  <li><b>Test the ones I got wrong</b> - only the cards you got wrong the last time you saw them.</li>
+  <li><b>Not mastered yet</b> - every card you haven't mastered (see below), including ones you haven't tried.</li></ul>
+  <h3>3. Answer, then turn the card</h3>
+  <p>Read the question and <b>say or write your answer first</b>. Then tap the card (or press the space bar) to turn it over and compare. Be strict: if you only got part of it, or needed a clue, it is <b>Not yet</b>. The two buttons are grey until the answer side is showing.</p>
+  <ul><li><b>Got it</b> (or the right arrow key) - the card leaves the round.</li>
+  <li><b>Not yet</b> (or the left arrow key) - the card comes back again a few cards later, until you get it.</li></ul>
+  <h3>4. Your score</h3>
+  <p>Your score is the number of cards you got right <b>first time</b> in the round. At the end you see the cards you got wrong - press <b>Test the ones I got wrong</b> to go straight through them again. <b>My scores</b> shows your last few rounds; <b>Copy my score</b> copies a line you can paste into a message or email to your teacher.</p>
+  <h3>What does "mastered" mean?</h3>
+  <p>A card is <b>mastered</b> when you press <b>Got it</b> on it on <b>two different days</b>, with no <b>Not yet</b> in between - for example once today and again tomorrow. Getting it right twice on the same day doesn't count: coming back another day is what makes it stick. Get it wrong once and it starts again from zero. The numbers and bars beside each part (e.g. <i>3 / 7 mastered</i>) count these cards.</p>
+  <div id="helpGame">
+  <h3>Your player name</h3>
+  <p>The first time you open the flashcards you pick a player name, like <i>Turbo Otter 42</i>. Press <b>Shuffle</b> for three new ones. You never type your real name, and your name is saved on this device.</p>
+  <h3>Today's cards</h3>
+  <p><b>Today's cards</b> picks up to 10 cards for you: first the ones you got right on an earlier day (get them right again today to master them), then the ones you got wrong, then new ones.</p>
+  <h3>XP, combos and levels</h3>
+  <ul><li><b>Got it</b> = 10 XP, plus 5 more if it was right first time.</li>
+  <li>Get cards right one after another to build a <b>combo</b>: each one in a row adds 2 bonus XP, up to 10.</li>
+  <li>Master a card = 20 bonus XP.</li>
+  <li>XP fills your level bar. Your XP, level, streak and badges count across every deck on this device.</li></ul>
+  <h3>Speed round</h3>
+  <p>60 seconds - how many cards can you get right? Be honest: only press <b>Got it</b> if you really had it. Try to beat your personal best. Each card you get right is 5 XP, but speed rounds don't count towards mastering cards.</p>
+  <p id="helpBoard">After a full 60-second round you can press <b>Add my score</b> to put it on this week's leaderboard for these cards - only your player name and score are shown. <b>This week's top 10</b> shows the best scores; the leaderboard starts again every Monday.</p>
+  <h3>Streak and badges</h3>
+  <p>Play on as many days in a row as you can to build your <b>streak</b>. Earn badges for your first round, a perfect round, a 7-day streak, mastering a whole deck and a speed round of 15 or more.</p>
+  </div>
+  <h3>Good habits</h3>
+  <ul><li>Little and often: 10 minutes a day beats an hour once a week.</li>
+  <li>Come back tomorrow and press <b>Test the ones I got wrong</b>, then <b>Not mastered yet</b>, until every part is fully mastered.</li>
+  <li>Once a part is mastered, test it again a week later.</li></ul>
+  <p class="small">Your scores are saved in this browser on this device only. Opening the file on another phone or computer starts again from zero, and <b>Reset my progress</b> clears them.</p>
+  </details>
+  <div class="panel">
+    <h2>Choose what to practise</h2>
+    <div id="secs"></div>
+    <div class="row" style="margin-top:8px"><button id="all">All</button><button id="none">None</button><span class="small" id="mastered"></span></div>
+  </div>
+  <div class="panel">
+    <h2>Options</h2>
+    <div class="opts">
+      <input type="checkbox" id="optHT" checked hidden>
+      <label id="optSEPl"><input type="checkbox" id="optSEP" checked> Include SEPARATE ONLY cards (not in Combined Science)</label>
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle</label>
+      <label><input type="checkbox" id="optRev"> Answer first (give the question)</label>
+    </div>
+  </div>
+  <div class="row"><button class="primary" id="goAll">Test all</button><button class="bad" id="goWrong">Test the ones I got wrong</button><button id="goWeak">Not mastered yet</button></div>
+  <div class="panel" style="margin-top:14px" id="histp"><h2>My scores</h2><div id="hist" class="small"></div>
+    <div class="row" style="margin-top:10px"><button id="copy">Copy my score</button><button id="browse">See all the cards</button><button id="reset">Reset my progress</button></div><div class="small" id="copied"></div></div>
+  <p class="small">Say or write your answer before you turn the card. Keys: space = turn over, &rarr; = got it, &larr; = not yet. New here? Open <b>How to use these flashcards</b> at the top.</p>
+</section>
+<section id="quiz" class="hidden">
+  <div class="row small"><span id="count"></span><span style="margin-left:auto" id="score"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="hud hidden" id="hud"><span id="combo" class="combo"></span><span id="pop" class="pop"></span><span class="timer hidden" id="timer"></span></div>
+  <div class="stage"><div class="flash" id="flash">
+    <div class="face front"><div class="strip" id="s1"></div><div class="top"><span><b id="sec1"></b> <span id="ht1"></span></span><span id="n1"></span></div><div class="body" id="b1"></div><div class="foot" id="f1"></div></div>
+    <div class="face back"><div class="strip" id="s2"></div><div class="top"><span><b id="sec2"></b></span><span id="n2"></span></div><div class="body" id="b2"></div><div class="foot" id="f2"></div></div>
+  </div></div>
+  <div class="hint" id="hint">Tap the card to turn it over</div>
+  <div class="answerbtns"><button class="bad" id="no" disabled>&larr; Not yet</button><button class="good" id="yes" disabled>Got it &rarr;</button></div>
+  <div class="row" style="justify-content:center;margin-top:14px"><button id="stop">Finish</button></div>
+</section>
+<section id="done" class="hidden"><div class="panel"><h2 id="dtitle">Round complete</h2><div id="dgame"></div><div id="dtext"></div><div class="hidden" id="keep" style="margin:14px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff"><h2 style="margin:0 0 4px">Pick a player name</h2><p class="small" style="margin:0">It goes on your badges, and on this week's top 10 if you add your score. Choose one of these - you never use your real name. No email, no sign-up.</p><div class="names" id="knames"></div><div class="row"><button id="kShuffle">Shuffle</button><button class="primary" id="kOK" disabled>That's me</button><button class="linkbtn" id="kLater">Not now</button></div></div>
+  <div class="row" style="margin-top:12px"><button class="bad" id="again">Test the ones I got wrong</button><button class="primary" id="againAll">Test all again</button><button id="home">Back to the start</button><button id="copy2">Copy my score</button></div><div class="small" id="copied2"></div>
+  <div class="lb hidden" id="lbDoneWrap"><h2 style="margin:14px 0 4px">Leaderboard</h2>
+    <p class="note">Add this score to this week's leaderboard for these cards. Only your player name and score are shown.</p>
+    <div class="row"><button class="primary" id="lbSend">Add my score</button><button id="lbLook">See this week's top 10</button></div>
+    <div id="lbDone"></div></div>
+  <div class="list" id="missed"></div></div></section>
+<section id="browser" class="hidden"><div class="panel"><div class="row"><h2 style="margin:0">All the cards</h2><button style="margin-left:auto" id="back">Back</button></div><div class="list" id="blist"></div></div></section>
+</main>
+<footer id="foot" class="hidden"></footer>
+<script>
+const CARDS=[{"n": 1, "sec": "3.3.4.1", "q": "Describe the structure of haemoglobin.", "a": "A protein with quaternary structure: four polypeptide chains, each with a haem group containing Fe²⁺. Each haemoglobin carries up to four O₂.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 2, "sec": "3.3.4.1", "q": "Is haemoglobin the same in all organisms?", "a": "No - the haemoglobins are a group of chemically similar molecules found in many different organisms.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 3, "sec": "3.3.4.1", "q": "What is the role of red blood cells and haemoglobin?", "a": "To transport oxygen from the lungs to respiring tissues, as oxyhaemoglobin.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 4, "sec": "3.3.4.1", "q": "Where does haemoglobin load and unload oxygen, and why?", "a": "Loads (associates) in the lungs, where pO₂ is high. Unloads (dissociates) in respiring tissues, where pO₂ is low.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 5, "sec": "3.3.4.1", "q": "Explain the S shape of the oxyhaemoglobin dissociation curve.", "a": "The first O₂ binds with difficulty. Once it binds, haemoglobin changes shape, making it easier for further O₂ to bind (cooperative binding), so the curve rises steeply.", "not": "", "ht": false, "sep": false, "exam": "", "img": "data:image/png;base64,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", "img_a": "", "big": true}, {"n": 6, "sec": "3.3.4.1", "q": "Why does the dissociation curve level off at high pO₂?", "a": "The haemoglobin is almost saturated - nearly all the binding sites are full.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 7, "sec": "3.3.4.1", "q": "What is the Bohr effect?", "a": "A higher CO₂ concentration lowers haemoglobin&#x27;s affinity for O₂, so more O₂ is unloaded. The curve shifts to the right.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 8, "sec": "3.3.4.1", "q": "Why does a high CO₂ concentration lower haemoglobin&#x27;s affinity for O₂?", "a": "CO₂ dissolves to form an acid - H⁺ lowers the pH, which changes the shape of the haemoglobin.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 9, "sec": "3.3.4.1", "q": "Why is the Bohr effect useful in exercising muscle?", "a": "Muscle respires fast and makes more CO₂, so more O₂ is unloaded where it is needed.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 10, "sec": "3.3.4.1", "q": "Which organisms have haemoglobin with a curve to the LEFT, and why?", "a": "Those living where O₂ is scarce (e.g. lugworms, llamas at altitude) and fetuses. Higher affinity - loads O₂ at low pO₂.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 11, "sec": "3.3.4.1", "q": "Which organisms have haemoglobin with a curve to the RIGHT, and why?", "a": "Small or very active animals with a high metabolic rate (e.g. mice, birds). Lower affinity - unloads O₂ more readily to respiring cells.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 12, "sec": "3.3.4.1", "q": "Why does fetal haemoglobin have a higher affinity for O₂ than adult haemoglobin?", "a": "So it can load O₂ from the mother&#x27;s blood at the placenta, where pO₂ is low.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 13, "sec": "3.3.4.1", "q": "Which curve, A or B, is more likely to be for a small, active mammal? Why?", "a": "B (to the right) - lower affinity, so O₂ is unloaded more readily to cells respiring fast.", "not": "", "ht": false, "sep": false, "exam": "", "img": "data:image/png;base64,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", "img_a": "", "big": true}, {"n": 14, "sec": "3.3.4.1", "q": "What is meant by cooperative binding of oxygen?", "a": "Binding of the first O₂ changes the shape of haemoglobin so that further O₂ molecules bind more easily.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 15, "sec": "3.3.4.1", "q": "Blood leaves the lungs 97% saturated and leaves a muscle 25% saturated. What percentage of the O₂ carried is unloaded?", "a": "<span class=\"eq\">% unloaded = <span class=\"fr\"><span>97 - 25<\/span><span>97<\/span><\/span> × 100<\/span><br>% unloaded = 74%", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}];
+const META={"title": "Haemoglobin and oxygen transport", "subject": "Biology", "course": "AQA AS and A-level Biology (7401 / 7402)", "short": "AQA 7402 3.3.4.1", "key": "free-flashcards-biology-haemoglobin-and-oxygen-transport-7402", "sections": [{"id": "3.3.4.1", "name": "Mass transport in animals", "color": "#1f6f8b"}], "nht": 0, "nsep": 0, "sep_only": false, "courses": "AS + A-level", "game": true, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "hub": "flashcards.html", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "brand": {"name": "Underground Learning", "kicker": "flashCards", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "blurb": "Free flashcards from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "navy": "#0D1B2A", "gold": "#D4AF37", "teal": "#3E8E89", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "privacy": "privacy.html"}};
+const GAME=!!META.game;const FCNAME=META.brand?META.brand.kicker:"Flashcards";
+const PING=META.ping||"";
+const $=id=>document.getElementById(id);
+const SEC={};META.sections.forEach(s=>SEC[s.id]=s);
+const KEY="flashcards:"+META.key,PKEY="flashcards:player";
+function load(k){try{return JSON.parse(localStorage.getItem(k)||"{}")||{}}catch(e){return {}}}
+let store=load(KEY);store.cards=store.cards||{};store.hist=store.hist||[];store.speed=store.speed||{best:0,runs:[]};
+let P=load(PKEY);P.xp=P.xp||0;P.badges=P.badges||{};P.streak=P.streak||0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5)}
+// plays counter: anonymous - the event, the deck, the round type and a card count; no name, no device code.
+// Since 4 Dec 2026 also: how many days this device has visited (a band: 1 / 2-5 / 6+), the device type (phone / tablet /
+// computer, from the screen size) and where the visit came from (?src= on the link, kept for this visit only).
+function pingExtra(){let vb="",dev="",src="";
+  try{const n=(JSON.parse(localStorage.getItem("flashcards:ping")||"{}")||{}).n||0;vb=n<1?"":n===1?"1":n<=5?"2-5":"6+"}catch(e){}
+  try{const w=Math.min(screen.width,screen.height);dev=w<600?"phone":(w<1024&&(navigator.maxTouchPoints||0)>0)?"tablet":"computer"}catch(e){}
+  try{const q=(new URLSearchParams(location.search).get("src")||"").toLowerCase();if(/^[a-z0-9-]{1,30}$/.test(q))sessionStorage.setItem("flashcards:src",q);src=sessionStorage.getItem("flashcards:src")||""}catch(e){}
+  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)}
+function ping(ev,deck,mode,cards){if(!PING)return;
+  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct")+pingExtra();
+  try{fetch(u,{mode:"no-cors",keepalive:true,credentials:"omit"}).catch(()=>{})}catch(e){try{(new Image()).src=u}catch(e2){}}}
+// first page of the day on this device (hub or deck): 'new' if this device has never been here before; n = days visited
+function pingVisit(deck,known){if(!PING)return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
+  if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t,n:(r.n||(r.day?1:0))+1}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
+// shared badges (6 Dec 2026): flashCards collection (natural phenomena) + cross-game (All-rounder, Week Warrior)
+const FCOLL=[[10, "fcm10", "💧", "Dewdrop"], [25, "fcm25", "🌈", "Rainbow"], [50, "fcm50", "❄️", "Snowstorm"], [100, "fcm100", "⛈️", "Thunderstorm"], [200, "fcm200", "🌪️", "Tornado"], [350, "fcm350", "🌌", "Northern Lights"], [500, "fcm500", "🌑", "Total Eclipse"], [700, "fcm700", "🌋", "Volcano"], [900, "fcm900", "💥", "Supernova"]],XGAME=[["allround", "🌟", "All-rounder", "play all three games in the same week"], ["weekwar", "🛡️", "Week Warrior", "play on 5 different days in the same week"]];
+// cards mastered across every flashCards pack saved on this device (deck records have a 'cards' map; ladder records don't).
+// Only the current packs count: their keys end in the spec code 8461 / 8462 / 8463. The 10 old 8464 packs replaced on
+// 6 Dec keep their records on the device but are no longer played, so they are left out (add a code here for a new spec).
+function fcMastered(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf("flashcards:free-flashcards-")!==0||!/-846[123]$/.test(k))continue;
+  let o=null;try{o=JSON.parse(localStorage.getItem(k)||"null")}catch(e){continue}
+  if(o&&o.cards&&typeof o.cards==="object")Object.keys(o.cards).forEach(c=>{if(o.cards[c]&&(o.cards[c].s||0)>=2)n++})}}catch(e){}return n}
+function fcCollAward(aw){const n=fcMastered();FCOLL.forEach(c=>{if(n>=c[0])aw(c[1])});return n}
+function fcColl(n){let last=null,nx=null;FCOLL.forEach(c=>{if(n>=c[0])last=c;else if(!nx)nx=c});const lo=last?last[0]:0;
+  return {n:n,last:last,next:nx,pc:nx?100*(n-lo)/(nx[0]-lo):100,
+    line:"You've mastered <b>"+n+" card"+(n===1?"":"s")+"</b> across all the flashCards topics."+(last?" Latest badge: "+last[2]+" <b>"+last[3]+"</b>.":""),
+    nextLine:nx?"Next: "+nx[2]+" <b>"+nx[3]+"</b> - "+(nx[0]-n)+" card"+(nx[0]-n===1?"":"s")+" to go. A card is mastered when you get it right on two different days.":"Supernova - you've collected every phenomenon!"}}
+// one week = Monday to Sunday (device date); playing any round of a game counts that game and that day
+function weekOf(t){const d=new Date(t+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10)}
+function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl.wk={w:w,g:{},d:[]};let ch=false;
+  if(!Pl.wk.g[g]){Pl.wk.g[g]=1;ch=true}if(Pl.wk.d.indexOf(t)<0){Pl.wk.d.push(t);ch=true}
+  if(ch){try{localStorage.setItem("flashcards:player",JSON.stringify(Pl))}catch(e){}if(Pl.wk.g.fc&&Pl.wk.g.ml&&Pl.wk.g.eq)aw("allround");if(Pl.wk.d.length>=5)aw("weekwar")}}
+
+function rec(n){return store.cards[n]||{s:0,last:null,d:null}}
+function mastered(n){return rec(n).s>=2}
+function wrong(n){return rec(n).last===false}
+// MASTERED = Got it on two DIFFERENT DAYS with no Not yet in between (s: 0 none, 1 once - d = the day, 2 mastered)
+function step(r,ok){const t=today();
+  if(!ok){r.s=0;r.d=null;return false}
+  if(r.s>=2)return false;
+  if(r.s===1&&r.d&&r.d!==t){r.s=2;r.d=t;return true}
+  if(r.s!==1||!r.d)r.d=t;r.s=1;return false}
+function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
+// ------------------------------------------------------------------ game: player, levels, streak, badges
+function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
+function lvlFloor(L){return 50*L*(L-1)}
+function streakNow(){if(!P.day)return 0;return dayGap(P.day,today())<=1?P.streak:0}
+const BADGES=[["first","\u{1F389}","First round"],["perfect","\u{1F3AF}","Perfect round"],["streak7","\u{1F525}","7-day streak"],["deck","\u{1F3C6}","Deck mastered"],["speed","⚡","Speed demon"]]
+  .concat(XGAME.map(b=>b.slice(0,3)),FCOLL.map(c=>[c[1],c[2],c[3]]));
+const BTIP={first:"finish your first round",perfect:"every card right first time in a round of 5 or more",streak7:"play 7 days in a row",deck:"master every card in a deck",speed:"get 15 or more in a speed round"};
+XGAME.forEach(b=>BTIP[b[0]]=b[3]);FCOLL.forEach(c=>BTIP[c[1]]="master "+c[0]+" cards across all the flashCards topics");
+const ADJ=["Turbo","Swift","Brave","Clever","Cosmic","Mighty","Lucky","Sunny","Rapid","Bold","Bright","Calm","Epic","Golden","Happy","Jolly","Keen","Lively","Magic","Nimble","Noble","Quick","Royal","Shiny","Smart","Speedy","Stellar","Super","Wise","Zesty","Atomic","Electric","Solar","Lunar","Frosty","Daring","Dazzling","Mega","Fearless","Silver"];
+const ANI=["Otter","Panda","Falcon","Tiger","Koala","Dolphin","Fox","Owl","Penguin","Badger","Hedgehog","Lynx","Puffin","Rabbit","Gecko","Llama","Orca","Raven","Squirrel","Turtle","Wolf","Zebra","Bison","Cheetah","Eagle","Giraffe","Hawk","Heron","Jaguar","Kiwi","Lemur","Meerkat","Narwhal","Octopus","Panther","Robin","Walrus","Yak","Pelican","Kingfisher"];
+function ri(n){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}}
+function rname(){return ADJ[ri(ADJ.length)]+" "+ANI[ri(ANI.length)]+" "+(10+ri(90))}
+function newCode(){const A="abcdefghjkmnpqrstuvwxyz23456789";let s="";for(let i=0;i<12;i++)s+=A[ri(A.length)];return s}
+function touchStreak(){if(!GAME)return;weekPlay(P,"fc",award);const t=today();if(P.day===t)return;
+  P.streak=(P.day&&dayGap(P.day,t)===1)?(P.streak||0)+1:1;P.day=t;P.bestStreak=Math.max(P.bestStreak||0,P.streak);saveP();
+  if(P.streak>=7)award("streak7")}
+function award(id){if(!GAME||P.badges[id])return;P.badges[id]=today();saveP();newBadges.push(id)}
+function gain(x){const L0=level(P.xp);P.xp+=x;roundXP+=x;saveP();const L1=level(P.xp);if(L1>L0)levelUps.push(L1)}
+function bump(base,extra){if(!GAME)return;combo++;bestCombo=Math.max(bestCombo,combo);
+  const x=base+(mode==="speed"?0:Math.min(combo-1,5)*2);gain(x);
+  $("pop").textContent="+"+x+" XP"+extra;$("combo").textContent=combo>1?"Combo x"+combo:""}
+function breakCombo(){combo=0;$("combo").textContent="";$("pop").textContent=""}
+function xpBar(){const L=level(P.xp),a=lvlFloor(L),b=lvlFloor(L+1);return {L:L,pc:100*(P.xp-a)/(b-a),to:b-P.xp}}
+function drawPlayer(){if(!GAME)return;
+  $("pname").textContent=P.name||"New player";$("rename").textContent=P.name?"Change name":"Pick a name";const x=xpBar();
+  $("plvl").textContent="Level "+x.L;$("pxp").style.width=x.pc+"%";$("pxpt").textContent=P.xp+" XP - "+x.to+" XP to level "+(x.L+1);
+  const st=streakNow();$("pstreak").textContent=st?"\u{1F525} "+st+(st===1?" day":" days"):"";
+  const fcx=fcColl(fcMastered()),nxF=fcx.next?fcx.next[1]:"";
+  $("pbadges").innerHTML=BADGES.filter(b=>b[0].indexOf("fcm")!==0||P.badges[b[0]]||b[0]===nxF).map(b=>'<span class="badge'+(P.badges[b[0]]?"":" off")+'" title="'+(P.badges[b[0]]?"Earned ":"To earn: ")+BTIP[b[0]]+'">'+b[1]+" "+b[2]+"</span>").join("");
+  $("pcoll").innerHTML=fcx.line+'<div class="xpbar" style="margin:6px 0 3px"><i style="width:'+fcx.pc+'%"></i></div><div class="small">'+fcx.nextLine+'</div>';
+  $("pb").innerHTML="Speed round personal best: <b>"+(store.speed.best||0)+"</b>"+(store.speed.best?"":" - have a go!")}
+// nickname picker: no typing, so no real names and no rude names
+let pickSel=null;
+function drawPick(){const box=$("names");box.innerHTML="";pickSel=null;$("pickOK").disabled=true;
+  const ns=new Set();while(ns.size<3)ns.add(rname());
+  ns.forEach(n=>{const b=document.createElement("button");b.textContent=n;
+    b.onclick=()=>{pickSel=n;[...box.children].forEach(x=>x.classList.toggle("sel",x===b));$("pickOK").disabled=false};box.appendChild(b)})}
+function gate(picking){const on=GAME&&!!picking;
+  [...$("start").children].forEach(el=>{if(el.id==="pick")el.classList.toggle("hidden",!on);
+    else el.classList.toggle("hidden",on||(!GAME&&(el.id==="player"||el.id==="play")))});
+  if(on)drawPick()}
+$("shuffleNames").onclick=drawPick;
+$("pickOK").onclick=()=>{if(!pickSel)return;if(!P.name)ping("name",META.key,"",0);P.name=pickSel;if(!P.code)P.code=newCode();saveP();gate(false);drawStart();window.scrollTo(0,0);frameMsg({top:1})};
+$("pickCancel").onclick=()=>gate(false);
+$("rename").onclick=()=>gate(true);
+// name AFTER the first round (5 Dec 2026): nobody is asked for a name before they have played
+let kSel=null;
+function drawKeep(){const box=$("knames");box.innerHTML="";kSel=null;$("kOK").disabled=true;const ns=new Set();while(ns.size<3)ns.add(rname());
+  ns.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{kSel=n;[...box.children].forEach(x=>x.classList.toggle("sel",x===b));$("kOK").disabled=false};box.appendChild(b)})}
+function offerName(){let later=false;try{later=sessionStorage.getItem("flashcards:nameLater")==="1"}catch(e){}
+  const on=GAME&&!P.name&&!later;$("keep").classList.toggle("hidden",!on);if(on)drawKeep()}
+$("kShuffle").onclick=drawKeep;
+$("kLater").onclick=()=>{try{sessionStorage.setItem("flashcards:nameLater","1")}catch(e){}$("keep").classList.add("hidden")};
+$("kOK").onclick=()=>{if(!kSel)return;ping("name",META.key,"",0);P.name=kSel;if(!P.code)P.code=newCode();saveP();$("keep").classList.add("hidden");afterName()};
+function afterName(){drawPlayer();if(mode==="speed"&&lbRun&&!lbRun.early&&lbRun.got>=1&&BOARD){$("lbSend").classList.remove("hidden");$("lbDoneWrap").querySelector(".note").textContent="Add this score to this week's leaderboard for these cards. Only your player name and score are shown."}}
+// ------------------------------------------------------------------ start screen
+$("subj").textContent=META.subject;$("title").textContent=META.title;$("course").textContent=META.course+(META.short?" · "+META.short:"");
+document.title=(META.brand?META.brand.kicker+" - ":"Flashcards - ")+META.title;
+if(META.brand){const B=META.brand,r=document.documentElement.style;document.body.classList.add("branded");
+  r.setProperty("--accent",B.gold);r.setProperty("--gold",B.gold);r.setProperty("--navy",B.navy);document.querySelector("header").style.background=B.navy;
+  $("kick").textContent=B.kicker+" · "+B.name;$("kick").style.color=B.gold;$("hlogo").innerHTML=B.logo;
+  const f=$("foot");f.classList.remove("hidden");f.innerHTML=B.logo.replace(/44/g,"28")+'<span>'+esc(B.blurb)+' <a href="'+B.href+'" target="_blank" rel="noopener">'+esc(B.url)+'</a>'+(B.privacy?' · <a href="'+B.privacy+'">Privacy</a>':'')+'</span>';}
+$("helpGame").classList.toggle("hidden",!GAME);
+// course and tier chips + the Separate-only switch (6 Dec 2026). 'My course' is shared with the hubs (flashcards:eqcourse):
+// Combined Science starts with the SEPARATE ONLY cards left out; a whole Separate-only deck always shows every card.
+(function(){const ch=[];if(META.courses)ch.push('<span class="chip'+(META.sep_only?' sep':'')+'">'+esc(META.courses)+'</span>');
+  if(META.nht)ch.push('<span class="chip ht">'+META.nht+' Higher only</span>');
+  if(META.nsep&&!META.sep_only)ch.push('<span class="chip sep">'+META.nsep+' Separate only</span>');
+  if(META.nht&&META.nht<CARDS.length)ch.push('<span class="chip">Other cards: Foundation and Higher</span>');
+  $("chips").innerHTML=ch.join("");
+  let comb=false;try{comb=localStorage.getItem("flashcards:eqcourse")==="combined"}catch(e){}
+  if(!META.nsep||META.sep_only)$("optSEPl").classList.add("hidden");else $("optSEP").checked=!comb})();
+const BOARD=GAME&&META.board?META.board:"";
+$("helpBoard").classList.toggle("hidden",!BOARD);$("lbStartWrap").classList.toggle("hidden",!BOARD);
+// slim start screen for game decks: two big buttons on show, the rest folded away (nothing removed)
+function fold(id,label){const d=document.createElement("details");d.className="fold";d.id=id;
+  d.innerHTML='<summary><span>'+label+'</span><span class="chev">&#9662;</span></summary>';return d}
+if(GAME){
+  fcCollAward(id=>{if(!P.badges[id]){P.badges[id]=today();saveP()}});
+  document.body.classList.add("slim");
+  if(META.hub){$("hubLink").href=META.hub;$("hubLink").classList.remove("hidden")}
+  $("course").textContent=META.course;$("pmast").classList.remove("hidden");
+  const st=$("start"),keys=[...st.children].find(el=>el.tagName==="P");
+  const f1=fold("foldTests","Choose topics and more tests"),f2=fold("foldMe","My progress and badges"),help=$("help");
+  st.append(f1,f2,help);                       // folds go on the page first, then the panels move into them
+  const br=document.createElement("div");br.className="row";br.style.margin="0 0 4px";br.appendChild($("browse"));
+  const tests=$("goAll").parentNode;tests.style.marginBottom="12px";
+  f1.append($("secs").closest(".panel"),$("optHT").closest(".panel"),tests,br);
+  const xp=document.querySelector("#player .xpwrap"),bd=$("pbadges");xp.style.marginTop="0";bd.style.margin="10px 16px 14px";
+  f2.append(xp,bd,$("histp"));
+  help.classList.remove("panel");help.classList.add("fold");
+  help.querySelector("summary").innerHTML='<span>How it works</span><span class="chev">&#9662;</span>';
+  if(keys){keys.innerHTML="Keys on a computer: space = turn over, &rarr; = got it, &larr; = not yet.";help.appendChild(keys)}
+}
+// inside the website frame: tell the page our height (so the frame fits) and when to scroll to the top
+function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Object.assign({ulgFrame:1},m),"*")}catch(e){}}
+function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
+if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
+if("scrollRestoration"in history)history.scrollRestoration="manual";window.addEventListener("pageshow",()=>{window.scrollTo(0,0);postH();frameMsg({top:1})});
+function chosen(){const on=new Set([...document.querySelectorAll("#secs input")].filter(i=>i.checked).map(i=>i.dataset.sec));
+  return CARDS.filter(c=>on.has(c.sec)&&($("optHT").checked||!c.ht)&&($("optSEP").checked||!c.sep))}
+// Today's cards: up to 10 - right on an earlier day (ready to master), then wrong, then new, then the rest
+function todays(){const cs=chosen(),t=today(),ready=[],wr=[],fresh=[],later=[];
+  cs.forEach(c=>{const r=store.cards[c.n];
+    if(!r)fresh.push(c);else if(r.s>=2)return;else if(r.s===1&&r.d&&r.d!==t)ready.push(c);
+    else if(r.last===false||r.s===0)wr.push(c);else later.push(c)});
+  let pick=[...ready,...wr,...fresh,...later].slice(0,10);
+  if(!pick.length)pick=shuffle(cs.filter(c=>mastered(c.n))).slice(0,10);
+  return pick}
+function drawStart(){
+  const box=$("secs"),keep={};document.querySelectorAll("#secs input").forEach(i=>keep[i.dataset.sec]=i.checked);box.innerHTML="";
+  META.sections.forEach(s=>{
+    const cs=CARDS.filter(c=>c.sec===s.id);const m=cs.filter(c=>mastered(c.n)).length;
+    const d=document.createElement("label");d.className="sec";
+    d.innerHTML='<input type="checkbox" '+(keep[s.id]===false?"":"checked")+' data-sec="'+s.id+'"><span class="sw" style="background:'+s.color+'"></span><span><b>'+s.id+'</b> '+esc(s.name)+'</span><span class="n">'+m+' / '+cs.length+' mastered<span class="mbar"><i style="width:'+(cs.length?100*m/cs.length:0)+'%"></i></span></span>';
+    box.appendChild(d)});
+  document.querySelectorAll("#secs input").forEach(i=>i.onchange=counts);
+  counts();drawPlayer();
+  const h=store.hist.slice(-6).reverse();
+  $("hist").innerHTML=h.length?h.map(r=>r.date+" &middot; "+esc(r.what)+": <b>"+r.right+" / "+r.total+"</b> right first time ("+Math.round(100*r.right/r.total)+"%)").join("<br>"):"No rounds yet - press <b>"+(GAME?"Today's cards":"Test all")+"</b> to start.";
+}
+function counts(){
+  const cs=chosen();const tot=CARDS.filter(c=>mastered(c.n)).length;
+  $("mastered").textContent=tot+" of "+CARDS.length+" cards mastered";$("pmast").textContent=tot+" of "+CARDS.length+" cards mastered";
+  const w=cs.filter(c=>wrong(c.n)).length,k=cs.filter(c=>!mastered(c.n)).length;
+  $("goAll").textContent="Test all ("+cs.length+")";$("goWrong").textContent="Test the ones I got wrong ("+w+")";$("goWeak").textContent="Not mastered yet ("+k+")";
+  $("goWrong").disabled=!w;$("goWeak").disabled=!k;$("goAll").disabled=!cs.length;
+  if(GAME){const tc=todays();$("goToday").textContent="Today's cards ("+tc.length+")";$("goToday").disabled=!tc.length;$("goSpeed").disabled=!cs.length}
+}
+drawStart();gate(false);
+pingVisit(META.key,!!P.name);ping("open",META.key,"",0);
+if(!store.hist.length&&!GAME)$("help").open=true;
+$("optHT").onchange=counts;$("optSEP").onchange=counts;
+$("all").onclick=()=>{document.querySelectorAll("#secs input").forEach(i=>i.checked=true);counts()};
+$("none").onclick=()=>{document.querySelectorAll("#secs input").forEach(i=>i.checked=false);counts()};
+$("reset").onclick=()=>{if(confirm("Forget all your scores on these cards?")){store={cards:{},hist:[],speed:{best:0,runs:[]}};save();drawStart()}};
+// ------------------------------------------------------------------ rounds
+let deck=[],pos=0,flipped=false,first={},done=0,total=0,rev=false,missed=[],what="",roundCards=[],mode="test",kind="";
+let combo=0,bestCombo=0,roundXP=0,newBadges=[],levelUps=[],mastNew=0;
+let speedPool=[],sGot=0,sSeen=0,tEnd=0,timerId=null;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function resetGame(){combo=0;bestCombo=0;roundXP=0;newBadges=[];levelUps=[];mastNew=0;$("combo").textContent="";$("pop").textContent="";$("hud").classList.toggle("hidden",!GAME)}
+function start(cards,label,k){
+  if(!cards.length){alert("No cards chosen.");return}
+  kind=k||"all";ping("start",META.key,kind,cards.length);
+  mode="test";rev=$("optRev").checked;roundCards=cards.slice();deck=$("optShuffle").checked?shuffle(cards):cards.slice();
+  pos=0;first={};done=0;total=deck.length;missed=[];what=label;
+  resetGame();$("timer").classList.add("hidden");
+  show("quiz");render();
+}
+$("goAll").onclick=()=>start(chosen(),"all "+chosen().length+" cards","all");
+$("goWrong").onclick=()=>{const c=chosen().filter(c=>wrong(c.n));start(c,"the "+c.length+" I got wrong","wrong")};
+$("goWeak").onclick=()=>{const c=chosen().filter(c=>!mastered(c.n));start(c,c.length+" not mastered","weak")};
+$("goToday").onclick=()=>{const c=todays();start(c,"today's "+c.length+" cards","today")};
+$("goSpeed").onclick=()=>startSpeed();
+function startSpeed(){const cs=chosen();if(!cs.length){alert("No cards chosen.");return}
+  ping("start",META.key,"speed",cs.length);
+  mode="speed";rev=$("optRev").checked;speedPool=cs.slice();deck=shuffle(cs);pos=0;sGot=0;sSeen=0;first={};
+  resetGame();$("timer").classList.remove("hidden");tEnd=Date.now()+60000;
+  show("quiz");render();clearInterval(timerId);tick();timerId=setInterval(tick,250)}
+function tick(){const ms=Math.max(0,tEnd-Date.now()),left=Math.ceil(ms/1000);
+  $("timer").textContent=left+" s";$("timer").classList.toggle("low",left<=10);$("prog").style.width=(100*(1-ms/60000))+"%";
+  if(ms<=0)endSpeed()}
+function show(id){["start","quiz","done","browser"].forEach(x=>$(x).classList.toggle("hidden",x!==id));window.scrollTo(0,0);frameMsg({top:1})}
+function face(c,side){
+  const img=side==="q"?c.img:c.img_a;
+  let h=(img?'<img alt="" '+(c.big?'class="big" ':'')+'src="'+img+'">':"")+'<div>'+(side==="q"?c.q:c.a)+'</div>';
+  if(side==="a"&&c.not)h+='<div class="not">Not: '+c.not+'</div>';
+  return h;
+}
+function render(){
+  const c=deck[pos];flipped=false;$("flash").classList.remove("flipped");
+  const s=SEC[c.sec];
+  ["s1","s2"].forEach(x=>$(x).style.background=s.color);
+  $("sec1").textContent=c.sec;$("sec2").textContent=c.sec;
+  $("ht1").innerHTML=(c.ht?'<span class="tag">HIGHER ONLY</span> ':"")+(c.sep?'<span class="tag sep">SEPARATE ONLY</span>':"");
+  $("n1").textContent="Card "+c.n;$("n2").textContent=rev?"Question":"Answer";
+  const fs=rev?"a":"q",bs=rev?"q":"a";
+  setTimeout(()=>{$("b2").innerHTML=face(c,bs);$("f2").innerHTML=c.exam?(rev?'<span class="examtag">EXAM QUESTION</span> ':"Mark scheme: ")+esc(c.exam):esc(s.name)},200);
+  $("b1").innerHTML=face(c,fs);
+  $("f1").innerHTML=c.exam&&!rev?'<span class="examtag">EXAM QUESTION</span> '+esc(c.exam):"";
+  $("yes").disabled=true;$("no").disabled=true;$("hint").textContent="Tap the card to turn it over";
+  if(mode==="speed"){$("count").textContent="Speed round";$("score").textContent="Got it: "+sGot;return}
+  $("count").textContent=(deck.length-pos)+(deck.length-pos===1?" card to go":" cards to go");
+  const f=Object.values(first).filter(x=>x).length;
+  $("score").textContent="Score: "+f+" / "+Object.keys(first).length+" right first time";
+  $("prog").style.width=(100*done/total)+"%";
+}
+function flip(){flipped=!flipped;$("flash").classList.toggle("flipped",flipped);$("yes").disabled=!flipped;$("no").disabled=!flipped;$("hint").textContent=flipped?"Were you right?":"Turn the card over to mark it"}
+$("flash").onclick=flip;
+function mark(ok){
+  if(!flipped)return;const c=deck[pos];
+  if(mode==="speed"){                     // speed round: XP only - mastery and 'got wrong' are not changed
+    sSeen++;touchStreak();if(ok){sGot++;bump(5,"")}else breakCombo();
+    pos++;if(pos>=deck.length){deck=shuffle(speedPool);pos=0}
+    render();return}
+  const r=rec(c.n),isFirst=!(c.n in first);
+  if(isFirst){first[c.n]=ok;r.last=ok}
+  const newly=step(r,ok);store.cards[c.n]=r;save();
+  if(GAME){touchStreak();if(ok){if(newly){mastNew++;fcCollAward(award)}bump(10+(isFirst?5:0)+(newly?20:0),newly?" - card mastered!":"")}else breakCombo()}
+  if(ok){done++;deck.splice(pos,1)}else{
+    if(!missed.includes(c))missed.push(c);
+    deck.splice(pos,1);const back=Math.min(deck.length,pos+3+Math.floor(Math.random()*3));deck.splice(back,0,c)}
+  if(!deck.length)return finish();
+  if(pos>=deck.length)pos=0;render();
+}
+$("yes").onclick=()=>mark(true);$("no").onclick=()=>mark(false);
+document.addEventListener("keydown",e=>{
+  if($("quiz").classList.contains("hidden"))return;
+  if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}
+  else if(e.key==="ArrowRight")mark(true);else if(e.key==="ArrowLeft")mark(false);
+});
+let lastLine="";
+function stamp(){const d=new Date();return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" "+d.toTimeString().slice(0,5)}
+function scoreLine(r){return FCNAME+" - "+META.title+" ("+META.short+"): "+r.right+" / "+r.total+" right first time ("+Math.round(100*r.right/r.total)+"%) on "+r.what+", "+r.date+". Mastered "+CARDS.filter(c=>mastered(c.n)).length+" of "+CARDS.length+" cards."}
+function drawGame(){
+  if(!GAME){$("dgame").innerHTML="";return}
+  const x=xpBar(),st=streakNow();
+  let h='<p class="won"><b>+'+roundXP+' XP</b>'+(bestCombo>1?' &middot; best combo x'+bestCombo:'')+(mastNew?' &middot; '+mastNew+(mastNew===1?' card':' cards')+' mastered':'')+(st?' &middot; \u{1F525} '+st+'-day streak':'')+'</p>';
+  levelUps.forEach(l=>h+='<p class="won">⭐ <b>Level up!</b> You are now level '+l+'.</p>');
+  newBadges.forEach(id=>{const b=BADGES.find(y=>y[0]===id);if(b)h+='<p class="won">'+b[1]+' <b>New badge: '+b[2]+'</b> - '+BTIP[id]+'.</p>'});
+  h+='<div class="xpwrap" style="margin:8px 0 6px"><div class="xpbar"><i style="width:'+x.pc+'%"></i></div><div class="small" style="margin-top:3px">Level '+x.L+' &middot; '+x.to+' XP to level '+(x.L+1)+'</div></div>';
+  $("dgame").innerHTML=h}
+function finish(){
+  if(mode==="speed")return endSpeed();
+  const n=Object.keys(first).length;
+  if(!n){show("start");drawStart();return}
+  const firstOK=Object.values(first).filter(x=>x).length;
+  ping("end",META.key,kind+(n<total?"-early":""),n);
+  const r={date:stamp(),what:what,right:firstOK,total:n};
+  store.hist.push(r);if(store.hist.length>50)store.hist=store.hist.slice(-50);save();lastLine=scoreLine(r);
+  if(GAME){award("first");if(n>=5&&firstOK===n&&n===total)award("perfect");if(CARDS.filter(c=>$("optSEP").checked||!c.sep).every(c=>mastered(c.n)))award("deck")}
+  $("dtitle").textContent="Score: "+firstOK+" / "+n+" ("+Math.round(100*firstOK/n)+"%)";
+  const wr=roundCards.filter(c=>first[c.n]===false);
+  $("dtext").innerHTML="<p>"+firstOK+" of "+n+" right first time"+(n<total?" ("+(total-n)+" cards not reached)":"")+".</p>"+(wr.length?"<p>"+(wr.length===1?"You got this card":"You got these "+wr.length+" cards")+" wrong first time - test "+(wr.length===1?"it":"them")+" again now, then again tomorrow:</p>":"<p>Every card right first time - come back tomorrow: a card you get right again on another day is mastered.</p>");
+  $("again").textContent="Test the ones I got wrong ("+wr.length+")";$("again").classList.toggle("hidden",!wr.length);
+  $("againAll").textContent="Test these again";$("lbDoneWrap").classList.add("hidden");
+  $("missed").innerHTML=wr.map(item).join("");$("copied2").textContent="";
+  drawGame();offerName();show("done");
+}
+// ------------------------------------------------------------------ leaderboard (nothing is sent unless the student asks)
+function lbCall(params){
+  const q=Object.keys(params).map(k=>k+"="+encodeURIComponent(params[k])).join("&");
+  const ctl=typeof AbortController!=="undefined"?new AbortController():null;if(ctl)setTimeout(()=>ctl.abort(),12000);
+  return fetch(BOARD+(BOARD.indexOf("?")<0?"?":"&")+q,ctl?{signal:ctl.signal}:{}).then(r=>r.json())}
+function lbHtml(d){
+  if(!d||!d.ok)return '<p class="note">'+(d&&d.error==="slow"?"Too many scores sent - try again in a minute.":"The leaderboard isn't available right now - try again later.")+'</p>';
+  if(!d.top.length)return '<p class="note">No scores yet this week - play a speed round and be the first!</p>';
+  let h='<ol>'+d.top.map(r=>'<li'+(r.me?' class="me"':'')+'><span class="r">'+r.rank+'</span><span>'+esc(r.name)+(r.me?' (you)':'')+'</span><span class="s">'+r.score+'</span></li>').join("")+'</ol>';
+  if(d.me&&d.me.rank>d.top.length)h+='<p class="note"><b>You: #'+d.me.rank+'</b> of '+d.players+' with '+d.me.score+'.</p>';
+  else if(!d.me)h+='<p class="note">'+d.players+(d.players===1?" player":" players")+' this week. Add a speed-round score to join in.</p>';
+  return h+'<p class="note">Best speed-round score per player this week. Starts again every Monday.</p>'}
+function lbShow(el){$(el).innerHTML='<p class="note">Loading...</p>';
+  lbCall({action:"top",deck:META.key,code:P.code||""}).then(d=>$(el).innerHTML=lbHtml(d),()=>$(el).innerHTML=lbHtml(null))}
+$("lbOpen").onclick=()=>lbShow("lbStart");
+$("lbLook").onclick=()=>lbShow("lbDone");
+let lbRun=null;
+$("lbSend").onclick=()=>{
+  const r=lbRun;if(!r||r.sent)return;$("lbSend").disabled=true;$("lbDone").innerHTML='<p class="note">Sending...</p>';
+  if(!P.code){P.code=newCode();saveP()}
+  lbCall({action:"submit",deck:META.key,name:P.name,code:P.code,score:r.got,seen:r.seen}).then(d=>{
+    if(d&&d.ok){r.sent=true;save();$("lbSend").textContent="Added"+(d.me?" - you're #"+d.me.rank+" this week":"")}else $("lbSend").disabled=false;
+    $("lbDone").innerHTML=lbHtml(d)},()=>{$("lbSend").disabled=false;$("lbDone").innerHTML=lbHtml(null)})};
+function speedLine(r){return FCNAME+" - "+META.title+" ("+META.short+"): speed round, "+r.got+" cards right in 60 seconds, "+r.date+". Personal best "+store.speed.best+"."}
+function endSpeed(){
+  clearInterval(timerId);timerId=null;const early=Date.now()<tEnd-500;
+  if(!sSeen&&early){mode="test";show("start");drawStart();return}
+  ping("end",META.key,"speed"+(early?"-early":""),sSeen);
+  const pb=store.speed.best||0,isPB=sGot>pb;if(isPB)store.speed.best=sGot;
+  const r={date:stamp(),got:sGot,seen:sSeen,early:early};store.speed.runs.push(r);if(store.speed.runs.length>50)store.speed.runs=store.speed.runs.slice(-50);save();
+  if(sGot>=15&&!early)award("speed");
+  $("dtitle").textContent="Speed round: "+sGot+(sGot===1?" card":" cards");
+  $("dtext").innerHTML="<p>You got "+sGot+" of "+sSeen+(sSeen===1?" card":" cards")+" right"+(early?" (you finished early)":" in 60 seconds")+".</p><p>"+(isPB?"\u{1F389} <b>New personal best!</b>"+(pb?" Your old best was "+pb+".":""):"Your personal best is <b>"+store.speed.best+"</b>. Have another go?")+"</p>";
+  $("again").classList.add("hidden");$("missed").innerHTML="";$("againAll").textContent="Play again";
+  lbRun=r;const canSend=BOARD&&!early&&sGot>=1&&P.name;$("lbDoneWrap").classList.toggle("hidden",!BOARD);
+  $("lbSend").classList.toggle("hidden",!canSend);$("lbSend").disabled=false;$("lbSend").textContent="Add my score";$("lbDone").innerHTML="";
+  $("lbDoneWrap").querySelector(".note").textContent=canSend?"Add this score to this week's leaderboard for these cards. Only your player name and score are shown.":early?"Only full 60-second rounds can go on the leaderboard.":(!P.name&&sGot>=1)?"Pick a player name above to add your score to this week's top 10.":"Get at least one card right to go on the leaderboard.";
+  lastLine=speedLine(r);$("copied2").textContent="";
+  drawGame();offerName();show("done");
+}
+function item(c){const s=SEC[c.sec];return '<div class="item" style="border-left-color:'+s.color+'"><div class="small"><b>'+c.sec+'</b> &middot; card '+c.n+(c.ht?' &middot; <span style="color:var(--ht);font-weight:700">HIGHER ONLY</span>':"")+(c.sep&&!META.sep_only?' &middot; <span style="color:#0f766e;font-weight:700">SEPARATE ONLY</span>':"")+(c.exam?' &middot; <span class="examtag">EXAM QUESTION</span> '+esc(c.exam):"")+'</div>'+(c.img?'<img alt="" style="max-height:60px" src="'+c.img+'"><br>':"")+'<div class="q">'+c.q+'</div><div class="a">'+(c.img_a?'<img alt="" style="max-height:60px" src="'+c.img_a+'"><br>':"")+c.a+(c.not?' <i class="small">(not: '+c.not+')</i>':"")+'</div></div>'}
+$("again").onclick=()=>{const c=roundCards.filter(c=>first[c.n]===false);start(c,"the "+c.length+" I got wrong","wrongagain")};
+$("againAll").onclick=()=>mode==="speed"?startSpeed():start(roundCards.slice(),what,"again");
+$("home").onclick=()=>{mode="test";show("start");drawStart()};
+$("stop").onclick=()=>finish();
+function copy(txt,el){const ok=()=>{$(el).textContent="Copied - paste it into an email or message: "+txt};
+  try{navigator.clipboard.writeText(txt).then(ok,()=>{$(el).textContent=txt})}catch(e){$(el).textContent=txt}}
+$("copy").onclick=()=>{const h=store.hist[store.hist.length-1];copy(h?scoreLine(h):FCNAME+" - "+META.title+": no rounds yet.","copied")};
+$("copy2").onclick=()=>copy(lastLine,"copied2");
+$("browse").onclick=()=>{$("blist").innerHTML=META.sections.map(s=>'<h3 style="margin:16px 0 4px;font-size:15px"><span class="sw" style="display:inline-block;background:'+s.color+'"></span> '+s.id+' '+esc(s.name)+'</h3>'+CARDS.filter(c=>c.sec===s.id).map(item).join("")).join("");show("browser")};
+$("back").onclick=()=>show("start");
+// ?play=1 (the landing page's Play now, 5 Dec 2026): start today's round straight away
+(function(){let q=null;try{q=new URLSearchParams(location.search).get("play")}catch(e){}if(q!=="1"||!GAME)return;
+  try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
+  if(!$("goToday").disabled)$("goToday").click();})();
+</script>
+</body>
+</html>
