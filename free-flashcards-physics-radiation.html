@@ -61,7 +61,7 @@ button:disabled,button.good:disabled,button.bad:disabled{background:#e5e7eb!impo
 .face .foot{font-size:12px;color:var(--muted)}
 .eq{white-space:nowrap;font-family:"Cambria Math","Times New Roman",serif;font-size:1.05em}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em}.fr>span{padding:0 .15em;line-height:1.25}.fr>span:first-child{border-bottom:1px solid currentColor}
-.rt{border-top:1px solid currentColor;padding:0 .1em}
+.rt{display:inline-block;border-top:1px solid currentColor;padding:.12em .1em 0;margin-top:.25em;line-height:1.25}
 .hint{text-align:center;font-size:13px;color:var(--muted);margin:10px 0}
 .answerbtns{display:flex;gap:10px;justify-content:center;margin-top:12px}
 .answerbtns button{min-width:140px;padding:12px 16px}
@@ -231,7 +231,7 @@ details.fold .panel h2{font-size:14px;color:var(--muted);text-transform:uppercas
 </main>
 <footer id="foot" class="hidden"></footer>
 <script>
-const CARDS=[{"n": 1, "sec": "4.4.2.1", "q": "What is radioactive decay?", "a": "An unstable nucleus giving out radiation as it changes to become more stable. It is a random process.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 2, "sec": "4.4.2.1", "q": "What is activity, and what is count-rate?", "a": "Activity: the rate at which a source of unstable nuclei decays, in becquerels (Bq). Count-rate: the number of decays recorded each second by a detector, e.g. a Geiger-Muller tube.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 3, "sec": "4.4.2.1", "q": "What is an alpha particle? What is a beta particle?", "a": "Alpha: two protons and two neutrons (a helium nucleus). Beta: a high-speed electron ejected from the nucleus as a neutron turns into a proton.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 4, "sec": "4.4.2.1", "q": "What is gamma radiation, and what else can a nucleus emit?", "a": "Gamma: electromagnetic radiation from the nucleus. A nucleus can also emit a neutron.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 5, "sec": "4.4.2.1", "q": "Compare the penetration and range in air of alpha, beta and gamma.", "a": "Alpha: stopped by paper, a few cm in air. Beta: stopped by a few mm of aluminium, about a metre in air. Gamma: reduced by thick lead or concrete, travels far in air.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 6, "sec": "4.4.2.1", "q": "Which radiation is most ionising and which is least?", "a": "Alpha is the most ionising; gamma is the least.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 7, "sec": "4.4.2.1", "q": "Which radiation is used to monitor the thickness of paper, and why?", "a": "Beta - some passes through paper, and the amount changes with the thickness. Alpha would be stopped; gamma would pass straight through.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 8, "sec": "4.4.2.2", "q": "Give the nuclear symbols for an alpha particle and a beta particle.", "a": "Alpha: ⁴₂He. Beta: ⁰₋₁e.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 9, "sec": "4.4.2.2", "q": "What happens to the mass number and atomic number in alpha decay?", "a": "Mass number decreases by 4; atomic number decreases by 2 (mass and charge both decrease). E.g. ²¹⁹₈₆Rn → ²¹⁵₈₄Po + ⁴₂He.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 10, "sec": "4.4.2.2", "q": "What happens to the mass number and atomic number in beta decay?", "a": "Mass number stays the same; atomic number increases by 1 (charge increases). E.g. ¹⁴₆C → ¹⁴₇N + ⁰₋₁e.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 11, "sec": "4.4.2.2", "q": "Complete: ²³⁸₉₂U → ? + ⁴₂He. Does gamma change the nucleus?", "a": "²³⁴₉₀Th. Gamma emission does not change the mass or charge of the nucleus.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 12, "sec": "4.4.2.3", "q": "What is half-life?", "a": "The time for the number of unstable nuclei in a sample to halve - or for the count rate (activity) to fall to half. Decay is random, but half-life is predictable for a large number of nuclei.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 13, "sec": "4.4.2.3", "q": "A source has an activity of 800 Bq and a half-life of 2 hours. What is its activity after 6 hours?", "a": "6 hours = 3 half-lives: 800 → 400 → 200 → 100 Bq.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 14, "sec": "4.4.2.3", "q": "After 4 half-lives, what fraction of the original activity is left? Give the net decline as a ratio.", "a": "(½)⁴ = 1/16 is left, so the net decline is 15/16 (a ratio of 1 : 16 remaining).", "not": "", "ht": true, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 15, "sec": "4.4.2.4", "q": "What is the difference between contamination and irradiation?", "a": "Contamination: radioactive atoms get onto or into an object - hazardous while they decay. Irradiation: exposure to radiation - the object does not become radioactive. Take precautions (shielding, gloves, tongs), and publish findings for peer review.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}];
+const CARDS=[{"n": 1, "sec": "4.4.2.1", "q": "What is radioactive decay?", "a": "An unstable nucleus giving out radiation as it changes to become more stable. It is a random process.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 2, "sec": "4.4.2.1", "q": "What is activity, and what is count-rate?", "a": "Activity: the rate at which a source of unstable nuclei decays, in becquerels (Bq). Count-rate: the number of decays recorded each second by a detector, e.g. a Geiger-Muller tube.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 3, "sec": "4.4.2.1", "q": "What is an alpha particle? What is a beta particle?", "a": "Alpha: two protons and two neutrons (a helium nucleus). Beta: a high-speed electron ejected from the nucleus as a neutron turns into a proton.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 4, "sec": "4.4.2.1", "q": "What is gamma radiation, and what else can a nucleus emit?", "a": "Gamma: electromagnetic radiation from the nucleus. A nucleus can also emit a neutron.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 5, "sec": "4.4.2.1", "q": "Compare the penetration and range in air of alpha, beta and gamma.", "a": "Alpha: stopped by paper, a few cm in air. Beta: stopped by a few mm of aluminium, about a metre in air. Gamma: reduced by thick lead or concrete, travels far in air.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 6, "sec": "4.4.2.1", "q": "Which radiation is most ionising and which is least?", "a": "Alpha is the most ionising; gamma is the least.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 7, "sec": "4.4.2.1", "q": "Which radiation is used to monitor the thickness of paper, and why?", "a": "Beta - some passes through paper, and the amount changes with the thickness. Alpha would be stopped; gamma would pass straight through.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 8, "sec": "4.4.2.2", "q": "Give the nuclear symbols for an alpha particle and a beta particle.", "a": "Alpha: ⁴₂He. Beta: ⁰₋₁e.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 9, "sec": "4.4.2.2", "q": "What happens to the mass number and atomic number in alpha decay?", "a": "Mass number decreases by 4; atomic number decreases by 2 (mass and charge both decrease). E.g. ²¹⁹₈₆Rn → ²¹⁵₈₄Po + ⁴₂He.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 10, "sec": "4.4.2.2", "q": "What happens to the mass number and atomic number in beta decay?", "a": "Mass number stays the same; atomic number increases by 1 (charge increases). E.g. ¹⁴₆C → ¹⁴₇N + ⁰₋₁e.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 11, "sec": "4.4.2.2", "q": "Complete: ²³⁸₉₂U → ? + ⁴₂He. Does gamma change the nucleus?", "a": "²³⁴₉₀Th. Gamma emission does not change the mass or charge of the nucleus.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 12, "sec": "4.4.2.3", "q": "What is half-life?", "a": "The time for the number of unstable nuclei in a sample to halve - or for the count rate (activity) to fall to half. Decay is random, but half-life is predictable for a large number of nuclei.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 13, "sec": "4.4.2.3", "q": "A source has an activity of 800 Bq and a half-life of 2 hours. What is its activity after 6 hours?", "a": "6 hours = 3 half-lives: 800 → 400 → 200 → 100 Bq.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 14, "sec": "4.4.2.3", "q": "After 4 half-lives, what fraction of the original activity is left? Give the net decline as a ratio.", "a": "<span class=\"eq\">(<span class=\"fr\"><span>1<\/span><span>2<\/span><\/span>)⁴ = <span class=\"fr\"><span>1<\/span><span>16<\/span><\/span><\/span> is left, so the net decline is <span class=\"eq\"><span class=\"fr\"><span>15<\/span><span>16<\/span><\/span><\/span> (a ratio of 1 : 16 remaining).", "not": "", "ht": true, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}, {"n": 15, "sec": "4.4.2.4", "q": "What is the difference between contamination and irradiation?", "a": "Contamination: radioactive atoms get onto or into an object - hazardous while they decay. Irradiation: exposure to radiation - the object does not become radioactive. Take precautions (shielding, gloves, tongs), and publish findings for peer review.", "not": "", "ht": false, "sep": false, "exam": "", "img": "", "img_a": "", "big": false}];
 const META={"title": "Radioactive decay and half-life", "subject": "Physics", "course": "AQA GCSE Physics (8463) and Combined Science: Trilogy (8464)", "short": "AQA 8463 4.4.2", "key": "free-flashcards-physics-radioactive-decay-and-half-life-8463", "sections": [{"id": "4.4.2.1", "name": "Radioactive decay and nuclear radiation", "color": "#1f6f8b"}, {"id": "4.4.2.2", "name": "Nuclear equations", "color": "#c2410c"}, {"id": "4.4.2.3", "name": "Half-lives and the random nature of radioactive decay", "color": "#15803d"}, {"id": "4.4.2.4", "name": "Radioactive contamination", "color": "#7c3aed"}], "nht": 1, "nsep": 0, "sep_only": false, "courses": "Combined + Separate", "game": true, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "hub": "flashcards.html", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "brand": {"name": "Underground Learning", "kicker": "flashCards", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "blurb": "Free flashcards from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "navy": "#0D1B2A", "gold": "#D4AF37", "teal": "#3E8E89", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "privacy": "privacy.html"}};
 const GAME=!!META.game;const FCNAME=META.brand?META.brand.kicker:"Flashcards";
 const PING=META.ping||"";
@@ -245,19 +245,57 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5)}
-// plays counter: anonymous - the event, the deck, the round type and a card count; no name, no device code.
-// Since 4 Dec 2026 also: how many days this device has visited (a band: 1 / 2-5 / 6+), the device type (phone / tablet /
-// computer, from the screen size) and where the visit came from (?src= on the link, kept for this visit only).
-function pingExtra(){let vb="",dev="",src="";
+// plays counter (rewritten 9 Dec 2026): what happened, on which topic, when, the device type, the days-visited band, the
+// link the visit came from, the course setting, and a separate random COUNT CODE that changes every Monday. The count
+// code is never the leaderboard code and is never sent with a player name, so a week's games can be joined up without
+// following anyone from week to week. Rounds also send how many were right first time and roughly how long they took.
+// "Don't count my visits" (privacy page, flashcards:nocount = "1") stops every ping and clears the counting data.
+// Testers: open any games link with ?src=tester-on (or ?tester=on) once on a device - every ping from then on has
+// Source = test until ?src=tester-off (or ?tester=off). Inside the website frame and on games.undergroundlearning.com
+// the browser keeps separate storage, so switch it on in both.
+var pingProgress=null,pingRound=null;
+function noCount(){try{return localStorage.getItem("flashcards:nocount")==="1"}catch(e){return false}}
+function pingWeek(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function countCode(){try{const w=pingWeek(),A="abcdefghijkmnpqrstuvwxyz23456789";let r=JSON.parse(localStorage.getItem("flashcards:count")||"{}")||{};
+  if(r.w!==w||!/^[a-z2-9]{10}$/.test(r.c||"")){let c="";try{const v=new Uint32Array(10);crypto.getRandomValues(v);for(let i=0;i<10;i++)c+=A[v[i]%32]}
+    catch(e){c="";for(let i=0;i<10;i++)c+=A[Math.floor(Math.random()*32)]}
+    r={w:w,c:c};localStorage.setItem("flashcards:count",JSON.stringify(r))}
+  return r.c}catch(e){return ""}}
+function pingTester(){try{const sp=new URLSearchParams(location.search),t=(sp.get("tester")||"").toLowerCase(),s=(sp.get("src")||"").toLowerCase();
+  if(t==="on"||s==="tester-on")localStorage.setItem("flashcards:tester","1");else if(t==="off"||s==="tester-off")localStorage.removeItem("flashcards:tester");
+  return localStorage.getItem("flashcards:tester")==="1"}catch(e){return false}}
+function pingSrc(){let src="";
+  try{const q=(new URLSearchParams(location.search).get("src")||"").toLowerCase();if(/^[a-z0-9-]{1,30}$/.test(q)&&!/^tester-/.test(q))sessionStorage.setItem("flashcards:src",q);src=sessionStorage.getItem("flashcards:src")||""}catch(e){}
+  if(!src&&window.parent===window)try{const h=document.referrer?new URL(document.referrer).hostname:"";
+    if(h&&h!==location.hostname){src="other-site";const M=[["undergroundlearning.com","website"],["google","google"],["bing","bing"],["yahoo","yahoo"],["duckduckgo","duckduckgo"],
+      ["facebook","facebook"],["instagram","instagram"],["tiktok","tiktok"],["whatsapp","whatsapp"],["t.co","x"],["twitter","x"],["linkedin","linkedin"]];
+      for(const m of M)if(h.indexOf(m[0])>=0){src=m[1];break}sessionStorage.setItem("flashcards:src",src)}}catch(e){}
+  return src}
+function pingExtra(){let vb="",dev="",course="";
   try{const n=(JSON.parse(localStorage.getItem("flashcards:ping")||"{}")||{}).n||0;vb=n<1?"":n===1?"1":n<=5?"2-5":"6+"}catch(e){}
-  try{const w=Math.min(screen.width,screen.height);dev=w<600?"phone":(w<1024&&(navigator.maxTouchPoints||0)>0)?"tablet":"computer"}catch(e){}
-  try{const q=(new URLSearchParams(location.search).get("src")||"").toLowerCase();if(/^[a-z0-9-]{1,30}$/.test(q))sessionStorage.setItem("flashcards:src",q);src=sessionStorage.getItem("flashcards:src")||""}catch(e){}
-  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)}
-function ping(ev,deck,mode,cards){if(!PING)return;
-  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct")+pingExtra();
+  try{let w=Math.min(screen.width||0,screen.height||0);if(!w)w=Math.min(window.innerWidth||0,window.innerHeight||0)||window.innerWidth||0;
+    dev=w<600?"phone":(w<1024&&(navigator.maxTouchPoints||0)>0)?"tablet":"computer"}catch(e){}
+  try{course=localStorage.getItem("flashcards:eqcourse")||""}catch(e){}
+  const src=pingTester()?"test":pingSrc();
+  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)+"&vc="+countCode()+"&course="+encodeURIComponent(course)}
+function pingTime(){if(!pingRound||!pingRound.t0)return "";const m=(Date.now()-pingRound.t0)/60000;return m<1?"0-1":m<3?"1-3":m<10?"3-10":"10+"}
+function ping(ev,deck,mode,cards,x){if(!PING||noCount())return;x=x||{};
+  if(ev==="open"&&!mode)try{if(new URLSearchParams(location.search).get("play")==="1")mode="playnow"}catch(e){}
+  let t="";if(ev==="end"||ev==="quit"){t=pingTime();pingRound=null}
+  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct")+pingExtra()+
+    "&right="+(x.right==null?"":(x.right|0))+"&t="+t;
+  if(ev==="start")pingRound={deck:deck,mode:mode,t0:Date.now()};
+  if(ev==="quit"&&navigator.sendBeacon)try{if(navigator.sendBeacon(u))return}catch(e){}
   try{fetch(u,{mode:"no-cors",keepalive:true,credentials:"omit"}).catch(()=>{})}catch(e){try{(new Image()).src=u}catch(e2){}}}
+// leaderboard button: what happened when a student pressed Add my score / Add my points (saved, or refused and why)
+function pingLb(deck,d,n){ping("score",deck,d&&d.ok?"saved":"refused-"+String((d&&d.error)||"x").replace(/[^a-z]/g,"").slice(0,12),n)}
+// a round left without finishing (page closed or another page opened mid-round): how far they got
+window.addEventListener("pagehide",function(){if(!pingRound)return;const q=document.getElementById("quiz");
+  if(!q||q.classList.contains("hidden")){pingRound=null;return}let n=0;try{n=typeof pingProgress==="function"?pingProgress()|0:0}catch(e){}
+  ping("quit",pingRound.deck,pingRound.mode,n)});
 // first page of the day on this device (hub or deck): 'new' if this device has never been here before; n = days visited
-function pingVisit(deck,known){if(!PING)return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
+function pingVisit(deck,known){if(!PING||noCount())return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
   if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t,n:(r.n||(r.day?1:0))+1}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
 // shared badges (6 Dec 2026): flashCards collection (natural phenomena) + cross-game (All-rounder, Week Warrior)
 const FCOLL=[[10, "fcm10", "💧", "Dewdrop"], [25, "fcm25", "🌈", "Rainbow"], [50, "fcm50", "❄️", "Snowstorm"], [100, "fcm100", "⛈️", "Thunderstorm"], [200, "fcm200", "🌪️", "Tornado"], [350, "fcm350", "🌌", "Northern Lights"], [500, "fcm500", "🌑", "Total Eclipse"], [700, "fcm700", "🌋", "Volcano"], [900, "fcm900", "💥", "Supernova"]],XGAME=[["allround", "🌟", "All-rounder", "play all three games in the same week"], ["weekwar", "🛡️", "Week Warrior", "play on 5 different days in the same week"]];
@@ -428,6 +466,7 @@ $("reset").onclick=()=>{if(confirm("Forget all your scores on these cards?")){st
 let deck=[],pos=0,flipped=false,first={},done=0,total=0,rev=false,missed=[],what="",roundCards=[],mode="test",kind="";
 let combo=0,bestCombo=0,roundXP=0,newBadges=[],levelUps=[],mastNew=0;
 let speedPool=[],sGot=0,sSeen=0,tEnd=0,timerId=null;
+pingProgress=()=>mode==="speed"?sSeen:Object.keys(first).length;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function resetGame(){combo=0;bestCombo=0;roundXP=0;newBadges=[];levelUps=[];mastNew=0;$("combo").textContent="";$("pop").textContent="";$("hud").classList.toggle("hidden",!GAME)}
 function start(cards,label,k){
@@ -516,7 +555,7 @@ function finish(){
   const n=Object.keys(first).length;
   if(!n){show("start");drawStart();return}
   const firstOK=Object.values(first).filter(x=>x).length;
-  ping("end",META.key,kind+(n<total?"-early":""),n);
+  ping("end",META.key,kind+(n<total?"-early":""),n,{right:firstOK});
   const r={date:stamp(),what:what,right:firstOK,total:n};
   store.hist.push(r);if(store.hist.length>50)store.hist=store.hist.slice(-50);save();lastLine=scoreLine(r);
   if(GAME){award("first");if(n>=5&&firstOK===n&&n===total)award("perfect");if(CARDS.filter(c=>$("optSEP").checked||!c.sep).every(c=>mastered(c.n)))award("deck")}
@@ -548,14 +587,15 @@ let lbRun=null;
 $("lbSend").onclick=()=>{
   const r=lbRun;if(!r||r.sent)return;$("lbSend").disabled=true;$("lbDone").innerHTML='<p class="note">Sending...</p>';
   if(!P.code){P.code=newCode();saveP()}
-  lbCall({action:"submit",deck:META.key,name:P.name,code:P.code,score:r.got,seen:r.seen}).then(d=>{
+  ping("score",META.key,"sent",r.got);
+  lbCall({action:"submit",deck:META.key,name:P.name,code:P.code,score:r.got,seen:r.seen}).then(d=>{pingLb(META.key,d,r.got);
     if(d&&d.ok){r.sent=true;save();$("lbSend").textContent="Added"+(d.me?" - you're #"+d.me.rank+" this week":"")}else $("lbSend").disabled=false;
-    $("lbDone").innerHTML=lbHtml(d)},()=>{$("lbSend").disabled=false;$("lbDone").innerHTML=lbHtml(null)})};
+    $("lbDone").innerHTML=lbHtml(d)},()=>{ping("score",META.key,"failed",r.got);$("lbSend").disabled=false;$("lbDone").innerHTML=lbHtml(null)})};
 function speedLine(r){return FCNAME+" - "+META.title+" ("+META.short+"): speed round, "+r.got+" cards right in 60 seconds, "+r.date+". Personal best "+store.speed.best+"."}
 function endSpeed(){
   clearInterval(timerId);timerId=null;const early=Date.now()<tEnd-500;
   if(!sSeen&&early){mode="test";show("start");drawStart();return}
-  ping("end",META.key,"speed"+(early?"-early":""),sSeen);
+  ping("end",META.key,"speed"+(early?"-early":""),sSeen,{right:sGot});
   const pb=store.speed.best||0,isPB=sGot>pb;if(isPB)store.speed.best=sGot;
   const r={date:stamp(),got:sGot,seen:sSeen,early:early};store.speed.runs.push(r);if(store.speed.runs.length>50)store.speed.runs=store.speed.runs.slice(-50);save();
   if(sGot>=15&&!early)award("speed");
@@ -565,6 +605,7 @@ function endSpeed(){
   lbRun=r;const canSend=BOARD&&!early&&sGot>=1&&P.name;$("lbDoneWrap").classList.toggle("hidden",!BOARD);
   $("lbSend").classList.toggle("hidden",!canSend);$("lbSend").disabled=false;$("lbSend").textContent="Add my score";$("lbDone").innerHTML="";
   $("lbDoneWrap").querySelector(".note").textContent=canSend?"Add this score to this week's leaderboard for these cards. Only your player name and score are shown.":early?"Only full 60-second rounds can go on the leaderboard.":(!P.name&&sGot>=1)?"Pick a player name above to add your score to this week's top 10.":"Get at least one card right to go on the leaderboard.";
+  if(BOARD&&!early&&sGot>=1)ping("score",META.key,P.name?"offered":"noname",sGot);
   lastLine=speedLine(r);$("copied2").textContent="";
   drawGame();offerName();show("done");
 }
