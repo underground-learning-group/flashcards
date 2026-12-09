@@ -25,6 +25,8 @@ ul{margin:6px 0;padding-left:20px}
 li{margin:4px 0}
 .kids li{font-size:16px}
 .small{font-size:13px;color:var(--muted)}
+.switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+.switch button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 14px;background:var(--navy);color:#fff;cursor:pointer}
 footer{max-width:760px;margin:6px auto 18px;padding:0 16px;font-size:13px;color:var(--muted)}
 </style>
 </head>
@@ -39,7 +41,8 @@ footer{max-width:760px;margin:6px auto 18px;padding:0 16px;font-size:13px;color:
 <li>You pick a made-up player name, so we never know who you are. We don't ask for your real name, email or anything else about you.</li>
 <li>Your progress, XP, streak and badges are saved on your own phone or computer. They aren't sent to us.</li>
 <li>If you tap <b>Add my score</b> after a speed round, or <b>Add my points</b> after today's mathsLadders questions or today's 10 on equationLadders, your player name and score go on this week's top 10 for that topic. You never have to.</li>
-<li>We count how the games are used, like pages opened and rounds played, and whether it's on a phone, tablet or computer, so we can make them better. These counts don't include your player name or anything else that says who you are.</li>
+<li>We count how the games are used, like pages opened and rounds played, and whether it's on a phone, tablet or computer, so we can make them better. These counts don't include your player name or anything else that says who you are. They carry a random code that changes every Monday, so we can see how many games people play in a week - it's never your player name and never the code used for the leaderboard.</li>
+<li>Don't want to be counted? Use the <a href="#counting">Count my visits</a> switch at the bottom of this page. The games work just the same.</li>
 <li>mathsLadders and equationLadders work the same way. Your answers stay on your device.</li>
 <li>Any questions? Ask a parent or carer to read the part below, or to email us.</li>
 </ul>
@@ -50,28 +53,31 @@ footer{max-width:760px;margin:6px auto 18px;padding:0 16px;font-size:13px;color:
 <p>Our free games - flashCards, mathsLadders and equationLadders - are run by Underground Learning Group Ltd. This page adds to our main <a href="https://www.undergroundlearning.com/privacy-policy.html" target="_blank" rel="noopener">privacy notice</a>, which explains who we are, your data protection rights and how to complain.</p>
 
 <h3>What we don't collect</h3>
-<p>Students play without signing up. We don't ask for names, email addresses, school details or any other contact details. Player names are picked from a generated list (for example "Turbo Otter 42") and can't be typed in. The games don't use cookies or advertising trackers.</p>
+<p>Students play without signing up. We don't ask for names, email addresses, school details or any other contact details. Player names are picked from a generated list (for example "Turbo Otter 42") and can't be typed in. The games don't use cookies or advertising trackers. They do save a few details in the browser's own storage, listed below.</p>
 
 <h3>What is saved on the device</h3>
 <p>The games save these in the browser on the student's own phone or computer, so their progress is still there next time:</p>
 <ul>
 <li>their player name, XP, level, streak and badges;</li>
 <li>which cards they have got right or wrong, their scores and their personal bests;</li>
-<li>a random code made on the device (see below);</li>
+<li>a random code made on the device for the leaderboard (see below);</li>
+<li>a second random code, used only for the usage counts, which is replaced with a new one every Monday;</li>
 <li>the date of the last visit and how many days the device has visited, so we can count visitors without knowing who they are;</li>
-<li>for the current visit only, the link the visit came from (for example a link we shared) - this is cleared when the browser is closed.</li>
+<li>for the current visit only, the link the visit came from (for example a link we shared) - this is cleared when the browser is closed;</li>
+<li>whether counting has been switched off on this device (see <a href="#counting">Count my visits</a>).</li>
 </ul>
-<p>Answers typed into mathsLadders and equationLadders also stay on the device. We can't see any of this unless the student chooses to add a score.</p>
+<p>Answers typed into mathsLadders and equationLadders also stay on the device. Apart from what is listed below, none of this is sent to us.</p>
 
 <h3>What is sent to us, and when</h3>
 <ul>
 <li><b>When a student taps "Add my score"</b> after a full 60-second speed round, <b>or "Add my points"</b> after the day's mathsLadders or equationLadders questions: their player name, score (for mathsLadders and equationLadders, their points on that topic so far this week), the topic, the number of cards or questions seen, the date and time, and the random device code. The code lets us show a student their own rank and helps us keep the leaderboard fair. It doesn't tell us who they are and is never shown on the leaderboard.</li>
 <li><b>When "This week's top 10" is opened:</b> the topic and the random device code, only so we can show the student their own rank.</li>
-<li><b>Usage counts:</b> when a page is opened or a round is started or finished, we record what happened, the topic, the type of round, the number of cards or questions, whether it was a new or returning visitor, roughly how many days the device has visited (first time, 2 to 5, or 6 or more), the type of device (phone, tablet or computer), the website or link the visit came from (for example a link we shared on WhatsApp, or a search engine), whether the games were opened on our website, and the date and time. These counts include no player name and no device code.</li>
+<li><b>Usage counts:</b> when a page is opened or a round is started, finished or left part-way, we record what happened, the topic, the type of round, the number of cards or questions, how many were right first time, roughly how long the round took (under 1 minute, 1 to 3, 3 to 10, or over 10 minutes), whether it was a new or returning visitor, roughly how many days the device has visited (first time, 2 to 5, or 6 or more), the type of device (phone, tablet or computer), the course chosen in the games (for example Combined Science), the website or link the visit came from (for example a link we shared on WhatsApp, or a search engine), whether the games were opened on our website, whether a game was started from the Play now button, whether the leaderboard button was shown, pressed and saved, and the date and time.</li>
+<li><b>The counting code:</b> usage counts also carry the second random code saved on the device. It lets us see, for example, how many games one visitor plays in a week. It is replaced with a new one every Monday, so we can't follow anyone from week to week. It is never the leaderboard code, it is never sent with a player name, and we never use it to work out who anyone is. Usage counts include no player name and never the leaderboard code.</li>
 </ul>
 
 <h3>Why we use it</h3>
-<p>To run the game and the weekly leaderboard, to keep the leaderboard fair, and to see which games and topics are used so we can improve them. Our lawful basis is legitimate interests.</p>
+<p>To run the game and the weekly leaderboard, to keep the leaderboard fair, and to see which games and topics are used so we can improve them. The usage counts are only ever used as statistics to improve the games - never for advertising, and never to contact anyone. Our lawful basis is legitimate interests.</p>
 
 <h3>Where it is kept</h3>
 <ul>
@@ -83,7 +89,7 @@ footer{max-width:760px;margin:6px auto 18px;padding:0 16px;font-size:13px;color:
 <h3>How long we keep it</h3>
 <ul>
 <li>Leaderboard scores: deleted after 12 months.</li>
-<li>Usage counts: deleted after 24 months.</li>
+<li>Usage counts: deleted after 24 months. The counting code on the device is replaced every Monday.</li>
 </ul>
 
 <h3>Removing a score</h3>
@@ -91,6 +97,11 @@ footer{max-width:760px;margin:6px auto 18px;padding:0 16px;font-size:13px;color:
 
 <h3>Clearing what is saved on the device</h3>
 <p>Delete the site data for undergroundlearning.com and games.undergroundlearning.com in your browser settings, or clear your browsing data. This removes the player name and all progress, and it can't be undone.</p>
+
+<h3 id="counting">Count my visits</h3>
+<p>You can switch the usage counts off at any time. When counting is off, this browser sends us no usage counts at all, and the counting details saved on it (the visit date, the days-visited count and the counting code) are deleted. The games, progress and badges work exactly the same.</p>
+<div class="switch"><span>Count my visits:</span> <b id="countState">On</b> <button type="button" id="countBtn">Switch off</button></div>
+<p class="small">The switch works for this browser on this device. If the games are played both on our website and at games.undergroundlearning.com, switch it off in each.</p>
 
 <h3>Questions and your rights</h3>
 <p>Email <a href="mailto:richard@undergroundlearning.com">richard@undergroundlearning.com</a>. Your rights, and how to complain to the Information Commissioner's Office, are set out in our main <a href="https://www.undergroundlearning.com/privacy-policy.html" target="_blank" rel="noopener">privacy notice</a>.</p>
@@ -104,7 +115,12 @@ footer{max-width:760px;margin:6px auto 18px;padding:0 16px;font-size:13px;color:
   b.onclick=function(){
     try{if(document.referrer&&document.referrer.indexOf(location.origin)===0&&history.length>1){history.back();return false}}catch(e){}
     return true};
-  function frameMsg(m){try{if(window.parent!==window){m.ulgFrame=1;window.parent.postMessage(m,"*")}}catch(e){}}
+  var cs=document.getElementById("countState"),cb=document.getElementById("countBtn");
+ function countOff(){try{return localStorage.getItem("flashcards:nocount")==="1"}catch(e){return false}}
+ function drawCount(){var off=countOff();cs.textContent=off?"Off":"On";cb.textContent=off?"Switch on":"Switch off"}
+ cb.onclick=function(){try{if(countOff()){localStorage.removeItem("flashcards:nocount")}else{localStorage.setItem("flashcards:nocount","1");localStorage.removeItem("flashcards:ping");localStorage.removeItem("flashcards:count");sessionStorage.removeItem("flashcards:src")}}catch(e){}drawCount()};
+ drawCount();
+ function frameMsg(m){try{if(window.parent!==window){m.ulgFrame=1;window.parent.postMessage(m,"*")}}catch(e){}}
   function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
   if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
   window.addEventListener("load",function(){postH();frameMsg({top:1})});

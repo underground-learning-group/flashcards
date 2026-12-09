@@ -638,19 +638,57 @@ function saveP(){try{localStorage.setItem(PKEY,JSON.stringify(P))}catch(e){}}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+"T12:00:00Z"))/864e5)}
 function weekStart(t){const d=new Date(t+"T12:00:00Z"),w=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-w);return d.toISOString().slice(0,10)}
-// plays counter: anonymous - the event, the deck, the round type and a card count; no name, no device code.
-// Since 4 Dec 2026 also: how many days this device has visited (a band: 1 / 2-5 / 6+), the device type (phone / tablet /
-// computer, from the screen size) and where the visit came from (?src= on the link, kept for this visit only).
-function pingExtra(){let vb="",dev="",src="";
+// plays counter (rewritten 9 Dec 2026): what happened, on which topic, when, the device type, the days-visited band, the
+// link the visit came from, the course setting, and a separate random COUNT CODE that changes every Monday. The count
+// code is never the leaderboard code and is never sent with a player name, so a week's games can be joined up without
+// following anyone from week to week. Rounds also send how many were right first time and roughly how long they took.
+// "Don't count my visits" (privacy page, flashcards:nocount = "1") stops every ping and clears the counting data.
+// Testers: open any games link with ?src=tester-on (or ?tester=on) once on a device - every ping from then on has
+// Source = test until ?src=tester-off (or ?tester=off). Inside the website frame and on games.undergroundlearning.com
+// the browser keeps separate storage, so switch it on in both.
+var pingProgress=null,pingRound=null;
+function noCount(){try{return localStorage.getItem("flashcards:nocount")==="1"}catch(e){return false}}
+function pingWeek(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function countCode(){try{const w=pingWeek(),A="abcdefghijkmnpqrstuvwxyz23456789";let r=JSON.parse(localStorage.getItem("flashcards:count")||"{}")||{};
+  if(r.w!==w||!/^[a-z2-9]{10}$/.test(r.c||"")){let c="";try{const v=new Uint32Array(10);crypto.getRandomValues(v);for(let i=0;i<10;i++)c+=A[v[i]%32]}
+    catch(e){c="";for(let i=0;i<10;i++)c+=A[Math.floor(Math.random()*32)]}
+    r={w:w,c:c};localStorage.setItem("flashcards:count",JSON.stringify(r))}
+  return r.c}catch(e){return ""}}
+function pingTester(){try{const sp=new URLSearchParams(location.search),t=(sp.get("tester")||"").toLowerCase(),s=(sp.get("src")||"").toLowerCase();
+  if(t==="on"||s==="tester-on")localStorage.setItem("flashcards:tester","1");else if(t==="off"||s==="tester-off")localStorage.removeItem("flashcards:tester");
+  return localStorage.getItem("flashcards:tester")==="1"}catch(e){return false}}
+function pingSrc(){let src="";
+  try{const q=(new URLSearchParams(location.search).get("src")||"").toLowerCase();if(/^[a-z0-9-]{1,30}$/.test(q)&&!/^tester-/.test(q))sessionStorage.setItem("flashcards:src",q);src=sessionStorage.getItem("flashcards:src")||""}catch(e){}
+  if(!src&&window.parent===window)try{const h=document.referrer?new URL(document.referrer).hostname:"";
+    if(h&&h!==location.hostname){src="other-site";const M=[["undergroundlearning.com","website"],["google","google"],["bing","bing"],["yahoo","yahoo"],["duckduckgo","duckduckgo"],
+      ["facebook","facebook"],["instagram","instagram"],["tiktok","tiktok"],["whatsapp","whatsapp"],["t.co","x"],["twitter","x"],["linkedin","linkedin"]];
+      for(const m of M)if(h.indexOf(m[0])>=0){src=m[1];break}sessionStorage.setItem("flashcards:src",src)}}catch(e){}
+  return src}
+function pingExtra(){let vb="",dev="",course="";
   try{const n=(JSON.parse(localStorage.getItem("flashcards:ping")||"{}")||{}).n||0;vb=n<1?"":n===1?"1":n<=5?"2-5":"6+"}catch(e){}
-  try{const w=Math.min(screen.width,screen.height);dev=w<600?"phone":(w<1024&&(navigator.maxTouchPoints||0)>0)?"tablet":"computer"}catch(e){}
-  try{const q=(new URLSearchParams(location.search).get("src")||"").toLowerCase();if(/^[a-z0-9-]{1,30}$/.test(q))sessionStorage.setItem("flashcards:src",q);src=sessionStorage.getItem("flashcards:src")||""}catch(e){}
-  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)}
-function ping(ev,deck,mode,cards){if(!PING)return;
-  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct")+pingExtra();
+  try{let w=Math.min(screen.width||0,screen.height||0);if(!w)w=Math.min(window.innerWidth||0,window.innerHeight||0)||window.innerWidth||0;
+    dev=w<600?"phone":(w<1024&&(navigator.maxTouchPoints||0)>0)?"tablet":"computer"}catch(e){}
+  try{course=localStorage.getItem("flashcards:eqcourse")||""}catch(e){}
+  const src=pingTester()?"test":pingSrc();
+  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)+"&vc="+countCode()+"&course="+encodeURIComponent(course)}
+function pingTime(){if(!pingRound||!pingRound.t0)return "";const m=(Date.now()-pingRound.t0)/60000;return m<1?"0-1":m<3?"1-3":m<10?"3-10":"10+"}
+function ping(ev,deck,mode,cards,x){if(!PING||noCount())return;x=x||{};
+  if(ev==="open"&&!mode)try{if(new URLSearchParams(location.search).get("play")==="1")mode="playnow"}catch(e){}
+  let t="";if(ev==="end"||ev==="quit"){t=pingTime();pingRound=null}
+  const u=PING+(PING.indexOf("?")<0?"?":"&")+"action=play&deck="+encodeURIComponent(deck)+"&ev="+ev+"&mode="+encodeURIComponent(mode||"")+"&cards="+(cards|0)+"&where="+(window.parent!==window?"site":"direct")+pingExtra()+
+    "&right="+(x.right==null?"":(x.right|0))+"&t="+t;
+  if(ev==="start")pingRound={deck:deck,mode:mode,t0:Date.now()};
+  if(ev==="quit"&&navigator.sendBeacon)try{if(navigator.sendBeacon(u))return}catch(e){}
   try{fetch(u,{mode:"no-cors",keepalive:true,credentials:"omit"}).catch(()=>{})}catch(e){try{(new Image()).src=u}catch(e2){}}}
+// leaderboard button: what happened when a student pressed Add my score / Add my points (saved, or refused and why)
+function pingLb(deck,d,n){ping("score",deck,d&&d.ok?"saved":"refused-"+String((d&&d.error)||"x").replace(/[^a-z]/g,"").slice(0,12),n)}
+// a round left without finishing (page closed or another page opened mid-round): how far they got
+window.addEventListener("pagehide",function(){if(!pingRound)return;const q=document.getElementById("quiz");
+  if(!q||q.classList.contains("hidden")){pingRound=null;return}let n=0;try{n=typeof pingProgress==="function"?pingProgress()|0:0}catch(e){}
+  ping("quit",pingRound.deck,pingRound.mode,n)});
 // first page of the day on this device (hub or deck): 'new' if this device has never been here before; n = days visited
-function pingVisit(deck,known){if(!PING)return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
+function pingVisit(deck,known){if(!PING||noCount())return;try{const k="flashcards:ping",r=JSON.parse(localStorage.getItem(k)||"{}")||{},t=today();
   if(r.day===t)return;localStorage.setItem(k,JSON.stringify({day:t,n:(r.n||(r.day?1:0))+1}));ping("visit",deck,(r.day||known)?"returning":"new",0)}catch(e){}}
 // shared badges (6 Dec 2026): flashCards collection (natural phenomena) + cross-game (All-rounder, Week Warrior)
 const FCOLL=[[10, "fcm10", "💧", "Dewdrop"], [25, "fcm25", "🌈", "Rainbow"], [50, "fcm50", "❄️", "Snowstorm"], [100, "fcm100", "⛈️", "Thunderstorm"], [200, "fcm200", "🌪️", "Tornado"], [350, "fcm350", "🌌", "Northern Lights"], [500, "fcm500", "🌑", "Total Eclipse"], [700, "fcm700", "🌋", "Volcano"], [900, "fcm900", "💥", "Supernova"]],XGAME=[["allround", "🌟", "All-rounder", "play all three games in the same week"], ["weekwar", "🛡️", "Week Warrior", "play on 5 different days in the same week"]];
@@ -762,6 +800,7 @@ pingVisit(META.key,!!P.name);ping("open",META.key,"",0);
 $("reset").onclick=()=>{if(confirm("Forget all your scores on this topic?")){store={days:{},m:{s:0,d:null},hist:[],sent:{}};save();drawHome()}};
 // ------------------------------------------------------------------ a round: 5 questions
 let set=[],pos=0,tries=0,typed="",practice=false,res=[],answered=false,roundDate="";
+pingProgress=()=>res.filter(x=>x).length;
 function startRound(prac){roundXP=0;newBadges=[];levelUps=[];combo=0;bestCombo=0;practice=prac;
   if(prac){set=makeSet(META.key+"|p|"+Date.now()+"|"+Math.random());res=[null,null,null,null,null];pos=0}
   else{roundDate=today();let r=dayRec(roundDate);if(!r){r=store.days[roundDate]={res:[null,null,null,null,null]};save()}
@@ -807,11 +846,11 @@ function submit(){if(answered||typed===""||typed==="-")return;const it=set[pos],
 function finishQ(x){res[pos]=x;if(!practice)save();$("keys").classList.add("hidden");$("dots").innerHTML=res.map((y,i)=>'<i class="'+(y?(y.first?"ok":y.ok?"half":"x"):"")+'"></i>').join("");
   $("next").textContent=pos===4?"See my score ›":"Next question ›";$("next").classList.remove("hidden")}
 $("next").onclick=()=>{if(pos>=4||res.every(x=>x))return endRound();pos++;drawQ()};
-$("quit").onclick=()=>{if(!practice&&res.some(x=>x))ping("end",META.key,"today-early",res.filter(x=>x).length);show("start");drawHome()};
+$("quit").onclick=()=>{if(res.some(x=>x))ping("end",META.key,practice?"again-early":"today-early",res.filter(x=>x).length,{right:res.filter(x=>x&&x.first).length});show("start");drawHome()};
 // ------------------------------------------------------------------ end of a round
 function stamp(){const d=new Date();return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}
 let lastLine="";
-function endRound(){const score=res.filter(x=>x&&x.first).length;ping("end",META.key,practice?"again":"today",5);
+function endRound(){const score=res.filter(x=>x&&x.first).length;ping("end",META.key,practice?"again":"today",5,{right:score});
   if(score===5)gain(25);
   if(!practice){store.hist.push({date:stamp(),what:"today's ladder",score:score});if(store.hist.length>60)store.hist=store.hist.slice(-60);
     award("first");if(score===5)award("perfect");
@@ -831,7 +870,7 @@ function endRound(){const score=res.filter(x=>x&&x.first).length;ping("end",META
   $("dtext").innerHTML=practice?'<p class="small">Practice rounds earn XP but don\'t change your points or mastery.</p>':
     '<p>'+(score===5?"Every question right first time - brilliant. ":"")+'Come back tomorrow for a new ladder.'+(store.m.s===1&&score===5?" Get 5 / 5 again on another day to master this topic.":"")+'</p><p class="small">This week\'s points: <b>'+wk.pts+'</b></p>';
   lastLine="mathsLadders - "+META.title+": "+score+" / 5 right first time on "+(practice?"a practice ladder":"today's ladder")+", "+stamp()+". This week's points: "+wk.pts+".";
-  const canSend=BOARD&&!practice&&wk.pts>=1&&P.name;$("lbDoneWrap").classList.toggle("hidden",!BOARD||practice);
+  const canSend=BOARD&&!practice&&wk.pts>=1&&P.name;if(BOARD&&!practice&&wk.pts>=1)ping("score",META.key,P.name?"offered":"noname",wk.pts);$("lbDoneWrap").classList.toggle("hidden",!BOARD||practice);
   $("lbSend").classList.toggle("hidden",!canSend);$("lbSend").disabled=false;$("lbSend").textContent="Add my points ("+wk.pts+")";$("lbDone").innerHTML="";
   $("lbNote").textContent=canSend?"Add this week's points to the leaderboard for this topic. Only your player name and points are shown.":(!P.name&&wk.pts>=1)?"Pick a player name above to add your points to this week's top 10.":"Get at least one question right first time to go on this week's leaderboard.";
   $("copied2").textContent="";offerName();show("done")}
@@ -849,9 +888,10 @@ function lbShow(el){$(el).innerHTML='<p class="note">Loading...</p>';lbCall({act
 $("lbOpen").onclick=()=>lbShow("lbStart");$("lbLook").onclick=()=>lbShow("lbDone");
 $("lbSend").onclick=()=>{const wk=weekPts();if(!wk.pts)return;$("lbSend").disabled=true;$("lbDone").innerHTML='<p class="note">Sending...</p>';
   if(!P.code){P.code=newCode();saveP()}
-  lbCall({action:"submit",deck:META.key,name:P.name,code:P.code,score:Math.min(wk.pts,60),seen:Math.min(Math.max(wk.q,wk.pts),90)}).then(d=>{
+  ping("score",META.key,"sent",wk.pts);
+  lbCall({action:"submit",deck:META.key,name:P.name,code:P.code,score:Math.min(wk.pts,60),seen:Math.min(Math.max(wk.q,wk.pts),90)}).then(d=>{pingLb(META.key,d,wk.pts);
     if(d&&d.ok){store.sent[wk.w]=wk.pts;save();$("lbSend").textContent="Added"+(d.me?" - you're #"+d.me.rank+" this week":"")}else $("lbSend").disabled=false;
-    $("lbDone").innerHTML=lbHtml(d)},()=>{$("lbSend").disabled=false;$("lbDone").innerHTML=lbHtml(null)})};
+    $("lbDone").innerHTML=lbHtml(d)},()=>{ping("score",META.key,"failed",wk.pts);$("lbSend").disabled=false;$("lbDone").innerHTML=lbHtml(null)})};
 function copy(txt,el){const ok=()=>{$(el).textContent="Copied - paste it into an email or message: "+txt};try{navigator.clipboard.writeText(txt).then(ok,()=>{$(el).textContent=txt})}catch(e){$(el).textContent=txt}}
 $("copy").onclick=()=>{const h=store.hist[store.hist.length-1];copy(h?"mathsLadders - "+META.title+": "+h.score+" / 5 right first time, "+h.date+".":"mathsLadders - "+META.title+": no ladders yet.","copied")};
 $("copy2").onclick=()=>copy(lastLine,"copied2");
