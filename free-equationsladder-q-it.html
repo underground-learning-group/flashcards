@@ -828,7 +828,7 @@ function pingExtra(){let vb="",dev="",course="";
     dev=w<600?"phone":(w<1024&&(navigator.maxTouchPoints||0)>0)?"tablet":"computer"}catch(e){}
   try{course=localStorage.getItem("flashcards:eqcourse")||""}catch(e){}
   const src=pingTester()?"test":pingSrc();
-  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)+"&vc="+countCode()+"&course="+encodeURIComponent(course)}
+  return "&vb="+encodeURIComponent(vb)+"&dev="+dev+"&src="+encodeURIComponent(src)+"&ccode="+countCode()+"&course="+encodeURIComponent(course)}
 function pingTime(){if(!pingRound||!pingRound.t0)return "";const m=(Date.now()-pingRound.t0)/60000;return m<1?"0-1":m<3?"1-3":m<10?"3-10":"10+"}
 function ping(ev,deck,mode,cards,x){if(!PING||noCount())return;x=x||{};
   if(ev==="open"&&!mode)try{if(new URLSearchParams(location.search).get("play")==="1")mode="playnow"}catch(e){}
