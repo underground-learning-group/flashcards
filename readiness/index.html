@@ -55,7 +55,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .conf span{font-weight:500;margin-right:4px}
 .conf button{min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid var(--line);background:var(--bg)}
 .conf button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.nav .in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#test{padding-bottom:110px}
+.rev{background:var(--bg);border:2px solid var(--acc);border-radius:12px;padding:12px 16px;margin:0 0 16px}
+.rev p{margin:0 0 8px;font-weight:600}
+.rev .chips{display:flex;flex-wrap:wrap;gap:6px}
+.rev .chips button{min-height:38px;min-width:46px;border-radius:19px;border:2px solid var(--line);background:var(--bg);font-weight:600}
+.rev .chips button[aria-current=true]{border-color:var(--acc)}
+.rev .any{background:none;border:0;padding:0;margin-top:10px;text-decoration:underline;color:var(--mute);font-size:14px}
 .btn{min-height:46px;padding:10px 22px;border-radius:10px;border:2px solid var(--field);background:var(--bg);font-weight:600}
 .btn.go{background:var(--field);color:#fff}
 .btn.hot{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -107,11 +115,12 @@ footer{border-top:1px solid var(--line);margin-top:30px}
   <div class="wrap">
     <div class="top"><span id="pos"></span><span id="done"></span></div>
     <div class="bar"><i id="prog" style="width:0"></i></div>
+    <div id="rev"></div>
     <div class="card" id="q"></div>
-    <div class="nav">
+    <div class="nav"><div class="in">
       <button class="btn" id="back">Back</button>
       <button class="btn go" id="next">Next</button>
-    </div>
+    </div></div>
     <p class="note">Your answers are saved as you go, so you can close the page and come back to this link later, on any device.</p>
   </div>
 </main>
@@ -142,7 +151,7 @@ const said=(a,c)=>c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but w
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const order=(new URLSearchParams(location.search).get('order')||'').trim();
 const KEY='rt_'+order;
-let T,A,i=0;
+let T,A,i=0,review=false;
 let dirty=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i}))}catch(e){}dirty++}
 function push(force){if(!T||(!dirty&&!force))return;dirty=0;try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',order,answers:A,i})}).catch(()=>{})}catch(e){}}
@@ -150,7 +159,18 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 setInterval(()=>push(),45000);
 function fail(m){$('msg').textContent=m;$('sub').textContent='';}
 function answered(){return A.filter(x=>x.v.some(v=>v!==null&&v!=='')).length}
-function counts(){const d=answered();$('done').textContent=d+' answered';$('prog').style.width=(d/T.Q.length*100)+'%'}
+function has(x){return x.v.some(v=>v!==null&&v!=='')}
+function unans(){const u=[];A.forEach((x,k)=>{if(!has(x))u.push(k)});return u}
+function nextUn(from){const u=unans().filter(k=>k!==from);return u.find(k=>k>from)??u[0]??null}
+function counts(){const d=answered();$('done').textContent=d+' answered';$('prog').style.width=(d/T.Q.length*100)+'%';updNext()}
+function updNext(){
+ const N=T.Q.length,b=$('next'),u=unans();let t='Next',hot=false;
+ if(review){t=!u.length?'Finish and see my report':(u.length==1&&u[0]==i)?'Finish anyway':`Next unanswered (${u.length} left)`;hot=!u.length}
+ else if(i==N-1){t='Finish and see my report';hot=true}
+ b.textContent=t;b.className='btn '+(hot?'hot':'go');
+ $('rev').innerHTML=review&&u.length?`<div class="rev"><p>${u.length} question${u.length>1?'s':''} still unanswered. Tap one to go to it.</p><div class="chips">${u.map(k=>`<button data-go="${k}" aria-current="${k==i}">Q${k+1}</button>`).join('')}</div><button class="any" id="any">Finish without answering ${u.length>1?'them':'it'}</button></div>`:'';
+}
+$('rev').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){i=+g.dataset.go;save();render();window.scrollTo(0,0)}if(e.target.id==='any')submit()});
 function render(){
  const q=T.Q[i],a=A[i],N=T.Q.length;
  let h=`<div class="qn">Question ${i+1} &middot; ${esc(T.U[q.u])}</div><div class="qt">${q.t}</div>`;
@@ -163,17 +183,20 @@ function render(){
  if(q.p.some(p=>p.frac))h+='<p class="form">Type a number. Fractions like 3/4 are fine.</p>';
  h+=`<div class="conf"><span>How sure are you?</span>${Object.keys(C).map(c=>`<button data-c="${c}" aria-pressed="${a.c===c}">${C[c]}</button>`).join('')}</div>`;
  $('q').innerHTML=h;math($('q'));$('pos').textContent=`Question ${i+1} of ${N}`;counts();
- $('back').disabled=i==0;$('next').textContent=i==N-1?'Finish and see my report':'Next';$('next').className='btn '+(i==N-1?'hot':'go');
+ $('back').disabled=i==0;updNext();
 }
 $('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render()}});
 $('q').addEventListener('input',e=>{if(e.target.matches('input')){A[i].v[+e.target.dataset.j]=e.target.value;save();counts()}});
 $('back').onclick=()=>{if(i>0){i--;save();render()}};
-$('next').onclick=()=>{if(i<T.Q.length-1){i++;save();render();window.scrollTo(0,0);if(i%3==0)push()}else submit()};
+$('next').onclick=()=>{
+ if(!review&&i<T.Q.length-1){i++;save();render();window.scrollTo(0,0);if(i%3==0)push();return}
+ const u=unans();
+ if(!u.length||(review&&u.length==1&&u[0]==i))return submit();
+ review=true;const j=has(A[i])||u.length>1?nextUn(i):i;i=j===null?i:j;save();render();window.scrollTo(0,0);push();
+};
 async function submit(){
- const left=T.Q.length-answered();
  const b=$('next');
- if(left>0&&b.dataset.warned!=='1'){b.dataset.warned='1';b.textContent=`${left} unanswered. Press again to finish anyway`;return}
- b.disabled=true;b.textContent='Marking...';
+ $('rev').innerHTML='';b.disabled=true;b.textContent='Marking...';
  try{
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,answers:A})});
   const d=await r.json();
