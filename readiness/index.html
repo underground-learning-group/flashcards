@@ -138,6 +138,7 @@ const L='ABCD',C={S:'Sure',U:'Unsure',G:'Guess'};
 const $=id=>document.getElementById(id);
 const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}};
 
+const said=(a,c)=>c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const order=(new URLSearchParams(location.search).get('order')||'').trim();
 const KEY='rt_'+order;
@@ -186,7 +187,7 @@ function show(r){
  $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
  const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
  $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${esc(s.name)}</h3><span class="tag">${RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}</p></div>`).join('');
- const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${esc(x.skill)}<small>${x.ans!==null?'You answered '+esc(x.ans)+'. ':''}${x.why}</small></li>`;
+ const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${esc(x.skill)}<small>${x.ans!==null?said(esc(x.ans),x.conf):''}${x.why}</small></li>`;
  let h='<h2>Fix these first</h2><p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p><ul class="fix">'+(r.fixFirst.map(li).join('')||'<li>None. Every answer you were sure of was right.</li>')+'</ul>';
  h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
  h+='<h2>Right, but not secure</h2><p>You got these right but weren\'t sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<small>Right, but you marked it ${x.conf.toLowerCase()}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
