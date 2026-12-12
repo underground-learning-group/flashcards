@@ -7,7 +7,12 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
+.katex{font-size:1.08em}.opt .katex{font-size:1.12em}.qt .katex-display{margin:.5em 0;text-align:left}.qt .katex-display>.katex{text-align:left}
+
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0e1a1c);--ink:light-dark(#10223a,#e8f0f0);--mute:light-dark(#51627a,#9fb3b6);
 --field:light-dark(#0d5c63,#0a3f44);--onf:#ffffff;--acc:#ff6b4a;--card:light-dark(#f3f7f7,#16272a);--line:light-dark(#d5e0e1,#2a3f42);
@@ -130,6 +135,8 @@ footer{border-top:1px solid var(--line);margin-top:30px}
 const API='https://script.google.com/macros/s/AKfycbw2Gg2beVec6MOxPi5zUZQkeXaWUMc1a9ABPMwepEXTpGhhmGZzjScAeXui_Q69Fv4/exec';
 const L='ABCD',C={S:'Sure',U:'Unsure',G:'Guess'};
 const $=id=>document.getElementById(id);
+const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}};
+
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const order=(new URLSearchParams(location.search).get('order')||'').trim();
 const KEY='rt_'+order;
@@ -148,12 +155,12 @@ function render(){
  q.p.forEach((p,j)=>{
   h+=`<div class="part">${p.l?`<div class="plab">${p.l}</div>`:''}`;
   if(p.k=='m')h+=`<div class="opts">${p.o.map((o,k)=>`<button class="opt" data-j="${j}" data-k="${k}" aria-pressed="${a.v[j]===k}"><span class="l">${L[k]}</span><span>${o}</span></button>`).join('')}</div>`;
-  else{const f=p.f.endsWith('=')||p.f.endsWith(';');h+=`<div class="num">${f?`<label for="n${i}_${j}">${p.f}</label>`:''}<input id="n${i}_${j}" data-j="${j}" inputmode="decimal" autocomplete="off" value="${esc(a.v[j]??'')}" aria-label="Answer">${f?'':`<span>${p.f}</span>`}</div>`}
+  else{const f=p.f.endsWith('=')||p.f.endsWith(';')||p.f.endsWith('\\)');h+=`<div class="num">${f?`<label for="n${i}_${j}">${p.f}</label>`:''}<input id="n${i}_${j}" data-j="${j}" inputmode="decimal" autocomplete="off" value="${esc(a.v[j]??'')}" aria-label="Answer">${f?'':`<span>${p.f}</span>`}</div>`}
   h+='</div>';
  });
  if(q.p.some(p=>p.frac))h+='<p class="form">Type a number. Fractions like 3/4 are fine.</p>';
  h+=`<div class="conf"><span>How sure are you?</span>${Object.keys(C).map(c=>`<button data-c="${c}" aria-pressed="${a.c===c}">${C[c]}</button>`).join('')}</div>`;
- $('q').innerHTML=h;$('pos').textContent=`Question ${i+1} of ${N}`;counts();
+ $('q').innerHTML=h;math($('q'));$('pos').textContent=`Question ${i+1} of ${N}`;counts();
  $('back').disabled=i==0;$('next').textContent=i==N-1?'Finish and see my report':'Next';$('next').className='btn '+(i==N-1?'hot':'go');
 }
 $('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render()}});
@@ -182,7 +189,7 @@ function show(r){
  let h='<h2>Fix these first</h2><p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p><ul class="fix">'+(r.fixFirst.map(li).join('')||'<li>None. Every answer you were sure of was right.</li>')+'</ul>';
  h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
  h+='<h2>Right, but not secure</h2><p>You got these right but weren\'t sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<small>Right, but you marked it ${x.conf.toLowerCase()}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
- $('lists').innerHTML=h;$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
+ $('lists').innerHTML=h;math($('lists'));$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
  $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
 async function start(){
@@ -201,5 +208,6 @@ async function start(){
 start();
 }
 </script>
+<script>window.addEventListener('load',()=>{const q=document.getElementById('q');if(q&&window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})})</script>
 </body>
 </html>
