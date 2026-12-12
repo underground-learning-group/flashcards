@@ -107,7 +107,7 @@ footer{border-top:1px solid var(--line);margin-top:30px}
       <button class="btn" id="back">Back</button>
       <button class="btn go" id="next">Next</button>
     </div>
-    <p class="note">Your answers are saved on this device as you go, so you can close the page and come back.</p>
+    <p class="note">Your answers are saved as you go, so you can close the page and come back to this link later, on any device.</p>
   </div>
 </main>
 <section class="band" id="report">
@@ -134,7 +134,11 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const order=(new URLSearchParams(location.search).get('order')||'').trim();
 const KEY='rt_'+order;
 let T,A,i=0;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i}))}catch(e){}}
+let dirty=0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i}))}catch(e){}dirty++}
+function push(force){if(!T||(!dirty&&!force))return;dirty=0;try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',order,answers:A,i})}).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
+setInterval(()=>push(),45000);
 function fail(m){$('msg').textContent=m;$('sub').textContent='';}
 function answered(){return A.filter(x=>x.v.some(v=>v!==null&&v!=='')).length}
 function counts(){const d=answered();$('done').textContent=d+' answered';$('prog').style.width=(d/T.Q.length*100)+'%'}
@@ -155,7 +159,7 @@ function render(){
 $('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render()}});
 $('q').addEventListener('input',e=>{if(e.target.matches('input')){A[i].v[+e.target.dataset.j]=e.target.value;save();counts()}});
 $('back').onclick=()=>{if(i>0){i--;save();render()}};
-$('next').onclick=()=>{if(i<T.Q.length-1){i++;save();render();window.scrollTo(0,0)}else submit()};
+$('next').onclick=()=>{if(i<T.Q.length-1){i++;save();render();window.scrollTo(0,0);if(i%3==0)push()}else submit()};
 async function submit(){
  const left=T.Q.length-answered();
  const b=$('next');
@@ -188,6 +192,8 @@ async function start(){
   if(d.error)return fail(d.error);
   T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`;
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  const n=x=>x&&x.A?x.A.filter(a=>a&&a.v&&a.v.some(v=>v!==null&&v!=='')).length:-1;
+  if(d.progress&&n(d.progress)>n(s))s=d.progress;
   A=s&&s.A&&s.A.length==T.Q.length?s.A:T.Q.map(q=>({v:q.p.map(()=>null),c:null}));i=s?Math.min(s.i||0,T.Q.length-1):0;
   $('loading').style.display='none';$('test').style.display='block';render();
  }catch(e){fail('We could not load your test. Check your connection and refresh the page.')}
