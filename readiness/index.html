@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readiness Test | Underground Learning</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1a1c);--ink:light-dark(#10223a,#e8f0f0);--mute:light-dark(#51627a,#9fb3b6);
+--field:light-dark(#0d5c63,#0a3f44);--onf:#ffffff;--acc:#ff6b4a;--card:light-dark(#f3f7f7,#16272a);--line:light-dark(#d5e0e1,#2a3f42);
+--r:#d7263d;--a:#f0a202;--g:#1f9d55;--rb:light-dark(#fde8eb,#3a1a1f);--ab:light-dark(#fff4dc,#3a2e12);--gb:light-dark(#e2f5ea,#123222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:860px;margin:0 auto}
+header{background:var(--field);color:var(--onf)}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{margin:.6em 0 0;max-width:60ch;opacity:.92}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-weight:500}
+.facts b{font-family:Outfit,sans-serif;font-size:22px;margin-right:4px}
+.price{background:var(--acc);color:#fff;border-radius:8px;padding:2px 10px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+header .note{color:var(--onf);opacity:.75}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);margin-top:16px}
+.qn{font-family:Outfit,sans-serif;font-size:15px;color:var(--mute)}
+.qt{font-size:19px;margin:.3em 0 .8em}
+.part{margin-top:18px}
+.plab{font-weight:600;margin-bottom:6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.opt .l{font-family:Outfit,sans-serif;font-weight:600;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none}
+.opt[aria-pressed=true]{border-color:var(--field)}
+:root[data-theme=dark] .opt[aria-pressed=true]{border-color:#5fc4cc}
+.opt[aria-pressed=true] .l{background:var(--field);color:#fff}
+.num{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num input{font:inherit;font-size:18px;width:160px;min-height:48px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.num input:focus,.opt:focus-visible,.btn:focus-visible,.conf button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.form{font-size:14px;color:var(--mute)}
+.conf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.conf span{font-weight:500;margin-right:4px}
+.conf button{min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid var(--line);background:var(--bg)}
+.conf button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{min-height:46px;padding:10px 22px;border-radius:10px;border:2px solid var(--field);background:var(--bg);font-weight:600}
+.btn.go{background:var(--field);color:#fff}
+.btn.hot{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.lines{font-family:Inter,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:0 0 12px}
+.lines div{padding:3px 0}.lines b{display:inline-block;width:64px;color:var(--mute);font-weight:500}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;margin:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.rect{display:block;margin:4px 0 10px;width:100%;max-width:340px}
+.skip{font-size:14px;color:var(--mute);margin-top:14px}
+.skip button{background:none;border:0;padding:0;text-decoration:underline;color:var(--ink)}
+#report{display:none}
+.verdict{font-size:clamp(26px,4vw,38px);margin:4px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.kpi{background:var(--card);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-family:Outfit,sans-serif;font-size:30px;line-height:1.1}
+.kpi span{font-size:14px;color:var(--mute)}
+h2{font-size:26px;margin:34px 0 12px}
+.skill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 16px;border-radius:12px;margin-bottom:10px;align-items:center}
+.skill.R{background:var(--rb)}.skill.A{background:var(--ab)}.skill.G{background:var(--gb)}
+.skill h3{font-size:18px}
+.tag{font-weight:600;font-size:14px;padding:3px 12px;border-radius:14px;color:#fff}
+.R .tag{background:var(--r)}.A .tag{background:var(--a);color:#2a1c00}.G .tag{background:var(--g)}
+.skill .bar{grid-column:1/-1;background:light-dark(#ffffffaa,#00000040)}
+.R .bar i{background:var(--r)}.A .bar i{background:var(--a)}.G .bar i{background:var(--g)}
+.skill p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
+.fix{list-style:none;padding:0;margin:0}
+.fix li{border-left:4px solid var(--r);background:var(--card);border-radius:0 10px 10px 0;padding:12px 16px;margin-bottom:10px}
+.fix.u li{border-color:var(--a)}
+.fix b{font-family:Outfit,sans-serif}
+.fix small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.steps{padding-left:1.2em}.steps li{margin-bottom:6px}
+footer{border-top:1px solid var(--line);margin-top:30px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+#test,#report{display:none}
+.msg{font-size:18px}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1 id="title">Readiness Test</h1>
+    <p id="sub">Loading your test...</p>
+  </div>
+</header>
+<main class="band" id="loading"><div class="wrap"><p class="msg" id="msg">Loading your test...</p></div></main>
+<main class="band" id="test">
+  <div class="wrap">
+    <div class="top"><span id="pos"></span><span id="done"></span></div>
+    <div class="bar"><i id="prog" style="width:0"></i></div>
+    <div class="card" id="q"></div>
+    <div class="nav">
+      <button class="btn" id="back">Back</button>
+      <button class="btn go" id="next">Next</button>
+    </div>
+    <p class="note">Your answers are saved on this device as you go, so you can close the page and come back.</p>
+  </div>
+</main>
+<section class="band" id="report">
+  <div class="wrap">
+    <p class="qn" id="rtitle"></p>
+    <h1 class="verdict" id="verdict"></h1>
+    <p id="vline"></p>
+    <div class="kpis" id="kpis"></div>
+    <h2>Skill by skill</h2>
+    <div id="skills"></div>
+    <div id="lists"></div>
+    <h2>Next steps</h2>
+    <ol class="steps" id="steps"></ol>
+    <p class="note">A copy of this report has been emailed to the address used at checkout.</p>
+  </div>
+</section>
+<footer class="band"><div class="wrap note">Underground Learning &middot; <a href="https://www.undergroundlearning.com">undergroundlearning.com</a> &middot; <a href="../privacy.html">Privacy</a></div></footer>
+<script>
+{
+const API='PASTE_WEB_APP_URL_HERE';
+const L='ABCD',C={S:'Sure',U:'Unsure',G:'Guess'};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const order=(new URLSearchParams(location.search).get('order')||'').trim();
+const KEY='rt_'+order;
+let T,A,i=0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i}))}catch(e){}}
+function fail(m){$('msg').textContent=m;$('sub').textContent='';}
+function answered(){return A.filter(x=>x.v.some(v=>v!==null&&v!=='')).length}
+function counts(){const d=answered();$('done').textContent=d+' answered';$('prog').style.width=(d/T.Q.length*100)+'%'}
+function render(){
+ const q=T.Q[i],a=A[i],N=T.Q.length;
+ let h=`<div class="qn">Question ${i+1} &middot; ${esc(T.U[q.u])}</div><div class="qt">${q.t}</div>`;
+ q.p.forEach((p,j)=>{
+  h+=`<div class="part">${p.l?`<div class="plab">${p.l}</div>`:''}`;
+  if(p.k=='m')h+=`<div class="opts">${p.o.map((o,k)=>`<button class="opt" data-j="${j}" data-k="${k}" aria-pressed="${a.v[j]===k}"><span class="l">${L[k]}</span><span>${o}</span></button>`).join('')}</div>`;
+  else{const f=p.f.endsWith('=')||p.f.endsWith(';');h+=`<div class="num">${f?`<label for="n${i}_${j}">${p.f}</label>`:''}<input id="n${i}_${j}" data-j="${j}" inputmode="decimal" autocomplete="off" value="${esc(a.v[j]??'')}" aria-label="Answer">${f?'':`<span>${p.f}</span>`}</div>`}
+  h+='</div>';
+ });
+ if(q.p.some(p=>p.frac))h+='<p class="form">Type a number. Fractions like 3/4 are fine.</p>';
+ h+=`<div class="conf"><span>How sure are you?</span>${Object.keys(C).map(c=>`<button data-c="${c}" aria-pressed="${a.c===c}">${C[c]}</button>`).join('')}</div>`;
+ $('q').innerHTML=h;$('pos').textContent=`Question ${i+1} of ${N}`;counts();
+ $('back').disabled=i==0;$('next').textContent=i==N-1?'Finish and see my report':'Next';$('next').className='btn '+(i==N-1?'hot':'go');
+}
+$('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render()}});
+$('q').addEventListener('input',e=>{if(e.target.matches('input')){A[i].v[+e.target.dataset.j]=e.target.value;save();counts()}});
+$('back').onclick=()=>{if(i>0){i--;save();render()}};
+$('next').onclick=()=>{if(i<T.Q.length-1){i++;save();render();window.scrollTo(0,0)}else submit()};
+async function submit(){
+ const left=T.Q.length-answered();
+ const b=$('next');
+ if(left>0&&b.dataset.warned!=='1'){b.dataset.warned='1';b.textContent=`${left} unanswered. Press again to finish anyway`;return}
+ b.disabled=true;b.textContent='Marking...';
+ try{
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,answers:A})});
+  const d=await r.json();
+  if(d.error){b.disabled=false;b.textContent='Try again';alertBox(d.error);return}
+  show(d.report);try{localStorage.removeItem(KEY)}catch(e){}
+ }catch(e){b.disabled=false;b.textContent='Try again';alertBox('We could not reach the marking service. Check your connection and press again. Your answers are saved.')}
+}
+function alertBox(m){let p=$('err');if(!p){p=document.createElement('p');p.id='err';p.className='msg';$('test').querySelector('.wrap').appendChild(p)}p.textContent=m}
+function show(r){
+ $('rtitle').textContent='Your '+r.title+' report';$('verdict').textContent=r.verdict;$('vline').textContent=r.line;
+ $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+ const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
+ $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${esc(s.name)}</h3><span class="tag">${RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}</p></div>`).join('');
+ const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${esc(x.skill)}<small>${x.ans!==null?'You answered '+esc(x.ans)+'. ':''}${x.why}</small></li>`;
+ let h='<h2>Fix these first</h2><p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p><ul class="fix">'+(r.fixFirst.map(li).join('')||'<li>None. Every answer you were sure of was right.</li>')+'</ul>';
+ h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
+ h+='<h2>Right, but not secure</h2><p>You got these right but weren\'t sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<small>Right, but you marked it ${x.conf.toLowerCase()}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
+ $('lists').innerHTML=h;$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
+ $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
+}
+async function start(){
+ if(!/^cs_(test|live)_[A-Za-z0-9]+$/.test(order))return fail('Please open this test from the link in your order confirmation.');
+ try{
+  const r=await fetch(API+'?order='+encodeURIComponent(order));const d=await r.json();
+  if(d.error)return fail(d.error);
+  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`;
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  A=s&&s.A&&s.A.length==T.Q.length?s.A:T.Q.map(q=>({v:q.p.map(()=>null),c:null}));i=s?Math.min(s.i||0,T.Q.length-1):0;
+  $('loading').style.display='none';$('test').style.display='block';render();
+ }catch(e){fail('We could not load your test. Check your connection and refresh the page.')}
+}
+start();
+}
+</script>
+</body>
+</html>
