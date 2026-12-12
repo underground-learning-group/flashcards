@@ -124,6 +124,7 @@ footer{border-top:1px solid var(--line);margin-top:30px}
     <h2>Skill by skill</h2>
     <div id="skills"></div>
     <div id="lists"></div>
+    <div id="prac"></div>
     <h2>Next steps</h2>
     <ol class="steps" id="steps"></ol>
     <p class="note">A copy of this report has been emailed to the address used at checkout.</p>
@@ -189,7 +190,8 @@ function show(r){
  let h='<h2>Fix these first</h2><p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p><ul class="fix">'+(r.fixFirst.map(li).join('')||'<li>None. Every answer you were sure of was right.</li>')+'</ul>';
  h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
  h+='<h2>Right, but not secure</h2><p>You got these right but weren\'t sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<small>Right, but you marked it ${x.conf.toLowerCase()}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
- $('lists').innerHTML=h;math($('lists'));$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
+ $('lists').innerHTML=h;math($('lists'));
+ $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${esc(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
  $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
 async function start(){
