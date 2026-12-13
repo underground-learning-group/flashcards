@@ -55,6 +55,9 @@ button:disabled{background:#e5e7eb!important;border-color:#d1d5db!important;colo
 .dots i.ok{background:var(--good)}.dots i.half{background:#d97706}.dots i.x{background:var(--bad)}.dots i.cur{background:var(--gold)}
 .qtext{font-size:19px;margin:6px 0 10px}
 .qtext .eq,.method .eq,.fb .eq{white-space:nowrap}
+.sf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;font-size:.9em;line-height:1.15;text-align:center;white-space:nowrap}
+.sf>span{display:block;padding:0 .18em}.sf>.sd{border-top:1.5px solid currentColor;align-self:stretch}
+.sf>i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .dgwrap{text-align:center;margin:4px 0 10px}.dgwrap svg{max-width:100%;height:auto}
 .ansrow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:22px;font-weight:700;margin:6px 0 10px}
 .ansbox{min-width:150px;max-width:70%;border:2px solid var(--navy);border-radius:10px;padding:8px 12px;text-align:center;background:#fff;min-height:48px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
@@ -196,6 +199,33 @@ function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.9
   return (neg?"−":"")+i+(d?"."+d:"")}
 function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,true))}
 function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation or worked line kept on one line
+// ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
+// sfr(top, bottom) = a fraction set as a proper stacked fraction (the hidden "/" keeps copied or stripped text readable).
+// stackFracs(html) turns every typed-style fraction in question text into a stacked one: 3/4, √3/2, 9√3/3, 1/6², k/x, S/4π,
+// (x + 4)/3, 3/(x + 4), (b² + c² − a²)/2bc. Left alone: units (m/s, N/m², km/h), anything inside <sup> or an SVG,
+// and the typing hints ("type a fraction like 5/6"), which show what to type on the keypad.
+// stackItem() runs stackFracs over a question's text, options, worked method and mistake messages as it is made.
+function sfr(a,b){return '<span class="sf"><span class="sn">'+a+'<\/span><i>/<\/i><span class="sd">'+b+'<\/span><\/span>'}
+const SF_P="\\((?:[^()<>]|\\([^()<>]*\\))*\\)",
+  SF_A="(?:√?\\d+(?:\\.\\d+)?|√?[a-zA-Zπ])(?:√\\d+|\\d+|[a-zA-Zπ₀-₉])*[²³]?",
+  SF_RX=new RegExp("(^|[^\\w.)√²³π₀-₉/])((?:"+SF_A+")?"+SF_P+"|"+SF_A+")/("+SF_P+"|"+SF_A+")((?:<sup>[^<]*<\/sup>)?)(?![\\w√π]|\\.\\d)","g"),
+  SF_UNIT=/^(m|km|cm|mm|N|g|kg|J|W|p|£)\/(s|s²|h|hr|min|m|m²|m³|cm²|cm³|kg|l)$/;
+function stackFracs(h){if(h==null)return h;h=String(h);if(h.indexOf("/")<0)return h;
+  const parts=h.split(/(<svg[\s\S]*?<\/svg>)/);
+  return parts.map((t,pi)=>pi%2?t:t.replace(SF_RX,(m,pre,a,b,sup,off,all)=>{
+    const at=off+pre.length,before=all.slice(0,at);
+    if(before.lastIndexOf("<")>before.lastIndexOf(">"))return m;                                   // inside a tag
+    if((before.match(/<sup>/g)||[]).length>(before.match(/<\/sup>/g)||[]).length)return m;        // inside a power
+    if(/like\s*$/i.test(before))return m;                                                          // a typing hint
+    if(SF_UNIT.test(a+"/"+b))return m;
+    if(/^[a-zA-Z]{2,}$/.test(a)&&/^[a-zA-Z]{2,}$/.test(b))return m;                                 // words (and/or)
+    const un=x=>x[0]==="("&&x[x.length-1]===")"?x.slice(1,-1):x;
+    return pre+sfr(un(a),un(b)+sup)})).join("")}
+function stackItem(it){if(!it)return it;it.q=stackFracs(it.q);
+  if(it.method)it.method=it.method.map(stackFracs);
+  if(it.traps)it.traps=it.traps.map(t=>Object.assign({},t,{m:stackFracs(t.m)}));
+  if(it.ans&&it.ans.type==="mc")it.ans=Object.assign({},it.ans,{options:it.ans.options.map(stackFracs)});
+  return it}
 // ---------------------------------------------------------------- answers
 // ans: {type:"num", v, dp}  correct to dp decimal places (more decimals accepted if they round right); no dp = exact
 //      {type:"money", v}     pounds, to the penny
@@ -228,7 +258,7 @@ function check(item,typed){const a=item.ans,r=same(a,typed,a.v);
 function ansText(item){const a=item.ans;
   if(a.type==="mc")return a.options[a.v];
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
-  if(a.type==="frac")return a.v[0]+"/"+a.v[1];
+  if(a.type==="frac")return sfr(a.v[0],a.v[1]);
   if(a.type==="money")return money(a.v);
   return (item.pre||"")+fmt(a.v,a.dp)+(item.unit?" "+item.unit:"")}
 // ---------------------------------------------------------------- diagrams (SVG, labelled; 'Not drawn accurately')
@@ -272,7 +302,7 @@ function dgCuboid(a,b2,c){ // a = width (front), b2 = depth, c = height
   s+='<path d="M'+(x+w)+' '+y+' l'+dx+' '+dy+' v'+h+' l-'+dx+' '+(-dy)+'" fill="#dde6f1" stroke="'+SV.line+'" stroke-width="2"/>';
   s+=txt(x+w/2,y+h+18,a,{s:13})+txt(x+w+dx/2+14,y+h+dy/2+12,b2,{a:"start",s:13})+txt(x-6,y+h/2+5,c,{a:"end",s:13});
   return svgWrap(250,165,s)}
-if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,parseNum,parseRatio,same,check,ansText,
+if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,sfr,stackFracs,stackItem,parseNum,parseRatio,same,check,ansText,
   dgCircle,dgSemi,dgSector,dgCylinder,dgCone,dgHemi,dgCuboid};
 
 // mathsLadders - Two-way tables and frequency trees (P1, P6, S2)
@@ -736,7 +766,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ the questions: today's 5 are the same for everyone (seeded by topic + date)
 function makeSet(seed){const out=[];TOPIC.rungs.forEach((rung,i)=>{const R=makeR(seed+"|"+i);let it=null,k=0;
-  const t=rung[Math.floor(R.rand()*rung.length)];while(!it&&k<200){it=t(makeR(seed+"|"+i+"|"+k));k++}out.push(it)});return out}
+  const t=rung[Math.floor(R.rand()*rung.length)];while(!it&&k<200){it=t(makeR(seed+"|"+i+"|"+k));k++}out.push(stackItem(it))});return out}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the flashcards)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
 function lvlFloor(L){return 50*L*(L-1)}
