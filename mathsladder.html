@@ -74,6 +74,16 @@ a.gl{display:flex;align-items:center;gap:12px;min-height:64px;background:#fff;bo
 a.gl:hover,a.gl:focus{box-shadow:0 0 0 2px var(--gold) inset;outline:none}
 .gl .ic{font-size:28px;flex:none;width:36px;text-align:center;display:flex;align-items:center;justify-content:center}.gl .tx{flex:1}.gl .nm{font-weight:800;font-size:18px;color:var(--c)}
 .gl .tg{font-size:13px;color:#4b5563}.gl .stat{font-size:12px;color:var(--muted);margin-top:2px}.gl .chev{font-size:22px;font-weight:800;color:var(--navy)}
+.fsearch{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:16px;padding:11px 40px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+.search input::-webkit-search-cancel-button{display:none}
+.search input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.25)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search .clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;padding:6px 10px;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+.frow{display:flex;align-items:center;gap:8px;margin-top:8px}.frow .lab{font-size:12px;font-weight:700;color:var(--muted);width:52px;flex:none}
+.frow .seg{flex:1;flex-wrap:wrap}.frow .seg button{font-size:13px;padding:6px 4px;flex:1 1 auto}
+.fsearch .hint{font-size:12px;color:var(--muted);margin-top:8px}.fsearch .hint:empty{display:none}
 .hidden{display:none!important}
 </style>
 </head>
@@ -83,6 +93,12 @@ a.gl:hover,a.gl:focus{box-shadow:0 0 0 2px var(--gold) inset;outline:none}
 <div class="strip" id="strip"></div>
 <p class="intro" id="intro"></p>
 <ol class="how hidden" id="how" aria-label="How to play"></ol>
+<div class="fsearch hidden" id="fsearch">
+  <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input type="search" id="tq" placeholder="Search all topics" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search all topics"><button class="clr hidden" id="tqclr" type="button" aria-label="Clear the search">&times;</button></div>
+  <div class="frow"><span class="lab">Level</span><div class="seg" id="flev"></div></div>
+  <div class="frow"><span class="lab">Subject</span><div class="seg" id="fsub"></div></div>
+  <div class="hint" id="tqinfo"></div>
+</div>
 <div id="body"></div>
 </main>
 <footer id="foot"></footer>
@@ -250,7 +266,7 @@ function fcList(){const c=fcCourse(),o=alOpt();if(c==="alevel"||c==="albio"||c==
   return DATA.flashcards.filter(d=>!d.alevel&&(c!=="combined"||!d.seponly))}
 function fcN(d){return fcCourse()==="combined"&&!d.seponly?d.n-d.nsep:d.n}
 function grpHtml(L,key){const G=[];L.forEach(d=>{let b=G.find(x=>x.g===d[key]);if(!b){b={g:d[key],L:[]};G.push(b)}b.L.push(d)});
-  return G.map(b=>'<h2 class="eqgrp">'+esc(b.g)+' <span>'+b.L.length+' topics</span></h2><div class="tiles">'+b.L.map(fcTile).join("")+'</div>').join("")}
+  return G.map(b=>'<h2 class="eqgrp">'+esc(b.g)+' <span>'+b.L.length+(b.L.length===1?' topic':' topics')+'</span></h2><div class="tiles">'+b.L.map(fcTile).join("")+'</div>').join("")}
 function optHtml(){const o=alOpt();
   return '<div class="course"><div class="lab">My option</div><div class="seg opts">'+AL_OPTS.map(x=>'<button type="button" class="'+(o===x[0]?"on":"")+'" onclick="setOpt(\''+x[0]+'\')" aria-pressed="'+(o===x[0])+'">'+esc(x[1])+'</button>').join("")+
     '<button type="button" class="'+(!o?"on":"")+'" onclick="setOpt(\'\')" aria-pressed="'+(!o)+'">Show all</button></div>'+
@@ -293,7 +309,7 @@ function draw(){const P=load("flashcards:player");
     if(known)h+='<details class="fold"><summary><span>My badges ('+n+')</span><span>&#9662;</span></summary><div>'+
       '<h3>All games</h3>'+badgeHtml(META.fcb,P)+'<h3>flashCards - natural phenomena</h3>'+badgeHtml(collB,P)+'<h3>mathsLadders - how high have you climbed?</h3>'+badgeHtml(climbB,P)+'<h3>equationLadders - skills</h3>'+badgeHtml(META.skb,P)+
       '<p style="font-size:12px;color:var(--muted)">Badges, XP and your streak are shared by every game, and saved in this browser on this device only.</p></div></details>'}
-  else if(META.page==="flashcards")h+='<div class="panel"><h2>\u{1F308} Natural phenomena</h2>'+collHtml()+'</div>'+courseHtml()+fcGroups();
+  else if(META.page==="flashcards")h+=fsOn()?fsResults():'<div class="panel"><h2>\u{1F308} Natural phenomena</h2>'+collHtml()+'</div>'+courseHtml()+fcGroups();
   else if(META.page==="mathsladder")h+='<div class="panel"><h2>\u{1F9D7} How high have you climbed?</h2>'+climbHtml()+'</div><div class="tiles">'+DATA.mathsladder.map(mlTile).join("")+'</div>';
   else if(META.page==="equations"){const S=P.skills||{};
     h+=courseHtml()+'<div class="panel"><h2>Skill badges</h2><div style="font-size:13px;color:var(--muted)">10 right first time in a row on a skill - on any equations.</div>'+
@@ -301,6 +317,30 @@ function draw(){const P=load("flashcards:player");
         return '<span class="badge'+(got?"":" off")+'" title="'+esc(b[3])+'">'+b[1]+" "+esc(b[2])+(got?"":" "+run+"/10")+"</span>"}).join("")+'</div></div>'+
       eqGroups()}
   $("body").innerHTML=h}
+// topic search (14 Dec 2026): search every flashCards topic - GCSE and A-level, every subject and board - by name, with
+// Level (GCSE / A-level) and Subject (Biology / Chemistry / Physics) buttons. While a search or filter is on, the page
+// shows the matching topics instead of 'My course' (which stays saved); clear both to go back.
+let TQ="",FLEV="all",FSUB="all";
+function tnorm(t){return String(t).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019]/g,"'").toLowerCase().replace(/\s+/g," ")}
+function fsOn(){return !!TQ||FLEV!=="all"||FSUB!=="all"}
+function fsHead(d){return d.alevel?(d.board==="OCR"?"OCR":"AQA")+" A-level "+d.tag:"GCSE "+d.tag}
+function fsList(){const w=tnorm(TQ).split(" ").filter(Boolean);
+  return DATA.flashcards.filter(d=>(FLEV==="all"||(FLEV==="alevel")===!!d.alevel)&&(FSUB==="all"||d.tag===FSUB)&&
+    w.every(x=>tnorm([d.title,d.tag,d.group,d.level,d.opt,d.alevel?"a-level alevel a level "+(d.board||"AQA"):"gcse "+(d.seponly?"separate":"combined separate")].join(" ")).indexOf(x)>=0))}
+function fsResults(){const L=fsList().map(d=>Object.assign({},d,{_g:fsHead(d)}));
+  return L.length?grpHtml(L,"_g"):'<div class="panel" style="color:var(--muted)">No topics match'+(TQ?' &quot;'+esc(TQ)+'&quot;':'')+'. Try another word, or set Level and Subject back to <b>All</b>.</div>'}
+function fsDraw(){const fp=META.page==="flashcards";$("fsearch").classList.toggle("hidden",!fp);if(!fp)return;
+  const seg=(id,cur,opts,fn)=>{$(id).innerHTML=opts.map(o=>'<button type="button" class="'+(cur===o[0]?"on":"")+'" aria-pressed="'+(cur===o[0])+'" data-v="'+o[0]+'">'+o[1]+'</button>').join("");
+    [...$(id).children].forEach(b=>b.onclick=()=>{fn(b.dataset.v);fsDraw();draw();if(typeof postH==="function")postH()})};
+  seg("flev",FLEV,[["all","All"],["gcse","GCSE"],["alevel","A-level"]],v=>FLEV=v);
+  seg("fsub",FSUB,[["all","All"],["Biology","Biology"],["Chemistry","Chemistry"],["Physics","Physics"]],v=>FSUB=v);
+  $("tqclr").classList.toggle("hidden",!TQ);
+  const n=fsOn()?fsList().length:0;$("tqinfo").innerHTML=fsOn()?(n?"<b>"+n+"</b> "+(n===1?"topic":"topics")+" - showing every exam board and course. Clear the search and set both to <b>All</b> to go back to My course.":""):""}
+if(META.page==="flashcards"){
+  $("tq").addEventListener("input",()=>{TQ=$("tq").value.trim();fsDraw();draw();if(typeof postH==="function")postH()});
+  $("tq").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("tq").blur()}else if(e.key==="Escape"){$("tq").value="";TQ="";fsDraw();draw()}});
+  $("tqclr").onclick=()=>{$("tq").value="";TQ="";fsDraw();draw();$("tq").focus()}}
+fsDraw();
 draw();window.addEventListener("pageshow",draw);
 pingVisit(META.pingdeck,!!load("flashcards:player").name);ping("hub",META.pingdeck,"",0);
 function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Object.assign({ulgFrame:1},m),"*")}catch(e){}}
