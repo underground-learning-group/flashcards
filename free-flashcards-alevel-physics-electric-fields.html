@@ -125,6 +125,23 @@ details.fold[open]{padding-bottom:14px}
 details.fold>:not(summary){margin-left:16px;margin-right:16px}
 details.fold .panel{border:0;padding:0;margin:0 0 14px;border-radius:0;background:none}
 details.fold .panel h2{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.search{position:relative}
+.search input{width:100%;font:inherit;font-size:16px;padding:11px 40px 11px 40px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);-webkit-appearance:none;appearance:none}
+.search input::-webkit-search-cancel-button{display:none}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,111,139,.15)}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search .clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;padding:6px 10px;color:var(--muted);font-size:20px;line-height:1;border-radius:8px}
+#qinfo:not(:empty){margin-top:8px}
+body.slim #searchp{padding:10px 14px;margin-bottom:10px}
+.res{text-align:center;margin:2px 0 6px}
+.res .big{font-size:46px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.res .sub{font-size:14px;color:var(--muted);margin-top:2px}
+.stats{list-style:none;margin:8px 0 6px;padding:0;border-top:1px solid var(--line)}
+.stats li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.stats li span{color:var(--muted)}
+.stats li b{text-align:right;font-variant-numeric:tabular-nums}
+#done .won{margin:4px 0}
+#done h2#dtitle{text-align:center;color:var(--muted);font-size:14px;text-transform:uppercase;letter-spacing:.05em;margin:0 0 2px}
 .hidden{display:none!important}
 @media (max-width:520px){.face .body{font-size:18px}.face.back .body{font-size:16.5px}.flash{min-height:340px}.answerbtns button{min-width:0;flex:1}}
 </style>
@@ -152,9 +169,14 @@ details.fold .panel h2{font-size:14px;color:var(--muted);text-transform:uppercas
     <div class="small" id="pb" style="margin-top:8px"></div>
     <div class="hidden" id="lbStartWrap"><button class="linkbtn" id="lbOpen" style="margin-top:6px">&#127942; This week's top 10</button><div class="lb" id="lbStart"></div></div>
   </div>
+  <div class="panel" id="searchp">
+    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input type="search" id="q" placeholder="Search the cards" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search the cards"><button class="clr hidden" id="qclr" type="button" aria-label="Clear the search">&times;</button></div>
+    <div class="small" id="qinfo"></div>
+  </div>
   <details class="panel help" id="help"><summary><b>How to use these flashcards</b></summary>
   <h3>1. Choose what to practise</h3>
   <p>Tick the parts of the topic you want. Each part has its own colour, which is also the coloured strip on its cards. Tick <b>Answer first</b> to see the answer and give the question - a harder way to test yourself once you know the cards.</p>
+  <p><b>Search the cards</b> - type a word (for example <i>enzyme</i> or <i>units</i>) to keep only the cards that have it in the question or the answer. Every test then uses just those cards. Press <b>Show them</b> to read them, or &times; to clear the search.</p>
   <h3>2. Pick a test</h3>
   <ul><li><b>Test all</b> - every card you have chosen.</li>
   <li><b>Test the ones I got wrong</b> - only the cards you got wrong the last time you saw them.</li>
@@ -250,6 +272,7 @@ function dayGap(a,b){return Math.round((Date.parse(b+"T12:00:00Z")-Date.parse(a+
 // code is never the leaderboard code and is never sent with a player name, so a week's games can be joined up without
 // following anyone from week to week. Rounds also send how many were right first time and roughly how long they took.
 // "Don't count my visits" (privacy page, flashcards:nocount = "1") stops every ping and clears the counting data.
+// The count code goes as ccode= (never vc= - Google's web app refuses any link with vc= in it; found 9 Dec 2026).
 // Testers: open any games link with ?src=tester-on (or ?tester=on) once on a device - every ping from then on has
 // Source = test until ?src=tester-off (or ?tester=off). Inside the website frame and on games.undergroundlearning.com
 // the browser keeps separate storage, so switch it on in both.
@@ -425,8 +448,22 @@ function frameMsg(m){try{if(window.parent!==window)window.parent.postMessage(Obj
 function postH(){frameMsg({h:Math.ceil(document.body.getBoundingClientRect().height)})}
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(postH).observe(document.body);
 if("scrollRestoration"in history)history.scrollRestoration="manual";window.addEventListener("pageshow",()=>{window.scrollTo(0,0);postH();frameMsg({top:1})});
+// search (14 Dec 2026): filter the cards as you type - question, answer, 'not' and the part's name; every word must be
+// there (any order). Subscripts, superscripts and accents match plain letters and digits (co2 finds CO2 with a small 2).
+// The search narrows EVERY test (Today's cards, speed round, Test all / wrong / not mastered) and See all the cards.
+function norm(t){return String(t).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019]/g,"'").toLowerCase().replace(/\s+/g," ")}
+CARDS.forEach(c=>{const d=document.createElement("div");d.innerHTML=c.q+" \n "+c.a+" \n "+(c.not||"");
+  c._t=norm(d.textContent+" \n "+((SEC[c.sec]||{}).name||""))});
+let QS="";
+function qWords(){return norm(QS).split(" ").filter(Boolean)}
+function hit(c){const w=qWords();return w.every(x=>c._t.indexOf(x)>=0)}
 function chosen(){const on=new Set([...document.querySelectorAll("#secs input")].filter(i=>i.checked).map(i=>i.dataset.sec));
-  return CARDS.filter(c=>on.has(c.sec)&&($("optHT").checked||!c.ht)&&($("optSEP").checked||!c.sep))}
+  return CARDS.filter(c=>on.has(c.sec)&&($("optHT").checked||!c.ht)&&($("optSEP").checked||!c.sep)&&(!QS||hit(c)))}
+function qInfo(){const el=$("qinfo");if(!QS){el.innerHTML="";return}const n=chosen().length;
+  el.innerHTML=n?"<b>"+n+"</b> "+(n===1?"card matches":"cards match")+" &quot;"+esc(QS)+"&quot; - every test now uses only "+(n===1?"this card":"these cards")+'. <button class="linkbtn" id="qshow" type="button">Show them</button>'
+    :"No cards match &quot;"+esc(QS)+"&quot;"+(CARDS.some(hit)?" in the parts you have ticked":"")+" - try another word.";
+  const b=$("qshow");if(b)b.onclick=browse}
+function setQ(v){QS=v.trim();$("qclr").classList.toggle("hidden",!v);counts();qInfo()}
 // Today's cards: up to 10 - right on an earlier day (ready to master), then wrong, then new, then the rest
 function todays(){const cs=chosen(),t=today(),ready=[],wr=[],fresh=[],later=[];
   cs.forEach(c=>{const r=store.cards[c.n];
@@ -442,7 +479,7 @@ function drawStart(){
     const d=document.createElement("label");d.className="sec";
     d.innerHTML='<input type="checkbox" '+(keep[s.id]===false?"":"checked")+' data-sec="'+s.id+'"><span class="sw" style="background:'+s.color+'"></span><span><b>'+s.id+'</b> '+esc(s.name)+'</span><span class="n">'+m+' / '+cs.length+' mastered<span class="mbar"><i style="width:'+(cs.length?100*m/cs.length:0)+'%"></i></span></span>';
     box.appendChild(d)});
-  document.querySelectorAll("#secs input").forEach(i=>i.onchange=counts);
+  document.querySelectorAll("#secs input").forEach(i=>i.onchange=()=>{counts();qInfo()});
   counts();drawPlayer();
   const h=store.hist.slice(-6).reverse();
   $("hist").innerHTML=h.length?h.map(r=>r.date+" &middot; "+esc(r.what)+": <b>"+r.right+" / "+r.total+"</b> right first time ("+Math.round(100*r.right/r.total)+"%)").join("<br>"):"No rounds yet - press <b>"+(GAME?"Today's cards":"Test all")+"</b> to start.";
@@ -458,20 +495,24 @@ function counts(){
 drawStart();gate(false);
 pingVisit(META.key,!!P.name);ping("open",META.key,"",0);
 if(!store.hist.length&&!GAME)$("help").open=true;
-$("optHT").onchange=counts;$("optSEP").onchange=counts;
-$("all").onclick=()=>{document.querySelectorAll("#secs input").forEach(i=>i.checked=true);counts()};
-$("none").onclick=()=>{document.querySelectorAll("#secs input").forEach(i=>i.checked=false);counts()};
+$("optHT").onchange=()=>{counts();qInfo()};$("optSEP").onchange=()=>{counts();qInfo()};
+$("q").addEventListener("input",()=>setQ($("q").value));
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("q").blur()}else if(e.key==="Escape"){$("q").value="";setQ("")}});
+$("qclr").onclick=()=>{$("q").value="";setQ("");$("q").focus()};
+$("all").onclick=()=>{document.querySelectorAll("#secs input").forEach(i=>i.checked=true);counts();qInfo()};
+$("none").onclick=()=>{document.querySelectorAll("#secs input").forEach(i=>i.checked=false);counts();qInfo()};
 $("reset").onclick=()=>{if(confirm("Forget all your scores on these cards?")){store={cards:{},hist:[],speed:{best:0,runs:[]}};save();drawStart()}};
 // ------------------------------------------------------------------ rounds
 let deck=[],pos=0,flipped=false,first={},done=0,total=0,rev=false,missed=[],what="",roundCards=[],mode="test",kind="";
 let combo=0,bestCombo=0,roundXP=0,newBadges=[],levelUps=[],mastNew=0;
-let speedPool=[],sGot=0,sSeen=0,tEnd=0,timerId=null;
+let speedPool=[],sGot=0,sSeen=0,tEnd=0,timerId=null,t0=0,run=0,bestRun=0;
 pingProgress=()=>mode==="speed"?sSeen:Object.keys(first).length;
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function resetGame(){combo=0;bestCombo=0;roundXP=0;newBadges=[];levelUps=[];mastNew=0;$("combo").textContent="";$("pop").textContent="";$("hud").classList.toggle("hidden",!GAME)}
 function start(cards,label,k){
   if(!cards.length){alert("No cards chosen.");return}
-  kind=k||"all";ping("start",META.key,kind,cards.length);
+  kind=k||"all";ping("start",META.key,kind,cards.length);if(QS&&k!=="again"&&k!=="wrongagain")label+=" matching \""+QS+"\"";
+  t0=Date.now();run=0;bestRun=0;
   mode="test";rev=$("optRev").checked;roundCards=cards.slice();deck=$("optShuffle").checked?shuffle(cards):cards.slice();
   pos=0;first={};done=0;total=deck.length;missed=[];what=label;
   resetGame();$("timer").classList.add("hidden");
@@ -484,7 +525,7 @@ $("goToday").onclick=()=>{const c=todays();start(c,"today's "+c.length+" cards",
 $("goSpeed").onclick=()=>startSpeed();
 function startSpeed(){const cs=chosen();if(!cs.length){alert("No cards chosen.");return}
   ping("start",META.key,"speed",cs.length);
-  mode="speed";rev=$("optRev").checked;speedPool=cs.slice();deck=shuffle(cs);pos=0;sGot=0;sSeen=0;first={};
+  mode="speed";rev=$("optRev").checked;speedPool=cs.slice();deck=shuffle(cs);pos=0;sGot=0;sSeen=0;first={};t0=Date.now();run=0;bestRun=0;
   resetGame();$("timer").classList.remove("hidden");tEnd=Date.now()+60000;
   show("quiz");render();clearInterval(timerId);tick();timerId=setInterval(tick,250)}
 function tick(){const ms=Math.max(0,tEnd-Date.now()),left=Math.ceil(ms/1000);
@@ -519,6 +560,7 @@ function flip(){flipped=!flipped;$("flash").classList.toggle("flipped",flipped);
 $("flash").onclick=flip;
 function mark(ok){
   if(!flipped)return;const c=deck[pos];
+  if(ok){run++;bestRun=Math.max(bestRun,run)}else run=0;
   if(mode==="speed"){                     // speed round: XP only - mastery and 'got wrong' are not changed
     sSeen++;touchStreak();if(ok){sGot++;bump(5,"")}else breakCombo();
     pos++;if(pos>=deck.length){deck=shuffle(speedPool);pos=0}
@@ -542,10 +584,16 @@ document.addEventListener("keydown",e=>{
 let lastLine="";
 function stamp(){const d=new Date();return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" "+d.toTimeString().slice(0,5)}
 function scoreLine(r){return FCNAME+" - "+META.title+" ("+META.short+"): "+r.right+" / "+r.total+" right first time ("+Math.round(100*r.right/r.total)+"%) on "+r.what+", "+r.date+". Mastered "+CARDS.filter(c=>mastered(c.n)).length+" of "+CARDS.length+" cards."}
-function drawGame(){
-  if(!GAME){$("dgame").innerHTML="";return}
-  const x=xpBar(),st=streakNow();
-  let h='<p class="won"><b>+'+roundXP+' XP</b>'+(bestCombo>1?' &middot; best combo x'+bestCombo:'')+(mastNew?' &middot; '+mastNew+(mastNew===1?' card':' cards')+' mastered':'')+(st?' &middot; \u{1F525} '+st+'-day streak':'')+'</p>';
+// end of a round (14 Dec 2026, a student's idea): the score big, then one item per line - short enough for a phone screen
+function fmtT(ms){const t=Math.max(1,Math.round(ms/1000)),m=Math.floor(t/60),s=t%60;return m?m+" min"+(s?" "+s+" s":""):s+" s"}
+function drawGame(big,sub,rows){
+  const st=GAME?streakNow():0;
+  if(GAME){rows.push(["XP earned","+"+roundXP+" XP"]);if(mode!=="speed"&&mastNew)rows.push(["Cards mastered this round",mastNew]);
+    rows.push(["Day streak",st?"\u{1F525} "+st+(st===1?" day":" days"):"-"])}
+  let h='<div class="res"><div class="big">'+big+'</div><div class="sub">'+sub+'</div></div><ul class="stats">'+
+    rows.map(r=>'<li><span>'+r[0]+'</span><b>'+r[1]+'</b></li>').join("")+'</ul>';
+  if(!GAME){$("dgame").innerHTML=h;return}
+  const x=xpBar();
   levelUps.forEach(l=>h+='<p class="won">⭐ <b>Level up!</b> You are now level '+l+'.</p>');
   newBadges.forEach(id=>{const b=BADGES.find(y=>y[0]===id);if(b)h+='<p class="won">'+b[1]+' <b>New badge: '+b[2]+'</b> - '+BTIP[id]+'.</p>'});
   h+='<div class="xpwrap" style="margin:8px 0 6px"><div class="xpbar"><i style="width:'+x.pc+'%"></i></div><div class="small" style="margin-top:3px">Level '+x.L+' &middot; '+x.to+' XP to level '+(x.L+1)+'</div></div>';
@@ -559,13 +607,15 @@ function finish(){
   const r={date:stamp(),what:what,right:firstOK,total:n};
   store.hist.push(r);if(store.hist.length>50)store.hist=store.hist.slice(-50);save();lastLine=scoreLine(r);
   if(GAME){award("first");if(n>=5&&firstOK===n&&n===total)award("perfect");if(CARDS.filter(c=>$("optSEP").checked||!c.sep).every(c=>mastered(c.n)))award("deck")}
-  $("dtitle").textContent="Score: "+firstOK+" / "+n+" ("+Math.round(100*firstOK/n)+"%)";
+  $("dtitle").textContent="Round complete";
   const wr=roundCards.filter(c=>first[c.n]===false);
-  $("dtext").innerHTML="<p>"+firstOK+" of "+n+" right first time"+(n<total?" ("+(total-n)+" cards not reached)":"")+".</p>"+(wr.length?"<p>"+(wr.length===1?"You got this card":"You got these "+wr.length+" cards")+" wrong first time - test "+(wr.length===1?"it":"them")+" again now, then again tomorrow:</p>":"<p>Every card right first time - come back tomorrow: a card you get right again on another day is mastered.</p>");
+  const rows=[["Percentage",Math.round(100*firstOK/n)+"%"],["Best run in a row",bestRun],["Time",fmtT(Date.now()-t0)],["Cards to review",wr.length||"None"]];
+  if(n<total)rows.push(["Cards not reached",total-n]);
+  $("dtext").innerHTML=wr.length?"<p>"+(wr.length===1?"The card you got wrong first time is":"The "+wr.length+" cards you got wrong first time are")+" below - test "+(wr.length===1?"it":"them")+" again now, then again tomorrow.</p>":"<p>Every card right first time - come back tomorrow: a card you get right again on another day is mastered.</p>";
   $("again").textContent="Test the ones I got wrong ("+wr.length+")";$("again").classList.toggle("hidden",!wr.length);
   $("againAll").textContent="Test these again";$("lbDoneWrap").classList.add("hidden");
   $("missed").innerHTML=wr.map(item).join("");$("copied2").textContent="";
-  drawGame();offerName();show("done");
+  drawGame(firstOK+" / "+n,"right first time",rows);offerName();show("done");
 }
 // ------------------------------------------------------------------ leaderboard (nothing is sent unless the student asks)
 function lbCall(params){
@@ -599,15 +649,17 @@ function endSpeed(){
   const pb=store.speed.best||0,isPB=sGot>pb;if(isPB)store.speed.best=sGot;
   const r={date:stamp(),got:sGot,seen:sSeen,early:early};store.speed.runs.push(r);if(store.speed.runs.length>50)store.speed.runs=store.speed.runs.slice(-50);save();
   if(sGot>=15&&!early)award("speed");
-  $("dtitle").textContent="Speed round: "+sGot+(sGot===1?" card":" cards");
-  $("dtext").innerHTML="<p>You got "+sGot+" of "+sSeen+(sSeen===1?" card":" cards")+" right"+(early?" (you finished early)":" in 60 seconds")+".</p><p>"+(isPB?"\u{1F389} <b>New personal best!</b>"+(pb?" Your old best was "+pb+".":""):"Your personal best is <b>"+store.speed.best+"</b>. Have another go?")+"</p>";
+  $("dtitle").textContent="Speed round";
+  const rows=[["Cards seen",sSeen],["Percentage",sSeen?Math.round(100*sGot/sSeen)+"%":"-"],["Best run in a row",bestRun],["Time",early?fmtT(Date.now()-t0):"60 s"],
+    ["Personal best",isPB?store.speed.best+" - new best!":store.speed.best]];
+  $("dtext").innerHTML="<p>"+(isPB?"\u{1F389} <b>New personal best!</b>"+(pb?" Your old best was "+pb+".":""):"Have another go and try to beat "+store.speed.best+".")+"</p>";
   $("again").classList.add("hidden");$("missed").innerHTML="";$("againAll").textContent="Play again";
   lbRun=r;const canSend=BOARD&&!early&&sGot>=1&&P.name;$("lbDoneWrap").classList.toggle("hidden",!BOARD);
   $("lbSend").classList.toggle("hidden",!canSend);$("lbSend").disabled=false;$("lbSend").textContent="Add my score";$("lbDone").innerHTML="";
   $("lbDoneWrap").querySelector(".note").textContent=canSend?"Add this score to this week's leaderboard for these cards. Only your player name and score are shown.":early?"Only full 60-second rounds can go on the leaderboard.":(!P.name&&sGot>=1)?"Pick a player name above to add your score to this week's top 10.":"Get at least one card right to go on the leaderboard.";
   if(BOARD&&!early&&sGot>=1)ping("score",META.key,P.name?"offered":"noname",sGot);
   lastLine=speedLine(r);$("copied2").textContent="";
-  drawGame();offerName();show("done");
+  drawGame(String(sGot),(sGot===1?"card":"cards")+" right"+(early?" (finished early)":" in 60 seconds"),rows);offerName();show("done");
 }
 function item(c){const s=SEC[c.sec];return '<div class="item" style="border-left-color:'+s.color+'"><div class="small"><b>'+c.sec+'</b> &middot; card '+c.n+(c.ht?' &middot; <span style="color:var(--ht);font-weight:700">HIGHER ONLY</span>':"")+(c.sep&&!META.sep_only?' &middot; <span style="color:#0f766e;font-weight:700">SEPARATE ONLY</span>':"")+(c.exam?' &middot; <span class="examtag">EXAM QUESTION</span> '+esc(c.exam):"")+'</div>'+(c.img?'<img alt="" style="max-height:60px" src="'+c.img+'"><br>':"")+'<div class="q">'+c.q+'</div><div class="a">'+(c.img_a?'<img alt="" style="max-height:60px" src="'+c.img_a+'"><br>':"")+c.a+(c.not?' <i class="small">(not: '+c.not+')</i>':"")+'</div></div>'}
 $("again").onclick=()=>{const c=roundCards.filter(c=>first[c.n]===false);start(c,"the "+c.length+" I got wrong","wrongagain")};
@@ -618,7 +670,9 @@ function copy(txt,el){const ok=()=>{$(el).textContent="Copied - paste it into an
   try{navigator.clipboard.writeText(txt).then(ok,()=>{$(el).textContent=txt})}catch(e){$(el).textContent=txt}}
 $("copy").onclick=()=>{const h=store.hist[store.hist.length-1];copy(h?scoreLine(h):FCNAME+" - "+META.title+": no rounds yet.","copied")};
 $("copy2").onclick=()=>copy(lastLine,"copied2");
-$("browse").onclick=()=>{$("blist").innerHTML=META.sections.map(s=>'<h3 style="margin:16px 0 4px;font-size:15px"><span class="sw" style="display:inline-block;background:'+s.color+'"></span> '+s.id+' '+esc(s.name)+'</h3>'+CARDS.filter(c=>c.sec===s.id).map(item).join("")).join("");show("browser")};
+function browse(){if(QS){const cs=chosen();$("blist").innerHTML='<p class="small">'+cs.length+(cs.length===1?" card matches":" cards match")+' &quot;'+esc(QS)+'&quot;.</p>'+cs.map(item).join("");show("browser");return}
+  $("blist").innerHTML=META.sections.map(s=>'<h3 style="margin:16px 0 4px;font-size:15px"><span class="sw" style="display:inline-block;background:'+s.color+'"></span> '+s.id+' '+esc(s.name)+'</h3>'+CARDS.filter(c=>c.sec===s.id).map(item).join("")).join("");show("browser")}
+$("browse").onclick=browse;
 $("back").onclick=()=>show("start");
 // ?play=1 (the landing page's Play now, 5 Dec 2026): start today's round straight away
 (function(){let q=null;try{q=new URLSearchParams(location.search).get("play")}catch(e){}if(q!=="1"||!GAME)return;
