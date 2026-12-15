@@ -53,6 +53,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .num input{font:inherit;font-size:18px;width:160px;min-height:48px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .num input:focus,.opt:focus-visible,.btn:focus-visible,.conf button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .form{font-size:14px;color:var(--mute)}
+.bad{font-size:14px;color:var(--r);margin:4px 0 0;font-weight:600}
+.num input[aria-invalid=true]{border-color:var(--r)}
+.rv{background:var(--card);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+.rv .qt{font-size:16px;margin:4px 0 8px}
+.rv p{margin:4px 0;font-size:15px}
+.dl{border-left:4px solid var(--a);padding:8px 12px;background:var(--card);border-radius:0 10px 10px 0}
 .conf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .conf span{font-weight:500;margin-right:4px}
 .conf button{min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid var(--line);background:var(--bg)}
@@ -149,7 +155,8 @@ footer{border-top:1px solid var(--line);margin-top:30px}
     <h2>Next steps</h2>
     <ol class="steps" id="steps"></ol>
     <div class="good" id="close"></div>
-    <p class="note">A copy of this report has been emailed to the address used at checkout.</p>
+    <div id="review"></div>
+    <p class="note" id="dlv">A copy of this report has been emailed to the address used at checkout.</p>
     <p id="rback"></p>
   </div>
 </section>
@@ -163,6 +170,22 @@ const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimite
 
 const said=(a,c)=>c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Typed answers: the same grammar as the server (Num.gs). Returns '' for blank or readable, else a message.
+const NUMRX=[/^[+-]?\d+$/,/^[+-]?(\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+)(?:\.\d+)?$/,/^[+-]?(\d+\.\d*|\.\d+)$/,/^[+-]?\d+\s*\/\s*\d+$/,/^[+-]?\d+\s+\d+\s*\/\s*\d+$/,/^[+-]?(\d+(?:\.\d*)?|\.\d+)[eE][+-]?\d{1,3}$/,/^[+-]?(\d+(?:\.\d*)?|\.\d+)\s*[×xX*]\s*10\s*\^\s*\(?\s*[+-]?\d{1,3}\s*\)?$/];
+const SUPD={'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁻':'-','⁺':'+'};
+function numMsg(raw,label){
+ if(raw==null)return '';let s=String(raw).replace(/[\u00a0\u2007\u2009\u202f]/g,' ').trim();if(!s)return '';
+ if(s.length>40)return 'That is too long. Type just the number.';
+ s=s.replace(/[\u2212\u2012\u2013\u2014\ufe63\uff0d]/g,'-').replace(/\s+/g,' ').replace(/10([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/,(_,e)=>'10^'+e.split('').map(c=>SUPD[c]).join(''));
+ const f=String(label||'');if(/&pound;|£/.test(f)){s=s.replace(/^(-?)\s*£\s*/,'$1')}if(/%/.test(f))s=s.replace(/\s*%$/,'');
+ if(s==='.'||s==='-'||s==='+')return 'Type a number.';
+ if(!NUMRX.some(r=>r.test(s)))return /[a-df-wyzA-DF-WYZ£$%°]/.test(s)?'Type just the number, with no letters or units.':'We can\'t read this as a number. Use digits, a point, a minus sign, or a fraction like 3/4.';
+ let m=s.match(/^[+-]?(\d+)\s+(\d+)\s*\/\s*(\d+)$/);if(m&&(+m[3]===0||+m[2]===0||+m[2]>=+m[3]))return 'Check this mixed number. It should look like 1 3/4.';
+ m=s.match(/\/\s*(\d+)$/);if(m&&+m[1]===0)return 'A fraction cannot have 0 on the bottom.';
+ m=s.match(/(?:[eE]|\^\s*\(?\s*)([+-]?\d{1,3})\s*\)?$/);if(m&&!/^[+-]?\d+$/.test(s)&&Math.abs(+m[1])>30)return 'That power of 10 is too big.';
+ return '';
+}
+function formLine(p){const h=p.h||{};if(h.dp!==undefined)return `Give your answer to ${h.dp} decimal place${h.dp==1?'':'s'}.`;if(h.sf!==undefined)return `Give your answer to ${h.sf} significant figure${h.sf==1?'':'s'}.`;if(h.frac)return 'Give your answer as a fraction, like 3/4'+(h.frac==='simplest'?', in its simplest form.':'.');return ''}
 const QS=new URLSearchParams(location.search);
 const order=(QS.get('order')||'').trim(),test=(QS.get('test')||'').trim().slice(0,40);
 const KEY='rt_'+order+(test?'_'+test:'');
@@ -203,16 +226,18 @@ function render(){
  q.p.forEach((p,j)=>{
   h+=`<div class="part">${p.l?`<div class="plab">${p.l}</div>`:''}`;
   if(p.k=='m')h+=`<div class="opts">${p.o.map((o,k)=>`<button class="opt" data-j="${j}" data-k="${k}" aria-pressed="${a.v[j]===k}"><span class="l">${L[k]}</span><span>${o}</span></button>`).join('')}</div>`;
-  else{const f=p.f.endsWith('=')||p.f.endsWith(';')||p.f.endsWith('\\)');h+=`<div class="num">${f?`<label for="n${i}_${j}">${p.f}</label>`:''}<input id="n${i}_${j}" data-j="${j}" inputmode="decimal" autocomplete="off" value="${esc(a.v[j]??'')}" aria-label="Answer">${f?'':`<span>${p.f}</span>`}</div>`}
+  else{const f=p.f.endsWith('=')||p.f.endsWith(';')||p.f.endsWith('\\)'),bad=numMsg(a.v[j],p.f),fl=formLine(p);h+=`<div class="num">${f?`<label for="n${i}_${j}">${p.f}</label>`:''}<input id="n${i}_${j}" data-j="${j}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" value="${esc(a.v[j]??'')}" aria-label="Answer" aria-invalid="${!!bad}" aria-describedby="e${i}_${j}">${f?'':`<span>${p.f}</span>`}</div>${fl?`<p class="form">${fl}</p>`:''}<p class="bad" id="e${i}_${j}" aria-live="polite">${bad?esc(bad):''}</p>`}
   h+='</div>';
  });
- if(q.p.some(p=>p.frac))h+='<p class="form">Type a number. Fractions like 3/4 are fine.</p>';
+ if(q.p.some(p=>p.k!='m'&&!formLine(p)))h+='<p class="form">Type a number. Decimals, negatives and fractions like 3/4 or 1 1/2 are fine.</p>';
  h+=`<div class="conf"><span>How sure are you?</span>${Object.keys(C).map(c=>`<button data-c="${c}" aria-pressed="${a.c===c}">${C[c]}</button>`).join('')}</div>`;
  $('q').innerHTML=h;math($('q'));$('pos').textContent=`Question ${i+1} of ${N}`;counts();
  $('back').disabled=i==0;updNext();
 }
 $('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render()}});
-$('q').addEventListener('input',e=>{if(e.target.matches('input')){A[i].v[+e.target.dataset.j]=e.target.value;save();counts()}});
+$('q').addEventListener('input',e=>{if(e.target.matches('input')){const j=+e.target.dataset.j;A[i].v[j]=e.target.value;save();counts();const b=$('e'+i+'_'+j);if(b&&!e.target.value.trim()){b.textContent='';e.target.setAttribute('aria-invalid','false')}}});
+$('q').addEventListener('focusout',e=>{if(e.target.matches('input')){const j=+e.target.dataset.j,m=numMsg(e.target.value,T.Q[i].p[j].f),b=$('e'+i+'_'+j);if(b)b.textContent=m;e.target.setAttribute('aria-invalid',String(!!m))}});
+function unreadable(){const u=[];A.forEach((x,k)=>T.Q[k].p.forEach((p,j)=>{if(p.k!='m'&&numMsg(x.v[j],p.f))u.push(k)}));return [...new Set(u)]}
 $('back').onclick=()=>{if(i>0){i--;save();render()}};
 $('next').onclick=()=>{
  if(!review&&i<T.Q.length-1){i++;save();render();window.scrollTo(0,0);if(i%3==0)push();return}
@@ -221,29 +246,33 @@ $('next').onclick=()=>{
  review=true;const j=has(A[i])||u.length>1?nextUn(i):i;i=j===null?i:j;save();render();window.scrollTo(0,0);push();
 };
 async function submit(){
- const b=$('next');
+ const b=$('next'),bad=unreadable();
+ if(bad.length){i=bad[0];review=true;save();render();window.scrollTo(0,0);alertBox(`We can't read your answer to question${bad.length>1?'s':''} ${bad.map(k=>k+1).join(', ')}. Please fix ${bad.length>1?'them':'it'} (or clear ${bad.length>1?'them':'it'}) before finishing.`);return}
  $('rev').innerHTML='';b.disabled=true;b.textContent='Marking...';
  try{
   const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,test,answers:A})});
   const d=await r.json();
   if(d.bundle)inBundle=true;
+  if(d.report){show(d.report,d.delivery);try{localStorage.removeItem(KEY)}catch(e){}return}
+  if(d.code==='INVALID_ANSWERS'&&d.errors&&d.errors.length){const qs=[...new Set(d.errors.map(x=>x.q).filter(Boolean))];b.disabled=false;updNext();if(qs.length){i=qs[0]-1;render()}alertBox(`${d.error} Question${qs.length>1?'s':''}: ${qs.join(', ')}.`);return}
   if(d.error){b.disabled=false;b.textContent='Try again';alertBox(d.error);return}
-  show(d.report);try{localStorage.removeItem(KEY)}catch(e){}
  }catch(e){b.disabled=false;b.textContent='Try again';alertBox('We could not reach the marking service. Check your connection and press again. Your answers are saved.')}
 }
 function alertBox(m){let p=$('err');if(!p){p=document.createElement('p');p.id='err';p.className='msg';$('test').querySelector('.wrap').appendChild(p)}p.textContent=m}
-function show(r){
- $('rtitle').textContent='Your '+r.title+' report';$('verdict').textContent=r.verdict;$('vline').textContent=r.line;
- $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+function show(r,dl){
+ $('rtitle').textContent='Your '+r.title+' report';$('dlv').innerHTML=dl&&dl.message?`<span class="dl">${esc(dl.message)}</span>`:'A copy of this report has been emailed to the address used at checkout.';$('verdict').textContent=r.verdict;$('vline').textContent=r.line;
+ $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].concat(r.omitted?[[r.omitted,'not answered']]:[]).map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
  const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
- $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${esc(s.name)}</h3><span class="tag">${RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}</p></div>`).join('');
- const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${esc(x.skill)}<small>${x.ans!==null?said(esc(x.ans),x.conf):''}${x.why}</small></li>`;
+ $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${esc(s.name)}</h3><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}</p></div>`).join('');
+ const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${esc(x.skill)}<small>${x.ans!==null&&x.ans!==undefined?said(esc(x.ans)+(x.ansText?' ('+x.ansText+')':''),x.conf):''}${x.why}</small></li>`;
  let h='<h2>Fix these first</h2><p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p><ul class="fix">'+(r.fixFirst.map(li).join('')||'<li>None. Every answer you were sure of was right.</li>')+'</ul>';
  h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
+ if(r.notAnswered&&r.notAnswered.length)h+='<h2>Not answered</h2><p>These were left blank. They score 0 but are not counted as mistakes.</p><ul class="fix u">'+r.notAnswered.map(x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${esc(x.skill)}</li>`).join('')+'</ul>';
  h+='<h2>Right, but not secure</h2><p>You got these right but weren\'t sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<small>Right, but you marked it ${x.conf.toLowerCase()}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
  $('lists').innerHTML=h;math($('lists'));
  $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${esc(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:''}${p.sheet?`<small>Your ${esc(p.sheet)} for this skill is attached to your report email.</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
  $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${esc(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
+ $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':p.typed?esc(p.yours):p.yours}. Right answer: <b>${p.correct}${p.unit&&!/=$|\\\)$/.test(p.unit)?' '+p.unit:''}</b>.${p.why?' '+p.why:''}</p>`).join('')}</div>`).join(''):'';math($('review'));
  $('rback').innerHTML=backLink();
  $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
@@ -252,9 +281,10 @@ async function start(){
  try{
   const r=await fetch(API+'?order='+encodeURIComponent(order)+(test?'&test='+encodeURIComponent(test):''));const d=await r.json();
   if(d.bundle)inBundle=true;
+  if(d.done&&d.report){$('title').textContent=d.report.title+' Readiness Test';$('sub').textContent='You have finished this test. Here is your report.';return show(d.report,d.delivery)}
   if(d.error)return fail(d.error);
   if(d.bundle&&d.bundle.tests)return myTests(d.bundle);
-  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`;if(inBundle)$('sub').insertAdjacentHTML('beforeend',' '+backLink());
+  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(d.closesText&&!inBundle?` Please finish by ${d.closesText}.`:'');if(inBundle)$('sub').insertAdjacentHTML('beforeend',' '+backLink());
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   const n=x=>x&&x.A?x.A.filter(a=>a&&a.v&&a.v.some(v=>v!==null&&v!=='')).length:-1;
   if(d.progress&&n(d.progress)>n(s))s=d.progress;
