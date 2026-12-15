@@ -102,7 +102,14 @@ h2{font-size:26px;margin:34px 0 12px}
 footer{border-top:1px solid var(--line);margin-top:30px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
 
-#test,#report{display:none}
+#test,#report,#mytests{display:none}
+.mt h2{font-size:20px;margin:26px 0 8px}
+.mt a.t{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:10px 14px;margin-bottom:8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:500}
+.mt a.t:hover,.mt a.t:focus-visible{border-color:var(--field);outline:none}
+.mt .st{font-size:13px;font-weight:600;border-radius:999px;padding:3px 12px;flex:none;color:#fff;background:var(--field)}
+.mt .st.started{background:var(--a);color:#2a1c00}.mt .st.done{background:var(--g)}
+.mt .pp{font-size:13px;color:var(--mute);font-weight:600;margin:12px 0 6px}
+.backl{display:inline-block;margin-top:14px;font-weight:600;color:inherit}
 .msg{font-size:18px}
 </style>
 </head>
@@ -127,6 +134,7 @@ footer{border-top:1px solid var(--line);margin-top:30px}
     <p class="note">Your answers are saved as you go, so you can close the page and come back to this link later, on any device.</p>
   </div>
 </main>
+<main class="band" id="mytests"><div class="wrap mt" id="mtlist"></div></main>
 <section class="band" id="report">
   <div class="wrap">
     <p class="qn" id="rtitle"></p>
@@ -142,6 +150,7 @@ footer{border-top:1px solid var(--line);margin-top:30px}
     <ol class="steps" id="steps"></ol>
     <div class="good" id="close"></div>
     <p class="note">A copy of this report has been emailed to the address used at checkout.</p>
+    <p id="rback"></p>
   </div>
 </section>
 <footer class="band"><div class="wrap note">Underground Learning &middot; <a href="https://www.undergroundlearning.com">undergroundlearning.com</a> &middot; <a href="../privacy.html">Privacy</a></div></footer>
@@ -154,15 +163,27 @@ const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimite
 
 const said=(a,c)=>c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const order=(new URLSearchParams(location.search).get('order')||'').trim();
-const KEY='rt_'+order;
+const QS=new URLSearchParams(location.search);
+const order=(QS.get('order')||'').trim(),test=(QS.get('test')||'').trim().slice(0,40);
+const KEY='rt_'+order+(test?'_'+test:'');
+const home='?order='+encodeURIComponent(order);
+let inBundle=false;
+const backLink=()=>inBundle?`<a class="backl" href="${home}">Back to my tests</a>`:'';
 let T,A,i=0,review=false;
 let dirty=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i}))}catch(e){}dirty++}
-function push(force){if(!T||(!dirty&&!force))return;dirty=0;try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',order,answers:A,i})}).catch(()=>{})}catch(e){}}
+function push(force){if(!T||(!dirty&&!force))return;dirty=0;try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',order,test,answers:A,i})}).catch(()=>{})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
 setInterval(()=>push(),45000);
-function fail(m){$('msg').textContent=m;$('sub').textContent='';}
+function fail(m){$('msg').textContent=m;$('sub').textContent='';if(inBundle)$('msg').insertAdjacentHTML('afterend',backLink())}
+function myTests(b){
+ $('title').textContent='Your tests';$('sub').textContent=`${b.title}. ${b.tests.length} tests, open until ${b.until}. Take them in any order: each one sends its own report.`;
+ const ST={new:'Start',started:'Carry on',done:'Report sent'},groups=[];
+ b.tests.forEach(t=>{const g=t.subject||'Tests';let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,ts:[]});G.ts.push(t)});
+ const done=b.tests.filter(t=>t.status==='done').length;
+ $('mtlist').innerHTML=`<div class="top"><span>${done} of ${b.tests.length} done</span></div><div class="bar"><i style="width:${done/b.tests.length*100}%"></i></div>`+groups.map(G=>`<h2>${esc(G.g)}</h2>`+G.ts.map((t,k)=>(t.paper&&(k==0||G.ts[k-1].paper!==t.paper)?`<div class="pp">Paper ${esc(t.paper)}</div>`:'')+`<a class="t" href="${home}&amp;test=${encodeURIComponent(t.id)}"><span>${esc(t.title)}</span><span class="st ${esc(t.status)}">${ST[t.status]||'Start'}</span></a>`).join('')).join('')+'<p class="note">Bookmark this page or keep the email we sent you: this link opens your tests on any device.</p>';
+ $('loading').style.display='none';$('mytests').style.display='block';
+}
 function answered(){return A.filter(x=>x.v.some(v=>v!==null&&v!=='')).length}
 function has(x){return x.v.some(v=>v!==null&&v!=='')}
 function unans(){const u=[];A.forEach((x,k)=>{if(!has(x))u.push(k)});return u}
@@ -203,8 +224,9 @@ async function submit(){
  const b=$('next');
  $('rev').innerHTML='';b.disabled=true;b.textContent='Marking...';
  try{
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,answers:A})});
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,test,answers:A})});
   const d=await r.json();
+  if(d.bundle)inBundle=true;
   if(d.error){b.disabled=false;b.textContent='Try again';alertBox(d.error);return}
   show(d.report);try{localStorage.removeItem(KEY)}catch(e){}
  }catch(e){b.disabled=false;b.textContent='Try again';alertBox('We could not reach the marking service. Check your connection and press again. Your answers are saved.')}
@@ -222,14 +244,17 @@ function show(r){
  $('lists').innerHTML=h;math($('lists'));
  $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${esc(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:''}${p.sheet?`<small>Your ${esc(p.sheet)} for this skill is attached to your report email.</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
  $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${esc(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
+ $('rback').innerHTML=backLink();
  $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
 async function start(){
  if(!/^cs_(test|live)_[A-Za-z0-9]+$/.test(order))return fail('Please open this test from the link in your order confirmation.');
  try{
-  const r=await fetch(API+'?order='+encodeURIComponent(order));const d=await r.json();
+  const r=await fetch(API+'?order='+encodeURIComponent(order)+(test?'&test='+encodeURIComponent(test):''));const d=await r.json();
+  if(d.bundle)inBundle=true;
   if(d.error)return fail(d.error);
-  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`;
+  if(d.bundle&&d.bundle.tests)return myTests(d.bundle);
+  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`;if(inBundle)$('sub').insertAdjacentHTML('beforeend',' '+backLink());
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   const n=x=>x&&x.A?x.A.filter(a=>a&&a.v&&a.v.some(v=>v!==null&&v!=='')).length:-1;
   if(d.progress&&n(d.progress)>n(s))s=d.progress;
