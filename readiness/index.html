@@ -156,7 +156,7 @@ footer{border-top:1px solid var(--line);margin-top:30px}
     <ol class="steps" id="steps"></ol>
     <div class="good" id="close"></div>
     <div id="review"></div>
-    <p class="note" id="dlv">A copy of this report has been emailed to the address used at checkout.</p>
+    <p class="note" id="dlv"></p>
     <p id="rback"></p>
   </div>
 </section>
@@ -170,22 +170,264 @@ const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimite
 
 const said=(a,c)=>c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-// Typed answers: the same grammar as the server (Num.gs). Returns '' for blank or readable, else a message.
-const NUMRX=[/^[+-]?\d+$/,/^[+-]?(\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+)(?:\.\d+)?$/,/^[+-]?(\d+\.\d*|\.\d+)$/,/^[+-]?\d+\s*\/\s*\d+$/,/^[+-]?\d+\s+\d+\s*\/\s*\d+$/,/^[+-]?(\d+(?:\.\d*)?|\.\d+)[eE][+-]?\d{1,3}$/,/^[+-]?(\d+(?:\.\d*)?|\.\d+)\s*[×xX*]\s*10\s*\^\s*\(?\s*[+-]?\d{1,3}\s*\)?$/];
-const SUPD={'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁻':'-','⁺':'+'};
+// Typed answers: the server's own Num.gs is embedded below (R12B-05), so the page and the server can never
+// disagree about what is readable. numMsg returns '' for blank or readable, else a message.
+const NUMRX=null; // v3 kept a copy of the grammar here; v3.1 uses Num.gs itself
+/* NUM:BEGIN (generated from Num.gs by tools/sync_page_num.py - do not edit here) */
+/**
+ * ULG Readiness Tests - strict numeric parsing and answer checking (v3, Dec 2026).
+ * SYS-001 strict grammar, SYS-011 answerSpec (exact / rounded dp / rounded sf / measurement).
+ * v3.1 (Step 12B): R12B-05 matched brackets in standard form, one documented grammar for £ and % and signs,
+ *   tabs/newlines inside an answer refused, bad mixed numbers coded MIXED; R12B-04 explicit decimal form
+ *   (standard form no longer counts as a decimal; wrong form is FORM, never a misconception).
+ * The page embeds THIS FILE unchanged (tools/sync_page_num.py), so the browser and the server share one grammar.
+ *
+ * Grammar (after trimming outer whitespace and normalising Unicode minus signs and no-break/thin spaces):
+ *   [sign] [unit-prefix] [sign] number [unit-suffix]     where
+ *   unit-prefix = one '£' (only when the field label shows £); unit-suffix = one '%' (only when the label shows %);
+ *   at most ONE sign in total; spaces allowed around the symbols; tabs and newlines inside are refused;
+ *   number = integer | grouped thousands (comma or single spaces) [.digits] | decimal (incl. .5 and 5.) |
+ *            a/b | w a/b (mixed, 0 < a < b) | m e[+-]k | m x 10^k | m x 10^(k) | m x 10⁻ᵏ   with |k| <= 30.
+ * Pure functions: no Apps Script services, so the same file runs in the offline tests.
+ * Exact arithmetic with BigInt rationals; nothing is ever evaluated as an expression.
+ */
+var NUM = (function () {
+  var MAX_LEN = 40, MAX_EXP = 30;
+
+  // ---------- exact rationals ----------
+  function gcd(a, b) { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { var t = a % b; a = b; b = t; } return a; }
+  function Q(n, d) {
+    if (d === undefined) d = 1n;
+    if (d === 0n) throw new Error('zero denominator');
+    if (d < 0n) { n = -n; d = -d; }
+    var g = gcd(n, d) || 1n; return { n: n / g, d: d / g };
+  }
+  function eq(a, b) { return a.n === b.n && a.d === b.d; }
+  function sub(a, b) { return Q(a.n * b.d - b.n * a.d, a.d * b.d); }
+  function abs(a) { return { n: a.n < 0n ? -a.n : a.n, d: a.d }; }
+  function cmp(a, b) { var x = a.n * b.d - b.n * a.d; return x < 0n ? -1 : x > 0n ? 1 : 0; }
+  function pow10(k) { var p = 1n; for (var i = 0; i < k; i++) p *= 10n; return p; }
+  function toNumber(a) { return Number(a.n) / Number(a.d); }
+  // round half away from zero to k decimal places (decimal arithmetic, never floating point)
+  function roundDp(a, k) {
+    var s = a.n < 0n ? -1n : 1n, n = (a.n < 0n ? -a.n : a.n) * pow10(k), q = n / a.d, r = n % a.d;
+    if (r * 2n >= a.d) q += 1n;
+    return Q(s * q, pow10(k));
+  }
+  // round to k significant figures
+  function roundSf(a, k) {
+    if (a.n === 0n) return a;
+    var m = abs(a), e = 0; // find e with 10^e <= m < 10^(e+1)
+    while (cmp(m, Q(pow10(e + 1))) >= 0) e++;
+    while (cmp(m, Q(1n, pow10(-e))) < 0 && e > -MAX_EXP * 2) e--;
+    var dp = k - 1 - e;
+    if (dp >= 0) return roundDp(a, dp);
+    var f = pow10(-dp), scaled = roundDp(Q(a.n, a.d * f), 0); return Q(scaled.n * f, scaled.d);
+  }
+  function toDec(a, maxDp) { // exact rational -> decimal string if it terminates within maxDp, else null
+    for (var k = 0; k <= (maxDp || 12); k++) { var r = roundDp(a, k); if (eq(r, a)) return fmt(a, k); }
+    return null;
+  }
+  function fmt(a, k) { // a must be exact at k dp
+    var neg = a.n < 0n, n = (neg ? -a.n : a.n) * pow10(k) / a.d, s = n.toString();
+    if (k > 0) { while (s.length <= k) s = '0' + s; s = s.slice(0, -k) + '.' + s.slice(-k); }
+    return (neg && n !== 0n ? '-' : '') + s;
+  }
+  // nearest fraction with denominator <= maxD (continued fractions), for legacy float keys only
+  function approx(x, maxD) {
+    var h0 = 0n, h1 = 1n, k0 = 1n, k1 = 0n, v = x, i;
+    for (i = 0; i < 40; i++) {
+      var ai = Math.floor(v), a = BigInt(ai), h2 = a * h1 + h0, k2 = a * k1 + k0;
+      if (k2 > BigInt(maxD)) break;
+      h0 = h1; h1 = h2; k0 = k1; k1 = k2;
+      if (Math.abs(v - ai) < 1e-12) break; v = 1 / (v - ai);
+    }
+    return Q(h1, k1);
+  }
+
+  // ---------- parsing ----------
+  var SUPMAP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
+  var RX = {
+    integer: /^([+-]?)(\d+)$/,
+    grouped: /^([+-]?)(\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+)(?:\.(\d+))?$/,
+    decimal: /^([+-]?)(\d*)\.(\d*)$/,
+    fraction: /^([+-]?)(\d+)\s*\/\s*(\d+)$/,
+    mixed: /^([+-]?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/,
+    sci: /^([+-]?)(\d+(?:\.\d*)?|\.\d+)[eE]([+-]?\d{1,3})$/,
+    stdform: /^([+-]?)(\d+(?:\.\d*)?|\.\d+)\s*[×xX*]\s*10\s*\^\s*(?:\(\s*([+-]?\d{1,3})\s*\)|([+-]?\d{1,3}))$/ // R12B-05: brackets must pair
+  };
+  function sigFigs(digits) { // digits of a plain number without sign or point, plus where the point was
+    return digits;
+  }
+  // options: {pre: ['£'], post: ['%']} unit symbols that the field label already shows and may be typed
+  function parse(raw, opt) {
+    if (raw === null || raw === undefined) return { status: 'blank' };
+    if (typeof raw !== 'string') return { status: 'invalid', code: 'TYPE' };
+    var s = raw.replace(/[\u00a0\u2007\u2009\u202f]/g, ' ').trim();
+    if (!s) return { status: 'blank' };
+    if (s.length > MAX_LEN) return { status: 'invalid', code: 'TOO_LONG', raw: raw.slice(0, MAX_LEN) };
+    if (/[^\S ]/.test(s)) return { status: 'invalid', code: 'SYNTAX', raw: raw }; // R12B-05: tab/newline inside an answer
+    s = s.replace(/[\u2212\u2012\u2013\u2014\ufe63\uff0d]/g, '-').replace(/ {2,}/g, ' ');
+    s = s.replace(/10([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/, function (_, e) { return '10^' + e.split('').map(function (c) { return SUPMAP[c]; }).join(''); });
+    opt = opt || {};
+    // R12B-05 unit symbols: [sign] [£] [sign] number [%], one sign at most, one symbol each, spaces allowed
+    (opt.pre || []).forEach(function (u) {
+      var k = s.charAt(0) === '-' || s.charAt(0) === '+' ? 1 : 0, rest = s.slice(k).replace(/^ /, '');
+      if (rest.indexOf(u) !== 0) return;
+      rest = rest.slice(u.length).replace(/^ /, '');
+      if (k && (rest.charAt(0) === '-' || rest.charAt(0) === '+')) { s = '\u0000'; return; } // two signs
+      s = s.slice(0, k) + rest;
+    });
+    (opt.post || []).forEach(function (u) { if (s.slice(-u.length) === u) s = s.slice(0, -u.length).replace(/ $/, ''); });
+    var m, sign, v, out;
+    function res(form, q, extra) { var o = { status: 'valid', form: form, q: q, raw: raw }; for (var k in extra) o[k] = extra[k]; return o; }
+    function neg(sg, q) { return sg === '-' ? Q(-q.n, q.d) : q; }
+    if ((m = RX.integer.exec(s))) {
+      var d = m[2].replace(/^0+(?=\d)/, '');
+      return res('integer', neg(m[1], Q(BigInt(m[2]))), { dp: 0, sf: intSf(d) });
+    }
+    if ((m = RX.grouped.exec(s))) {
+      var ip = m[2].replace(/[ ,]/g, ''), fp = m[3] || '';
+      return res(fp ? 'decimal' : 'integer', neg(m[1], Q(BigInt(ip + fp), pow10(fp.length))), fp ? { dp: fp.length, sf: decSf(ip, fp) } : { dp: 0, sf: intSf(ip.replace(/^0+(?=\d)/, '')) });
+    }
+    if ((m = RX.decimal.exec(s))) {
+      if (!m[2] && !m[3]) return { status: 'invalid', code: 'SYNTAX', raw: raw };
+      var fp2 = m[3];
+      return res('decimal', neg(m[1], Q(BigInt((m[2] || '0') + fp2), pow10(fp2.length))), { dp: fp2.length, sf: decSf(m[2] || '0', fp2) });
+    }
+    if ((m = RX.fraction.exec(s))) {
+      if (BigInt(m[3]) === 0n) return { status: 'invalid', code: 'ZERO_DENOMINATOR', raw: raw };
+      return res('fraction', neg(m[1], Q(BigInt(m[2]), BigInt(m[3]))), { lowest: gcd(BigInt(m[2]), BigInt(m[3])) === 1n });
+    }
+    if ((m = RX.mixed.exec(s))) {
+      var w = BigInt(m[2]), nn = BigInt(m[3]), dd = BigInt(m[4]);
+      if (dd === 0n) return { status: 'invalid', code: 'ZERO_DENOMINATOR', raw: raw };
+      if (nn === 0n || nn >= dd) return { status: 'invalid', code: 'MIXED', raw: raw };
+      return res('mixed', neg(m[1], Q(w * dd + nn, dd)), { lowest: gcd(nn, dd) === 1n });
+    }
+    if ((m = RX.sci.exec(s)) || (m = RX.stdform.exec(s))) {
+      var e = parseInt(m[3] !== undefined ? m[3] : m[4], 10); if (Math.abs(e) > MAX_EXP) return { status: 'invalid', code: 'OUT_OF_RANGE', raw: raw };
+      var mant = m[2], parts = mant.split('.'), mi = parts[0] || '0', mf = parts[1] || '';
+      var q = Q(BigInt(mi + mf), pow10(mf.length));
+      q = e >= 0 ? Q(q.n * pow10(e), q.d) : Q(q.n, q.d * pow10(-e));
+      var mv = Number(mant), std = mv >= 1 && mv < 10;
+      return res('standard', neg(m[1], q), { sf: decSf(mi, mf), standard: std });
+    }
+    return { status: 'invalid', code: /[a-df-wyzA-DF-WYZ£$%°]/.test(s) ? 'UNITS_OR_LETTERS' : 'SYNTAX', raw: raw };
+  }
+  function intSf(d) { // "50000" -> {min:1,max:5}; "0" -> {min:1,max:1}
+    if (/^0+$/.test(d)) return { min: 1, max: 1 };
+    var t = d.replace(/0+$/, ''); return { min: t.length, max: d.length };
+  }
+  function decSf(ip, fp) { // significant figures of a decimal written ip.fp (trailing zeros count)
+    var all = (ip + fp).replace(/^0+/, '');
+    if (!all) return { min: Math.max(fp.length, 1), max: Math.max(fp.length, 1) }; // 0.00 -> treated as dp precision
+    return { min: all.length, max: all.length };
+  }
+
+  // ---------- answer specs ----------
+  function parseExact(str) { // trusted spec value: integer, decimal or a/b
+    var p = parse(String(str));
+    if (p.status !== 'valid') throw new Error('bad spec value ' + str);
+    return p.q;
+  }
+  function specCheck(spec) { // throws if a spec is malformed (used by bank validation)
+    if (!spec || typeof spec !== 'object') throw new Error('missing answerSpec');
+    var v = parseExact(spec.value);
+    if (spec.mode === 'exact') { (spec.forms || []).forEach(function (f) { if (['fraction', 'decimal', 'integer', 'standard'].indexOf(f) < 0) throw new Error('bad form ' + f); });
+      if (spec.forms && spec.forms.length === 1 && spec.forms[0] === 'decimal' && v.d === 1n) throw new Error('decimal-only form with a whole-number key needs an owner decision');
+      if (spec.forms && spec.forms.indexOf('decimal') >= 0 && spec.forms.indexOf('fraction') < 0 && toDec(v, 12) === null) throw new Error('decimal form but the key does not terminate');
+      return true; }
+    if (spec.mode === 'rounded') {
+      if (spec.dp !== undefined) { if (!(spec.dp >= 0 && spec.dp <= 10)) throw new Error('bad dp'); if (!eq(roundDp(v, spec.dp), v)) throw new Error('value ' + spec.value + ' is not at ' + spec.dp + ' dp'); return true; }
+      if (spec.sf !== undefined) { if (!(spec.sf >= 1 && spec.sf <= 10)) throw new Error('bad sf'); if (!eq(roundSf(v, spec.sf), v)) throw new Error('value ' + spec.value + ' is not at ' + spec.sf + ' sf'); return true; }
+      throw new Error('rounded needs dp or sf');
+    }
+    if (spec.mode === 'measurement') { var t = parseExact(spec.absTol); if (t.n <= 0n) throw new Error('tolerance must be > 0'); return true; }
+    throw new Error('bad mode ' + spec.mode);
+  }
+  // what the page may know about a part (never the answer): accepted forms only
+  function hint(spec) {
+    if (spec.mode === 'rounded') return spec.dp !== undefined ? { dp: spec.dp } : { sf: spec.sf };
+    if (spec.mode === 'exact' && spec.forms && spec.forms.length === 1 && spec.forms[0] === 'fraction') return { frac: spec.simplest ? 'simplest' : 'required' };
+    if (spec.mode === 'exact' && spec.forms && spec.forms.length === 1 && spec.forms[0] === 'decimal') return { form: 'decimal' };
+    return {};
+  }
+  var FORMWORD = { fraction: 'a fraction', decimal: 'a decimal', integer: 'a whole number', standard: 'standard form' };
+  // lexical form of what was typed (R12B-04: judged from the characters typed, not from the value)
+  function formOf(p) { return p.form === 'mixed' ? 'fraction' : p.form; }
+  // result: {st:'correct'|'wrong'|'blank'|'invalid', code?, note?} - note is our own feedback on form/precision
+  function check(p, spec) {
+    if (p.status !== 'valid') return { st: p.status, code: p.code };
+    var key = parseExact(spec.value), v = p.q;
+    if (spec.mode === 'measurement') return cmp(abs(sub(v, key)), parseExact(spec.absTol)) <= 0 ? { st: 'correct' } : { st: 'wrong' };
+    if (spec.mode === 'exact') {
+      if (!eq(v, key)) return { st: 'wrong' };
+      var forms = spec.forms || [];
+      if (forms.length) {
+        var f = formOf(p); // standard form (1.2e3, 1.2x10^3) is NOT a decimal for a "write as a decimal" item
+        if (forms.indexOf(f) < 0 && !(f === 'integer' && forms.indexOf('fraction') >= 0 && key.d === 1n)) return { st: 'wrong', code: 'FORM', note: 'Right value, but the question asks for ' + forms.map(function (x) { return FORMWORD[x]; }).join(' or ') + '.' };
+        if (spec.simplest && (p.form === 'fraction' || p.form === 'mixed') && !p.lowest) return { st: 'wrong', code: 'FORM', note: 'Right value, but the fraction is not in its simplest form.' };
+      }
+      return { st: 'correct' };
+    }
+    // rounded
+    if (spec.dp !== undefined) {
+      var okForm = (p.form === 'decimal' && p.dp === spec.dp) || (spec.dp === 0 && p.form === 'integer');
+      if (eq(v, key) && okForm) return { st: 'correct' };
+      var lex = formOf(p), dpWord = spec.dp + ' decimal place' + (spec.dp === 1 ? '' : 's');
+      if ((lex === 'fraction' || lex === 'standard') && (eq(v, key) || eq(roundDp(v, spec.dp), key)))
+        return { st: 'wrong', code: 'FORM', note: 'Right value, but write it as ' + (spec.dp === 0 ? 'a whole number' : 'a decimal to ' + dpWord) + '.' };
+      if (eq(v, key)) return { st: 'wrong', code: 'PRECISION', note: 'Right value, but give it to exactly ' + spec.dp + ' decimal place' + (spec.dp === 1 ? '' : 's') + '.' };
+      if (eq(roundDp(v, spec.dp), key)) return { st: 'wrong', code: 'PRECISION', note: 'Round your answer to ' + spec.dp + ' decimal place' + (spec.dp === 1 ? '' : 's') + '.' };
+      return { st: 'wrong' };
+    }
+    var sf = p.sf, okSf = sf && sf.min <= spec.sf && spec.sf <= sf.max && p.form !== 'fraction' && p.form !== 'mixed' && !(p.form === 'standard' && !p.standard);
+    if (eq(v, key) && okSf) return { st: 'correct' };
+    if (eq(v, key)) return { st: 'wrong', code: 'PRECISION', note: 'Right value, but give it to exactly ' + spec.sf + ' significant figure' + (spec.sf === 1 ? '' : 's') + '.' };
+    if (eq(roundSf(v, spec.sf), key)) return { st: 'wrong', code: 'PRECISION', note: 'Round your answer to ' + spec.sf + ' significant figure' + (spec.sf === 1 ? '' : 's') + '.' };
+    return { st: 'wrong' };
+  }
+  // Misconception lookup (SYS-011 separate policy). Keys are the bank's wrong values, possibly truncated
+  // repeating decimals (e.g. "10.666667" for 32/3). A value matches a key if it is the same exact value,
+  // or the student's decimal is that key rounded to the student's own number of decimal places.
+  // Returns {why} for one match, {multi:true} for several, {} for none.
+  function mistake(p, m) {
+    if (!m || p.status !== 'valid') return {};
+    var hits = Object.keys(m).filter(function (k) {
+      var kq; try { kq = parseExact(k); } catch (e) { return false; }
+      var dk = (String(k).split('.')[1] || '').length;
+      if (dk >= 4) { var ap = approx(Number(k), 1000); if (cmp(abs(sub(ap, kq)), Q(1n, pow10(dk))) <= 0) kq = ap; }
+      if (eq(p.q, kq)) return true;
+      if (p.form === 'decimal' && p.dp >= 1 && (dk === 0 || p.dp < Math.max(dk, 13)) && eq(roundDp(kq, p.dp), p.q)) return true;
+      return false;
+    });
+    if (hits.length === 1) return { why: m[hits[0]] };
+    if (hits.length > 1) return { multi: true };
+    return {};
+  }
+  // unit symbols already printed by the field label, which a student may also type
+  function unitsFor(label) {
+    var f = String(label || ''), o = { pre: [], post: [] };
+    if (/&pound;|£/.test(f)) o.pre.push('£');
+    if (/%|\\%/.test(f)) o.post.push('%');
+    return o;
+  }
+  return { parse: parse, check: check, formOf: formOf, mistake: mistake, hint: hint, specCheck: specCheck, unitsFor: unitsFor,
+    Q: Q, eq: eq, roundDp: roundDp, roundSf: roundSf, toDec: toDec, approx: approx, parseExact: parseExact, toNumber: toNumber, MAX_LEN: MAX_LEN };
+})();
+
+/* NUM:END */
+const NUMMSG={TOO_LONG:'That is too long. Type just the number.',UNITS_OR_LETTERS:'Type just the number, with no letters or units.',
+ MIXED:'Check this mixed number. It should look like 1 3/4.',ZERO_DENOMINATOR:'A fraction cannot have 0 on the bottom.',
+ OUT_OF_RANGE:'That power of 10 is too big.',TYPE:'Type a number.',
+ SYNTAX:'We can\'t read this as a number. Use digits, a point, a minus sign, or a fraction like 3/4.'};
 function numMsg(raw,label){
- if(raw==null)return '';let s=String(raw).replace(/[\u00a0\u2007\u2009\u202f]/g,' ').trim();if(!s)return '';
- if(s.length>40)return 'That is too long. Type just the number.';
- s=s.replace(/[\u2212\u2012\u2013\u2014\ufe63\uff0d]/g,'-').replace(/\s+/g,' ').replace(/10([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/,(_,e)=>'10^'+e.split('').map(c=>SUPD[c]).join(''));
- const f=String(label||'');if(/&pound;|£/.test(f)){s=s.replace(/^(-?)\s*£\s*/,'$1')}if(/%/.test(f))s=s.replace(/\s*%$/,'');
- if(s==='.'||s==='-'||s==='+')return 'Type a number.';
- if(!NUMRX.some(r=>r.test(s)))return /[a-df-wyzA-DF-WYZ£$%°]/.test(s)?'Type just the number, with no letters or units.':'We can\'t read this as a number. Use digits, a point, a minus sign, or a fraction like 3/4.';
- let m=s.match(/^[+-]?(\d+)\s+(\d+)\s*\/\s*(\d+)$/);if(m&&(+m[3]===0||+m[2]===0||+m[2]>=+m[3]))return 'Check this mixed number. It should look like 1 3/4.';
- m=s.match(/\/\s*(\d+)$/);if(m&&+m[1]===0)return 'A fraction cannot have 0 on the bottom.';
- m=s.match(/(?:[eE]|\^\s*\(?\s*)([+-]?\d{1,3})\s*\)?$/);if(m&&!/^[+-]?\d+$/.test(s)&&Math.abs(+m[1])>30)return 'That power of 10 is too big.';
- return '';
+ if(raw==null)return '';const r=NUM.parse(String(raw),NUM.unitsFor(label));if(r.status!=='invalid')return '';
+ if(/^\s*[.+-]\s*$/.test(String(raw)))return 'Type a number.';
+ return NUMMSG[r.code]||NUMMSG.SYNTAX;
 }
-function formLine(p){const h=p.h||{};if(h.dp!==undefined)return `Give your answer to ${h.dp} decimal place${h.dp==1?'':'s'}.`;if(h.sf!==undefined)return `Give your answer to ${h.sf} significant figure${h.sf==1?'':'s'}.`;if(h.frac)return 'Give your answer as a fraction, like 3/4'+(h.frac==='simplest'?', in its simplest form.':'.');return ''}
+function formLine(p){const h=p.h||{};if(h.dp!==undefined)return `Give your answer to ${h.dp} decimal place${h.dp==1?'':'s'}.`;if(h.sf!==undefined)return `Give your answer to ${h.sf} significant figure${h.sf==1?'':'s'}.`;if(h.frac)return 'Give your answer as a fraction, like 3/4'+(h.frac==='simplest'?', in its simplest form.':'.');if(h.form==='decimal')return 'Give your answer as a decimal, like 0.5.';return ''}
 const QS=new URLSearchParams(location.search);
 const order=(QS.get('order')||'').trim(),test=(QS.get('test')||'').trim().slice(0,40);
 const KEY='rt_'+order+(test?'_'+test:'');
@@ -260,7 +502,7 @@ async function submit(){
 }
 function alertBox(m){let p=$('err');if(!p){p=document.createElement('p');p.id='err';p.className='msg';$('test').querySelector('.wrap').appendChild(p)}p.textContent=m}
 function show(r,dl){
- $('rtitle').textContent='Your '+r.title+' report';$('dlv').innerHTML=dl&&dl.message?`<span class="dl">${esc(dl.message)}</span>`:'A copy of this report has been emailed to the address used at checkout.';$('verdict').textContent=r.verdict;$('vline').textContent=r.line;
+ $('rtitle').textContent='Your '+r.title+' report';$('dlv').innerHTML=dl&&dl.message?`<span class="dl">${esc(dl.message)}</span>`:''; // R12B-01: no delivery claim without the server's recorded state$('verdict').textContent=r.verdict;$('vline').textContent=r.line;
  $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].concat(r.omitted?[[r.omitted,'not answered']]:[]).map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
  const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
  $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${esc(s.name)}</h3><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}</p></div>`).join('');
@@ -270,9 +512,9 @@ function show(r,dl){
  if(r.notAnswered&&r.notAnswered.length){const by={};r.notAnswered.forEach(x=>{(by[x.skill]=by[x.skill]||[]).push(x.q+(x.step?' (step '+x.step+')':''))});h+='<h2>Not answered</h2><p>These were left blank. They score 0 but are not counted as mistakes.</p><ul class="fix u">'+Object.keys(by).map(k=>`<li><b>${esc(k)}</b><small>Question${by[k].length>1?'s':''} ${by[k].join(', ')}</small></li>`).join('')+'</ul>'}
  h+='<h2>Right, but not secure</h2><p>You got these right but weren\'t sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<small>Right, but you marked it ${x.conf.toLowerCase()}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
  $('lists').innerHTML=h;math($('lists'));
- $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${esc(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>Your ${esc(p.sheet)} for this skill is attached to your report email.</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
+ $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${esc(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>${dl&&dl.student==='SENT'?`Your ${esc(p.sheet)} for this skill is attached to your report email.`:`Recommended: the ${esc(p.sheet)} for this skill.`}</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
  $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${esc(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
- $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
+ $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}${p.expl?'<br>How to do it: '+p.expl:(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
  $('rback').innerHTML=backLink();
  $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
