@@ -437,10 +437,12 @@ const KEY='rt_'+order+(test?'_'+test:'');
 const home='?order='+encodeURIComponent(order);
 let inBundle=false;
 const backLink=()=>inBundle?`<a class="backl" href="${home}">&larr; Back to my tests</a>`:'';
-let T,A,i=0,review=false;
+let T,A,i=0,review=false,R=null;
 let dirty=0;
-function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i}))}catch(e){}dirty++}
-function push(force){if(!T||(!dirty&&!force))return;dirty=0;try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',order,test,answers:A,i})}).catch(()=>{})}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i,r:R}))}catch(e){}dirty++}
+// v3.7.5: after an owner reopen the server refuses an older copy (STALE_COPY); drop it and load the server's answers
+let staling=false;function stale(m){if(staling)return;staling=true;try{localStorage.removeItem(KEY)}catch(e){}T=null;$('test').style.display='none';$('loading').style.display='block';$('msg').textContent=m||'Loading your saved answers...';setTimeout(()=>location.reload(),2500)}
+function push(force){if(!T||(!dirty&&!force))return;dirty=0;try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',order,test,answers:A,i,r:R})}).then(x=>x.json()).then(d=>{if(d&&d.code==='STALE_COPY')stale(d.error)}).catch(()=>{})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
 setInterval(()=>push(),45000);
 function fail(m){$('msg').textContent=m;$('sub').textContent='';if(inBundle)$('msg').insertAdjacentHTML('afterend',backLink())}
@@ -500,10 +502,11 @@ async function submit(){
  if(bad.length){i=bad[0];review=true;save();render();window.scrollTo(0,0);alertBox(`We can't read your answer to question${bad.length>1?'s':''} ${bad.map(k=>k+1).join(', ')}. Please fix ${bad.length>1?'them':'it'} (or clear ${bad.length>1?'them':'it'}) before finishing.`);return}
  $('rev').innerHTML='';b.disabled=true;b.textContent='Marking...';
  try{
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,test,answers:A})});
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,test,answers:A,r:R})});
   const d=await r.json();
   if(d.bundle)inBundle=true;
   if(d.report){show(d.report,d.delivery);try{localStorage.removeItem(KEY)}catch(e){}return}
+  if(d.code==='STALE_COPY')return stale(d.error);
   if(d.code==='INVALID_ANSWERS'&&d.errors&&d.errors.length){const qs=[...new Set(d.errors.map(x=>x.q).filter(Boolean))];b.disabled=false;updNext();if(qs.length){i=qs[0]-1;render()}alertBox(`${d.error} Question${qs.length>1?'s':''}: ${qs.join(', ')}.`);return}
   if(d.error){b.disabled=false;b.textContent='Try again';alertBox(d.error);return}
  }catch(e){b.disabled=false;b.textContent='Try again';alertBox('We could not reach the marking service. Check your connection and press again. Your answers are saved.')}
@@ -537,7 +540,9 @@ async function start(){
   T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(d.closesText&&!inBundle?` Please finish by ${d.closesText}.`:'');if(inBundle){const o=document.getElementById('topback');if(o)o.remove();$('sub').insertAdjacentHTML('afterend','<div id="topback">'+backLink()+'</div>')}
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   const n=x=>x&&x.A?x.A.filter(a=>a&&a.v&&a.v.some(v=>v!==null&&v!=='')).length:-1;
-  if(d.progress&&n(d.progress)>n(s))s=d.progress;
+  if(d.progress&&d.progress.r&&(!s||s.r!==d.progress.r))s=d.progress; // v3.7.5: reopened by the owner, the server's answers win
+  else if(d.progress&&n(d.progress)>n(s))s=d.progress;
+  R=d.progress&&d.progress.r||null;
   A=s&&s.A&&s.A.length==T.Q.length?s.A:T.Q.map(q=>({v:q.p.map(()=>null),c:null}));i=s?Math.min(s.i||0,T.Q.length-1):0;
   $('loading').style.display='none';$('test').style.display='block';render();
  }catch(e){fail('We could not load your test. Check your connection and refresh the page.')}
