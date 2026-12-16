@@ -116,7 +116,7 @@ footer{border-top:1px solid var(--line);margin-top:30px}
 .mt .st{font-size:13px;font-weight:600;border-radius:999px;padding:3px 12px;flex:none;color:#fff;background:var(--field)}
 .mt .st.started{background:var(--a);color:#2a1c00}.mt .st.done{background:var(--g)}
 .mt .pp{font-size:13px;color:var(--mute);font-weight:600;margin:12px 0 6px}
-.backl{display:inline-block;margin-top:14px;font-weight:600;color:inherit}
+.backl{display:inline-block;margin-top:14px;padding:10px 18px;min-height:44px;border-radius:22px;border:2px solid var(--ink);font-weight:600;color:inherit;text-decoration:none;background:var(--bg)}.backl:hover,.backl:focus-visible{background:var(--ink);color:var(--bg)}
 .msg{font-size:18px}
 </style>
 </head>
@@ -436,7 +436,7 @@ const order=(QS.get('order')||'').trim(),test=(QS.get('test')||'').trim().slice(
 const KEY='rt_'+order+(test?'_'+test:'');
 const home='?order='+encodeURIComponent(order);
 let inBundle=false;
-const backLink=()=>inBundle?`<a class="backl" href="${home}">Back to my tests</a>`:'';
+const backLink=()=>inBundle?`<a class="backl" href="${home}">&larr; Back to my tests</a>`:'';
 let T,A,i=0,review=false;
 let dirty=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i}))}catch(e){}dirty++}
@@ -479,7 +479,12 @@ function render(){
  $('q').innerHTML=h;math($('q'));$('pos').textContent=`Question ${i+1} of ${N}`;counts();
  $('back').disabled=i==0;updNext();
 }
-$('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render()}});
+$('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render();autoNext()}});
+// I-01 (Rich, 16 Dec): tapping Sure / Unsure / Guess on an answered question also moves on (Back still goes back).
+// Never finishes the test by itself: on the last question, or when nothing is left unanswered in review, it stays put.
+let autoT=null;function autoNext(){clearTimeout(autoT);if(!has(A[i]))return;const k=i,N=T.Q.length;autoT=setTimeout(()=>{if(i!==k)return;
+ if(!review){if(i<N-1){i++;save();render();window.scrollTo(0,0);if(i%3==0)push()}return}
+ const j=nextUn(i);if(j!==null&&j!==i){i=j;save();render();window.scrollTo(0,0)}},350)}
 $('q').addEventListener('input',e=>{if(e.target.matches('input')){const j=+e.target.dataset.j;A[i].v[j]=e.target.value;save();counts();const b=$('e'+i+'_'+j);if(b&&!e.target.value.trim()){b.textContent='';e.target.setAttribute('aria-invalid','false')}}});
 $('q').addEventListener('focusout',e=>{if(e.target.matches('input')){const j=+e.target.dataset.j,m=numMsg(e.target.value,T.Q[i].p[j].f),b=$('e'+i+'_'+j);if(b)b.textContent=m;e.target.setAttribute('aria-invalid',String(!!m))}});
 function unreadable(){const u=[];A.forEach((x,k)=>T.Q[k].p.forEach((p,j)=>{if(p.k!='m'&&numMsg(x.v[j],p.f))u.push(k)}));return [...new Set(u)]}
@@ -529,7 +534,7 @@ async function start(){
   if(d.done&&d.report){$('title').textContent=d.report.title+' Readiness Test';$('sub').textContent='You have finished this test. Here is your report.';return show(d.report,d.delivery)}
   if(d.error)return fail(d.error);
   if(d.bundle&&d.bundle.tests)return myTests(d.bundle);
-  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(d.closesText&&!inBundle?` Please finish by ${d.closesText}.`:'');if(inBundle)$('sub').insertAdjacentHTML('beforeend',' '+backLink());
+  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(d.closesText&&!inBundle?` Please finish by ${d.closesText}.`:'');if(inBundle){const o=document.getElementById('topback');if(o)o.remove();$('sub').insertAdjacentHTML('afterend','<div id="topback">'+backLink()+'</div>')}
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   const n=x=>x&&x.A?x.A.filter(a=>a&&a.v&&a.v.some(v=>v!==null&&v!=='')).length:-1;
   if(d.progress&&n(d.progress)>n(s))s=d.progress;
