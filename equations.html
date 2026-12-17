@@ -97,6 +97,7 @@ a.gl:hover,a.gl:focus{box-shadow:0 0 0 2px var(--gold) inset;outline:none}
   <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input type="search" id="tq" placeholder="Search all topics" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search all topics"><button class="clr hidden" id="tqclr" type="button" aria-label="Clear the search">&times;</button></div>
   <div class="frow"><span class="lab">Level</span><div class="seg" id="flev"></div></div>
   <div class="frow"><span class="lab">Subject</span><div class="seg" id="fsub"></div></div>
+  <div class="frow hidden" id="fbrdrow"><span class="lab">Board</span><div class="seg" id="fbrd"></div></div>
   <div class="hint" id="tqinfo"></div>
 </div>
 <div id="body"></div>
@@ -320,12 +321,16 @@ function draw(){const P=load("flashcards:player");
 // topic search (14 Dec 2026): search every flashCards topic - GCSE and A-level, every subject and board - by name, with
 // Level (GCSE / A-level) and Subject (Biology / Chemistry / Physics) buttons. While a search or filter is on, the page
 // shows the matching topics instead of 'My course' (which stays saved); clear both to go back.
-let TQ="",FLEV="all",FSUB="all";
+// Board (17 Dec 2026): with Level on A-level and a subject that has OCR packs (or All), a Board row (All / AQA / OCR)
+// narrows the A-level topics to one exam board. Picking AQA or OCR for one subject also saves it as that subject's board.
+let TQ="",FLEV="all",FSUB="all",FBRD="all";
 function tnorm(t){return String(t).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2018\u2019]/g,"'").toLowerCase().replace(/\s+/g," ")}
 function fsOn(){return !!TQ||FLEV!=="all"||FSUB!=="all"}
+function fbShow(){return FLEV==="alevel"&&(FSUB==="all"?DATA.flashcards.some(d=>d.alevel&&d.board==="OCR"):hasOcr(FSUB))}
+function fbOn(){return fbShow()&&FBRD!=="all"}
 function fsHead(d){return d.alevel?(d.board==="OCR"?"OCR":"AQA")+" A-level "+d.tag:"GCSE "+d.tag}
 function fsList(){const w=tnorm(TQ).split(" ").filter(Boolean);
-  return DATA.flashcards.filter(d=>(FLEV==="all"||(FLEV==="alevel")===!!d.alevel)&&(FSUB==="all"||d.tag===FSUB)&&
+  return DATA.flashcards.filter(d=>(FLEV==="all"||(FLEV==="alevel")===!!d.alevel)&&(FSUB==="all"||d.tag===FSUB)&&(!fbOn()||(d.board||"AQA")===FBRD)&&
     w.every(x=>tnorm([d.title,d.tag,d.group,d.level,d.opt,d.alevel?"a-level alevel a level "+(d.board||"AQA"):"gcse "+(d.seponly?"separate":"combined separate")].join(" ")).indexOf(x)>=0))}
 function fsResults(){const L=fsList().map(d=>Object.assign({},d,{_g:fsHead(d)}));
   return L.length?grpHtml(L,"_g"):'<div class="panel" style="color:var(--muted)">No topics match'+(TQ?' &quot;'+esc(TQ)+'&quot;':'')+'. Try another word, or set Level and Subject back to <b>All</b>.</div>'}
@@ -334,8 +339,10 @@ function fsDraw(){const fp=META.page==="flashcards";$("fsearch").classList.toggl
     [...$(id).children].forEach(b=>b.onclick=()=>{fn(b.dataset.v);fsDraw();draw();if(typeof postH==="function")postH()})};
   seg("flev",FLEV,[["all","All"],["gcse","GCSE"],["alevel","A-level"]],v=>FLEV=v);
   seg("fsub",FSUB,[["all","All"],["Biology","Biology"],["Chemistry","Chemistry"],["Physics","Physics"]],v=>FSUB=v);
+  $("fbrdrow").classList.toggle("hidden",!fbShow());
+  if(fbShow())seg("fbrd",FBRD,[["all","All"],["AQA","AQA"],["OCR","OCR"]],v=>{FBRD=v;if(v!=="all"&&FSUB!=="all")try{const o=JSON.parse(localStorage.getItem("flashcards:alboard")||"{}")||{};o[FSUB]=v;localStorage.setItem("flashcards:alboard",JSON.stringify(o))}catch(e){}});
   $("tqclr").classList.toggle("hidden",!TQ);
-  const n=fsOn()?fsList().length:0;$("tqinfo").innerHTML=fsOn()?(n?"<b>"+n+"</b> "+(n===1?"topic":"topics")+" - showing every exam board and course. Clear the search and set both to <b>All</b> to go back to My course.":""):""}
+  const n=fsOn()?fsList().length:0;$("tqinfo").innerHTML=fsOn()?(n?"<b>"+n+"</b> "+(n===1?"topic":"topics")+(fbOn()?" - showing "+FBRD+" A-level only. Clear the search and set Level and Subject to <b>All</b> to go back to My course.":" - showing every exam board and course. Clear the search and set both to <b>All</b> to go back to My course."):""):""}
 if(META.page==="flashcards"){
   $("tq").addEventListener("input",()=>{TQ=$("tq").value.trim();fsDraw();draw();if(typeof postH==="function")postH()});
   $("tq").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("tq").blur()}else if(e.key==="Escape"){$("tq").value="";TQ="";fsDraw();draw()}});
