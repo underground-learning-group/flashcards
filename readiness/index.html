@@ -517,7 +517,8 @@ async function submit(){
 }
 function alertBox(m){let p=$('err');if(!p){p=document.createElement('p');p.id='err';p.className='msg';$('test').querySelector('.wrap').appendChild(p)}p.textContent=m}
 function show(r,dl){
- $('rtitle').textContent='Your '+r.title+' report';$('dlv').innerHTML=dl&&dl.message?`<span class="dl">${esc(dl.message)}</span>`:''; // R12B-01: no delivery claim without the server's recorded state$('verdict').textContent=r.verdict;$('vline').textContent=r.line;
+ $('rtitle').textContent='Your '+r.title+' report';$('dlv').innerHTML=dl&&dl.message?`<span class="dl">${esc(dl.message)}</span>`:''; // R12B-01: no delivery claim without the server's recorded state
+ $('verdict').textContent=r.verdict;$('vline').textContent=r.line;
  $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].concat(r.omitted?[[r.omitted,'not answered']]:[]).map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
  const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
  $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${esc(s.name)}</h3><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}</p></div>`).join('');
