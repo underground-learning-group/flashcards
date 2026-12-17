@@ -98,3 +98,12 @@ root.className='ulg-shop';
 root.addEventListener('click',function(e){var b=e.target.closest('.sp-chip');if(!b)return;S[b.dataset.k]=b.dataset.v;var y=root.getBoundingClientRect().top;render();var n=root.getBoundingClientRect().top;if(n!==y)window.scrollBy(0,n-y)});
 render();
 })();
+/* Sample report link: adds "See a full sample report" under the small sample card on the Weebly page (no paste needed). */
+(function(){
+function add(){var c=document.querySelector('.ulg-rt-report');if(!c||c.querySelector('.ulg-rt-samplelink'))return;
+ var a=document.createElement('a');a.className='ulg-rt-samplelink';a.href='https://games.undergroundlearning.com/readiness/sample/';a.target='_blank';a.rel='noopener';
+ a.textContent='See a full sample report \u2192';
+ a.setAttribute('style','display:block;margin-top:14px;font-weight:700;color:#3e8e89;text-decoration:underline;text-underline-offset:3px');
+ c.appendChild(a)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+})();

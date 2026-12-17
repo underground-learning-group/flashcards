@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample report: Higher Algebra 1 Readiness Test | Underground Learning</title>
+<meta name="description" content="A sample GCSE Maths Readiness Test report: red, amber or green for every skill, sure-but-wrong answers, what to practise and the follow-up sheets.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+.katex{font-size:1.08em}.opt .katex{font-size:1.12em}.qt .katex-display{margin:.5em 0;text-align:left}.qt .katex-display>.katex{text-align:left}
+
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1520);--ink:light-dark(#0D1B2A,#e9eef4);--mute:light-dark(#51627a,#9fb0c2);
+--field:light-dark(#0D1B2A,#13263b);--onf:#ffffff;--acc:#D4AF37;--onacc:#0D1B2A;--teal:#3E8E89;--card:light-dark(#f5f6f2,#142234);--line:light-dark(#dcdfd6,#2a3b52);
+--r:#d7263d;--a:#f0a202;--g:#1f9d55;--rb:light-dark(#fde8eb,#3a1a1f);--ab:light-dark(#fff4dc,#3a2e12);--gb:light-dark(#e2f5ea,#123222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,Outfit,Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
+.wrap{max-width:860px;margin:0 auto}
+header{background:var(--field);color:var(--onf);border-bottom:4px solid var(--acc)}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 14px;text-decoration:none;color:var(--acc);font:600 13px/1 Montserrat,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.brand svg{flex:none}
+footer .brand{display:inline-flex;vertical-align:middle;margin:0 8px 0 0}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{margin:.6em 0 0;max-width:60ch;opacity:.92}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-weight:500}
+.facts b{font-family:Outfit,sans-serif;font-size:22px;margin-right:4px}
+.price{background:var(--acc);color:var(--onacc);border-radius:8px;padding:2px 10px}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+header .note{color:var(--onf);opacity:.75}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;font-size:14px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);margin-top:16px}
+.qn{font-family:Outfit,sans-serif;font-size:15px;color:var(--mute)}
+.qt{font-size:19px;margin:.3em 0 .8em}
+.qt table.dt{border-collapse:collapse;margin:.6em 0;font-size:17px}.qt .dt td,.qt .dt th{border:1px solid var(--line);padding:5px 12px;text-align:center}.qt .dt th{background:rgba(127,127,127,.1);font-weight:600}
+@media(max-width:520px){.qt table.dt{display:block;overflow-x:auto;max-width:100%}.qt .dt td,.qt .dt th{padding:4px 6px;font-size:15px}}
+.part{margin-top:18px}
+.plab{font-weight:600;margin-bottom:6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.opt .l{font-family:Outfit,sans-serif;font-weight:600;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none}
+.opt[aria-pressed=true]{border-color:var(--field)}
+:root[data-theme=dark] .opt[aria-pressed=true]{border-color:var(--acc)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .opt[aria-pressed=true]{border-color:var(--acc)}:root:not([data-theme=light]) .btn{border-color:var(--acc)}}
+.opt[aria-pressed=true] .l{background:var(--field);color:#fff}
+.num{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.num input{font:inherit;font-size:18px;width:160px;min-height:48px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.num input:focus,.opt:focus-visible,.btn:focus-visible,.conf button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.form{font-size:14px;color:var(--mute)}
+.bad{font-size:14px;color:var(--r);margin:4px 0 0;font-weight:600}
+.num input[aria-invalid=true]{border-color:var(--r)}
+.rv{background:var(--card);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+.rv .qt{font-size:16px;margin:4px 0 8px}
+.rv p{margin:4px 0;font-size:15px}
+.dl{border-left:4px solid var(--a);padding:8px 12px;background:var(--card);border-radius:0 10px 10px 0}
+.conf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.conf span{font-weight:500;margin-right:4px}
+.conf button{min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid var(--line);background:var(--bg)}
+.conf button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.06);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.nav .in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#test{padding-bottom:110px}
+.rev{background:var(--bg);border:2px solid var(--acc);border-radius:12px;padding:12px 16px;margin:0 0 16px}
+.rev p{margin:0 0 8px;font-weight:600}
+.rev .chips{display:flex;flex-wrap:wrap;gap:6px}
+.rev .chips button{min-height:38px;min-width:46px;border-radius:19px;border:2px solid var(--line);background:var(--bg);font-weight:600}
+.rev .chips button[aria-current=true]{border-color:var(--acc)}
+.rev .any{background:none;border:0;padding:0;margin-top:10px;text-decoration:underline;color:var(--mute);font-size:14px}
+.btn{min-height:46px;padding:10px 22px;border-radius:10px;border:2px solid var(--field);background:var(--bg);font-weight:600}
+.btn.go{background:var(--field);color:#fff}
+.btn.hot{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.btn:disabled{opacity:.4;cursor:default}
+.lines{font-family:Inter,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:0 0 12px}
+.lines div{padding:3px 0}.lines b{display:inline-block;width:64px;color:var(--mute);font-weight:500}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;margin:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.rect{display:block;margin:4px 0 10px;width:100%;max-width:340px}
+.skip{font-size:14px;color:var(--mute);margin-top:14px}
+.skip button{background:none;border:0;padding:0;text-decoration:underline;color:var(--ink)}
+#report{display:none}
+.good{background:#ecf4f3;border-left:4px solid #1f9d55;border-radius:8px;padding:12px 16px;margin:16px 0}.good:empty{display:none}.good ul{margin:6px 0 0;padding-left:20px}.good li{margin-bottom:4px}
+.verdict{font-size:clamp(26px,4vw,38px);margin:4px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.kpi{background:var(--card);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-family:Outfit,sans-serif;font-size:30px;line-height:1.1}
+.kpi span{font-size:14px;color:var(--mute)}
+h2{font-size:26px;margin:34px 0 12px}
+.skill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 16px;border-radius:12px;margin-bottom:10px;align-items:center}
+.skill.R{background:var(--rb)}.skill.A{background:var(--ab)}.skill.G{background:var(--gb)}
+.skill h3{font-size:18px}
+.tag{font-weight:600;font-size:14px;padding:3px 12px;border-radius:14px;color:#fff}
+.R .tag{background:var(--r)}.A .tag{background:var(--a);color:#2a1c00}.G .tag{background:var(--g)}
+.skill .bar{grid-column:1/-1;background:light-dark(#ffffffaa,#00000040)}
+.R .bar i{background:var(--r)}.A .bar i{background:var(--a)}.G .bar i{background:var(--g)}
+.skill p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
+.fix{list-style:none;padding:0;margin:0}
+.fix li{border-left:4px solid var(--r);background:var(--card);border-radius:0 10px 10px 0;padding:12px 16px;margin-bottom:10px}
+.fix.u li{border-color:var(--a)}
+.fix b{font-family:Outfit,sans-serif}
+.fix small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.steps{padding-left:1.2em}.steps li{margin-bottom:6px}
+footer{border-top:1px solid var(--line);margin-top:30px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+#test,#report,#mytests{display:none}
+.mt h2{font-size:20px;margin:26px 0 8px}
+.mt a.t{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:10px 14px;margin-bottom:8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-decoration:none;font-weight:500}
+.mt a.t:hover,.mt a.t:focus-visible{border-color:var(--field);outline:none}
+.mt .st{font-size:13px;font-weight:600;border-radius:999px;padding:3px 12px;flex:none;color:#fff;background:var(--field)}
+.mt .st.started{background:var(--a);color:#2a1c00}.mt .st.done{background:var(--g)}
+.mt .pp{font-size:13px;color:var(--mute);font-weight:600;margin:12px 0 6px}
+.backl{display:inline-block;margin-top:14px;padding:10px 18px;min-height:44px;border-radius:22px;border:2px solid var(--ink);font-weight:600;color:inherit;text-decoration:none;background:var(--bg)}.backl:hover,.backl:focus-visible{background:var(--ink);color:var(--bg)}
+.msg{font-size:18px}
+.sbn{background:var(--acc);color:var(--onacc);font-weight:600;text-align:center;padding:10px 16px;font-size:15px}
+.cta{background:var(--card);border:2px solid var(--acc);border-radius:12px;padding:18px 20px;margin:28px 0 0}.cta h2{margin:0 0 8px}
+.cta a.go{display:inline-block;margin-top:10px;padding:12px 22px;border-radius:24px;background:var(--acc);color:var(--onacc);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="sbn">Sample report. The student and the answers are made up, so you can see what every buyer gets.</div>
+<header class="band">
+  <div class="wrap">
+    <a class="brand" href="https://www.undergroundlearning.com"><svg viewBox="-1 -1 2 2" width="36" height="36" aria-hidden="true"><circle r="1" fill="#1A222F" stroke="#E7B633" stroke-width="0.06"/><path d="M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26" fill="none" stroke="#E7B633" stroke-width="0.26"/><polygon points="0.08,-0.25 0.64,-0.25 0.36,-0.64" fill="#E7B633"/></svg>Underground Learning</a>
+    <h1 id="title">Readiness Test</h1>
+    <p id="sub">Loading your test...</p>
+  </div>
+</header>
+<main class="band" id="loading"><div class="wrap"><p class="msg" id="msg">Loading your test...</p></div></main>
+<main class="band" id="test">
+  <div class="wrap">
+    <div class="top"><span id="pos"></span><span id="done"></span></div>
+    <div class="bar"><i id="prog" style="width:0"></i></div>
+    <div id="rev"></div>
+    <div class="card" id="q"></div>
+    <div class="nav"><div class="in">
+      <button class="btn" id="back">Back</button>
+      <button class="btn go" id="next">Next</button>
+    </div></div>
+    <p class="note">Your answers are saved as you go, so you can close the page and come back to this link later, on any device.</p>
+  </div>
+</main>
+<main class="band" id="mytests"><div class="wrap mt" id="mtlist"></div></main>
+<section class="band" id="report">
+  <div class="wrap">
+    <p class="qn" id="rtitle"></p>
+    <h1 class="verdict" id="verdict"></h1>
+    <p id="vline"></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="good" id="good"></div>
+    <h2>Skill by skill</h2>
+    <div id="skills"></div>
+    <div id="lists"></div>
+    <div id="prac"></div>
+    <h2>Next steps</h2>
+    <ol class="steps" id="steps"></ol>
+    <div class="good" id="close"></div>
+    <div id="review"></div>
+    <p class="note" id="dlv"></p>
+    <p id="rback"></p>
+    <div class="cta"><h2>Want this for your child?</h2><p>30 questions on one topic, about 40 minutes. The report appears as soon as they finish, and it's emailed with 6 follow-up sheets matched to their level. &pound;7 a test.</p><a class="go" href="https://www.undergroundlearning.com/readiness-tests.html">Choose a test</a></div>
+  </div>
+</section>
+<footer class="band"><div class="wrap note"><span class="brand"><svg viewBox="-1 -1 2 2" width="22" height="22" aria-hidden="true"><circle r="1" fill="#1A222F" stroke="#E7B633" stroke-width="0.06"/><path d="M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26" fill="none" stroke="#E7B633" stroke-width="0.26"/><polygon points="0.08,-0.25 0.64,-0.25 0.36,-0.64" fill="#E7B633"/></svg></span>Underground Learning &middot; <a href="https://www.undergroundlearning.com">undergroundlearning.com</a> &middot; <a href="../../privacy.html">Privacy</a></div></footer>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbw2Gg2beVec6MOxPi5zUZQkeXaWUMc1a9ABPMwepEXTpGhhmGZzjScAeXui_Q69Fv4/exec';
+const L='ABCD',C={S:'Sure',U:'Unsure',G:'Guess'};
+const $=id=>document.getElementById(id);
+const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}};
+
+const said=(a,c)=>c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Typed answers: the server's own Num.gs is embedded below (R12B-05), so the page and the server can never
+// disagree about what is readable. numMsg returns '' for blank or readable, else a message.
+const NUMRX=null; // v3 kept a copy of the grammar here; v3.1 uses Num.gs itself
+/* NUM:BEGIN (generated from Num.gs by tools/sync_page_num.py - do not edit here) */
+/**
+ * ULG Readiness Tests - strict numeric parsing and answer checking (v3, Dec 2026).
+ * SYS-001 strict grammar, SYS-011 answerSpec (exact / rounded dp / rounded sf / measurement).
+ * v3.1 (Step 12B): R12B-05 matched brackets in standard form, one documented grammar for £ and % and signs,
+ *   tabs/newlines inside an answer refused, bad mixed numbers coded MIXED; R12B-04 explicit decimal form
+ *   (standard form no longer counts as a decimal; wrong form is FORM, never a misconception).
+ * The page embeds THIS FILE unchanged (tools/sync_page_num.py), so the browser and the server share one grammar.
+ *
+ * Grammar (after trimming outer whitespace and normalising Unicode minus signs and no-break/thin spaces):
+ *   [sign] [unit-prefix] [sign] number [unit-suffix]     where
+ *   unit-prefix = one '£' (only when the field label shows £); unit-suffix = one '%' (only when the label shows %);
+ *   at most ONE sign in total; spaces allowed around the symbols; tabs and newlines inside are refused;
+ *   number = integer | grouped thousands (comma or single spaces) [.digits] | decimal (incl. .5 and 5.) |
+ *            a/b | w a/b (mixed, 0 < a < b) | m e[+-]k | m x 10^k | m x 10^(k) | m x 10⁻ᵏ   with |k| <= 30.
+ * Pure functions: no Apps Script services, so the same file runs in the offline tests.
+ * Exact arithmetic with BigInt rationals; nothing is ever evaluated as an expression.
+ */
+var NUM = (function () {
+  // Apps Script's editor refuses BigInt literal syntax (a number followed by n), so BigInt constants are made with BigInt() (v3.7.1).
+  var B0 = BigInt(0), B1 = BigInt(1), B2 = BigInt(2), B10 = BigInt(10);
+  var MAX_LEN = 40, MAX_EXP = 30;
+
+  // ---------- exact rationals ----------
+  function gcd(a, b) { a = a < B0 ? -a : a; b = b < B0 ? -b : b; while (b) { var t = a % b; a = b; b = t; } return a; }
+  function Q(n, d) {
+    if (d === undefined) d = B1;
+    if (d === B0) throw new Error('zero denominator');
+    if (d < B0) { n = -n; d = -d; }
+    var g = gcd(n, d) || B1; return { n: n / g, d: d / g };
+  }
+  function eq(a, b) { return a.n === b.n && a.d === b.d; }
+  function sub(a, b) { return Q(a.n * b.d - b.n * a.d, a.d * b.d); }
+  function abs(a) { return { n: a.n < B0 ? -a.n : a.n, d: a.d }; }
+  function cmp(a, b) { var x = a.n * b.d - b.n * a.d; return x < B0 ? -1 : x > B0 ? 1 : 0; }
+  function pow10(k) { var p = B1; for (var i = 0; i < k; i++) p *= B10; return p; }
+  function toNumber(a) { return Number(a.n) / Number(a.d); }
+  // round half away from zero to k decimal places (decimal arithmetic, never floating point)
+  function roundDp(a, k) {
+    var s = a.n < B0 ? -B1 : B1, n = (a.n < B0 ? -a.n : a.n) * pow10(k), q = n / a.d, r = n % a.d;
+    if (r * B2 >= a.d) q += B1;
+    return Q(s * q, pow10(k));
+  }
+  // round to k significant figures
+  function roundSf(a, k) {
+    if (a.n === B0) return a;
+    var m = abs(a), e = 0; // find e with 10^e <= m < 10^(e+1)
+    while (cmp(m, Q(pow10(e + 1))) >= 0) e++;
+    while (cmp(m, Q(B1, pow10(-e))) < 0 && e > -MAX_EXP * 2) e--;
+    var dp = k - 1 - e;
+    if (dp >= 0) return roundDp(a, dp);
+    var f = pow10(-dp), scaled = roundDp(Q(a.n, a.d * f), 0); return Q(scaled.n * f, scaled.d);
+  }
+  function toDec(a, maxDp) { // exact rational -> decimal string if it terminates within maxDp, else null
+    for (var k = 0; k <= (maxDp || 12); k++) { var r = roundDp(a, k); if (eq(r, a)) return fmt(a, k); }
+    return null;
+  }
+  function fmt(a, k) { // a must be exact at k dp
+    var neg = a.n < B0, n = (neg ? -a.n : a.n) * pow10(k) / a.d, s = n.toString();
+    if (k > 0) { while (s.length <= k) s = '0' + s; s = s.slice(0, -k) + '.' + s.slice(-k); }
+    return (neg && n !== B0 ? '-' : '') + s;
+  }
+  // nearest fraction with denominator <= maxD (continued fractions), for legacy float keys only
+  function approx(x, maxD) {
+    var h0 = B0, h1 = B1, k0 = B1, k1 = B0, v = x, i;
+    for (i = 0; i < 40; i++) {
+      var ai = Math.floor(v), a = BigInt(ai), h2 = a * h1 + h0, k2 = a * k1 + k0;
+      if (k2 > BigInt(maxD)) break;
+      h0 = h1; h1 = h2; k0 = k1; k1 = k2;
+      if (Math.abs(v - ai) < 1e-12) break; v = 1 / (v - ai);
+    }
+    return Q(h1, k1);
+  }
+
+  // ---------- parsing ----------
+  var SUPMAP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
+  var RX = {
+    integer: /^([+-]?)(\d+)$/,
+    grouped: /^([+-]?)(\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+)(?:\.(\d+))?$/,
+    decimal: /^([+-]?)(\d*)\.(\d*)$/,
+    fraction: /^([+-]?)(\d+)\s*\/\s*(\d+)$/,
+    mixed: /^([+-]?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/,
+    sci: /^([+-]?)(\d+(?:\.\d*)?|\.\d+)[eE]([+-]?\d{1,3})$/,
+    stdform: /^([+-]?)(\d+(?:\.\d*)?|\.\d+)\s*[×xX*]\s*10\s*\^\s*(?:\(\s*([+-]?\d{1,3})\s*\)|([+-]?\d{1,3}))$/ // R12B-05: brackets must pair
+  };
+  function sigFigs(digits) { // digits of a plain number without sign or point, plus where the point was
+    return digits;
+  }
+  // options: {pre: ['£'], post: ['%']} unit symbols that the field label already shows and may be typed
+  function parse(raw, opt) {
+    if (raw === null || raw === undefined) return { status: 'blank' };
+    if (typeof raw !== 'string') return { status: 'invalid', code: 'TYPE' };
+    var s = raw.replace(/[\u00a0\u2007\u2009\u202f]/g, ' ').trim();
+    if (!s) return { status: 'blank' };
+    if (s.length > MAX_LEN) return { status: 'invalid', code: 'TOO_LONG', raw: raw.slice(0, MAX_LEN) };
+    if (/[^\S ]/.test(s)) return { status: 'invalid', code: 'SYNTAX', raw: raw }; // R12B-05: tab/newline inside an answer
+    s = s.replace(/[\u2212\u2012\u2013\u2014\ufe63\uff0d]/g, '-').replace(/ {2,}/g, ' ');
+    s = s.replace(/10([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/, function (_, e) { return '10^' + e.split('').map(function (c) { return SUPMAP[c]; }).join(''); });
+    opt = opt || {};
+    // R12B-05 unit symbols: [sign] [£] [sign] number [%], one sign at most, one symbol each, spaces allowed
+    (opt.pre || []).forEach(function (u) {
+      var k = s.charAt(0) === '-' || s.charAt(0) === '+' ? 1 : 0, rest = s.slice(k).replace(/^ /, '');
+      if (rest.indexOf(u) !== 0) return;
+      rest = rest.slice(u.length).replace(/^ /, '');
+      if (k && (rest.charAt(0) === '-' || rest.charAt(0) === '+')) { s = '\u0000'; return; } // two signs
+      s = s.slice(0, k) + rest;
+    });
+    (opt.post || []).forEach(function (u) { if (s.slice(-u.length) === u) s = s.slice(0, -u.length).replace(/ $/, ''); });
+    var m, sign, v, out;
+    function res(form, q, extra) { var o = { status: 'valid', form: form, q: q, raw: raw }; for (var k in extra) o[k] = extra[k]; return o; }
+    function neg(sg, q) { return sg === '-' ? Q(-q.n, q.d) : q; }
+    if ((m = RX.integer.exec(s))) {
+      var d = m[2].replace(/^0+(?=\d)/, '');
+      return res('integer', neg(m[1], Q(BigInt(m[2]))), { dp: 0, sf: intSf(d) });
+    }
+    if ((m = RX.grouped.exec(s))) {
+      var ip = m[2].replace(/[ ,]/g, ''), fp = m[3] || '';
+      return res(fp ? 'decimal' : 'integer', neg(m[1], Q(BigInt(ip + fp), pow10(fp.length))), fp ? { dp: fp.length, sf: decSf(ip, fp) } : { dp: 0, sf: intSf(ip.replace(/^0+(?=\d)/, '')) });
+    }
+    if ((m = RX.decimal.exec(s))) {
+      if (!m[2] && !m[3]) return { status: 'invalid', code: 'SYNTAX', raw: raw };
+      var fp2 = m[3];
+      return res('decimal', neg(m[1], Q(BigInt((m[2] || '0') + fp2), pow10(fp2.length))), { dp: fp2.length, sf: decSf(m[2] || '0', fp2) });
+    }
+    if ((m = RX.fraction.exec(s))) {
+      if (BigInt(m[3]) === B0) return { status: 'invalid', code: 'ZERO_DENOMINATOR', raw: raw };
+      return res('fraction', neg(m[1], Q(BigInt(m[2]), BigInt(m[3]))), { lowest: gcd(BigInt(m[2]), BigInt(m[3])) === B1 });
+    }
+    if ((m = RX.mixed.exec(s))) {
+      var w = BigInt(m[2]), nn = BigInt(m[3]), dd = BigInt(m[4]);
+      if (dd === B0) return { status: 'invalid', code: 'ZERO_DENOMINATOR', raw: raw };
+      if (nn === B0 || nn >= dd) return { status: 'invalid', code: 'MIXED', raw: raw };
+      return res('mixed', neg(m[1], Q(w * dd + nn, dd)), { lowest: gcd(nn, dd) === B1 });
+    }
+    if ((m = RX.sci.exec(s)) || (m = RX.stdform.exec(s))) {
+      var e = parseInt(m[3] !== undefined ? m[3] : m[4], 10); if (Math.abs(e) > MAX_EXP) return { status: 'invalid', code: 'OUT_OF_RANGE', raw: raw };
+      var mant = m[2], parts = mant.split('.'), mi = parts[0] || '0', mf = parts[1] || '';
+      var q = Q(BigInt(mi + mf), pow10(mf.length));
+      q = e >= 0 ? Q(q.n * pow10(e), q.d) : Q(q.n, q.d * pow10(-e));
+      var mv = Number(mant), std = mv >= 1 && mv < 10;
+      return res('standard', neg(m[1], q), { sf: decSf(mi, mf), standard: std });
+    }
+    return { status: 'invalid', code: /[a-df-wyzA-DF-WYZ£$%°]/.test(s) ? 'UNITS_OR_LETTERS' : 'SYNTAX', raw: raw };
+  }
+  function intSf(d) { // "50000" -> {min:1,max:5}; "0" -> {min:1,max:1}
+    if (/^0+$/.test(d)) return { min: 1, max: 1 };
+    var t = d.replace(/0+$/, ''); return { min: t.length, max: d.length };
+  }
+  function decSf(ip, fp) { // significant figures of a decimal written ip.fp (trailing zeros count)
+    var all = (ip + fp).replace(/^0+/, '');
+    if (!all) return { min: Math.max(fp.length, 1), max: Math.max(fp.length, 1) }; // 0.00 -> treated as dp precision
+    return { min: all.length, max: all.length };
+  }
+
+  // ---------- answer specs ----------
+  function parseExact(str) { // trusted spec value: integer, decimal or a/b
+    var p = parse(String(str));
+    if (p.status !== 'valid') throw new Error('bad spec value ' + str);
+    return p.q;
+  }
+  function specCheck(spec) { // throws if a spec is malformed (used by bank validation)
+    if (!spec || typeof spec !== 'object') throw new Error('missing answerSpec');
+    var v = parseExact(spec.value);
+    if (spec.mode === 'exact') { (spec.forms || []).forEach(function (f) { if (['fraction', 'decimal', 'integer', 'standard'].indexOf(f) < 0) throw new Error('bad form ' + f); });
+      if (spec.forms && spec.forms.length === 1 && spec.forms[0] === 'decimal' && v.d === B1) throw new Error('decimal-only form with a whole-number key needs an owner decision');
+      if (spec.forms && spec.forms.indexOf('decimal') >= 0 && spec.forms.indexOf('fraction') < 0 && toDec(v, 12) === null) throw new Error('decimal form but the key does not terminate');
+      return true; }
+    if (spec.mode === 'rounded') {
+      if (spec.dp !== undefined) { if (!(spec.dp >= 0 && spec.dp <= 10)) throw new Error('bad dp'); if (!eq(roundDp(v, spec.dp), v)) throw new Error('value ' + spec.value + ' is not at ' + spec.dp + ' dp'); return true; }
+      if (spec.sf !== undefined) { if (!(spec.sf >= 1 && spec.sf <= 10)) throw new Error('bad sf'); if (!eq(roundSf(v, spec.sf), v)) throw new Error('value ' + spec.value + ' is not at ' + spec.sf + ' sf'); return true; }
+      throw new Error('rounded needs dp or sf');
+    }
+    if (spec.mode === 'measurement') { var t = parseExact(spec.absTol); if (t.n <= B0) throw new Error('tolerance must be > 0'); return true; }
+    throw new Error('bad mode ' + spec.mode);
+  }
+  // what the page may know about a part (never the answer): accepted forms only
+  function hint(spec) {
+    if (spec.mode === 'rounded') return spec.dp !== undefined ? { dp: spec.dp } : { sf: spec.sf };
+    if (spec.mode === 'exact' && spec.forms && spec.forms.length === 1 && spec.forms[0] === 'fraction') return { frac: spec.simplest ? 'simplest' : 'required' };
+    if (spec.mode === 'exact' && spec.forms && spec.forms.length === 1 && spec.forms[0] === 'decimal') return { form: 'decimal' };
+    return {};
+  }
+  var FORMWORD = { fraction: 'a fraction', decimal: 'a decimal', integer: 'a whole number', standard: 'standard form' };
+  // lexical form of what was typed (R12B-04: judged from the characters typed, not from the value)
+  function formOf(p) { return p.form === 'mixed' ? 'fraction' : p.form; }
+  // result: {st:'correct'|'wrong'|'blank'|'invalid', code?, note?} - note is our own feedback on form/precision
+  function check(p, spec) {
+    if (p.status !== 'valid') return { st: p.status, code: p.code };
+    var key = parseExact(spec.value), v = p.q;
+    if (spec.mode === 'measurement') return cmp(abs(sub(v, key)), parseExact(spec.absTol)) <= 0 ? { st: 'correct' } : { st: 'wrong' };
+    if (spec.mode === 'exact') {
+      if (!eq(v, key)) return { st: 'wrong' };
+      var forms = spec.forms || [];
+      if (forms.length) {
+        var f = formOf(p); // standard form (1.2e3, 1.2x10^3) is NOT a decimal for a "write as a decimal" item
+        if (forms.indexOf(f) < 0 && !(f === 'integer' && forms.indexOf('fraction') >= 0 && key.d === B1)) return { st: 'wrong', code: 'FORM', note: 'Right value, but the question asks for ' + forms.map(function (x) { return FORMWORD[x]; }).join(' or ') + '.' };
+        if (spec.simplest && (p.form === 'fraction' || p.form === 'mixed') && !p.lowest) return { st: 'wrong', code: 'FORM', note: 'Right value, but the fraction is not in its simplest form.' };
+      }
+      return { st: 'correct' };
+    }
+    // rounded
+    if (spec.dp !== undefined) {
+      var okForm = (p.form === 'decimal' && p.dp === spec.dp) || (spec.dp === 0 && p.form === 'integer');
+      if (eq(v, key) && okForm) return { st: 'correct' };
+      var lex = formOf(p), dpWord = spec.dp + ' decimal place' + (spec.dp === 1 ? '' : 's');
+      if ((lex === 'fraction' || lex === 'standard') && (eq(v, key) || eq(roundDp(v, spec.dp), key)))
+        return { st: 'wrong', code: 'FORM', note: 'Right value, but write it as ' + (spec.dp === 0 ? 'a whole number' : 'a decimal to ' + dpWord) + '.' };
+      if (eq(v, key)) return { st: 'wrong', code: 'PRECISION', note: 'Right value, but give it to exactly ' + spec.dp + ' decimal place' + (spec.dp === 1 ? '' : 's') + '.' };
+      if (eq(roundDp(v, spec.dp), key)) return { st: 'wrong', code: 'PRECISION', note: 'Round your answer to ' + spec.dp + ' decimal place' + (spec.dp === 1 ? '' : 's') + '.' };
+      return { st: 'wrong' };
+    }
+    var sf = p.sf, okSf = sf && sf.min <= spec.sf && spec.sf <= sf.max && p.form !== 'fraction' && p.form !== 'mixed' && !(p.form === 'standard' && !p.standard);
+    if (eq(v, key) && okSf) return { st: 'correct' };
+    if (eq(v, key)) return { st: 'wrong', code: 'PRECISION', note: 'Right value, but give it to exactly ' + spec.sf + ' significant figure' + (spec.sf === 1 ? '' : 's') + '.' };
+    if (eq(roundSf(v, spec.sf), key)) return { st: 'wrong', code: 'PRECISION', note: 'Round your answer to ' + spec.sf + ' significant figure' + (spec.sf === 1 ? '' : 's') + '.' };
+    return { st: 'wrong' };
+  }
+  // Misconception lookup (SYS-011 separate policy). Keys are the bank's wrong values, possibly truncated
+  // repeating decimals (e.g. "10.666667" for 32/3). A value matches a key if it is the same exact value,
+  // or the student's decimal is that key rounded to the student's own number of decimal places.
+  // Returns {why} for one match, {multi:true} for several, {} for none.
+  function mistake(p, m) {
+    if (!m || p.status !== 'valid') return {};
+    var hits = Object.keys(m).filter(function (k) {
+      var kq; try { kq = parseExact(k); } catch (e) { return false; }
+      var dk = (String(k).split('.')[1] || '').length;
+      if (dk >= 4) { var ap = approx(Number(k), 1000); if (cmp(abs(sub(ap, kq)), Q(B1, pow10(dk))) <= 0) kq = ap; }
+      if (eq(p.q, kq)) return true;
+      if (p.form === 'decimal' && p.dp >= 1 && (dk === 0 || p.dp < Math.max(dk, 13)) && eq(roundDp(kq, p.dp), p.q)) return true;
+      return false;
+    });
+    if (hits.length === 1) return { why: m[hits[0]] };
+    if (hits.length > 1) return { multi: true };
+    return {};
+  }
+  // unit symbols already printed by the field label, which a student may also type
+  function unitsFor(label) {
+    var f = String(label || ''), o = { pre: [], post: [] };
+    if (/&pound;|£/.test(f)) o.pre.push('£');
+    if (/%|\\%/.test(f)) o.post.push('%');
+    return o;
+  }
+  return { parse: parse, check: check, formOf: formOf, mistake: mistake, hint: hint, specCheck: specCheck, unitsFor: unitsFor,
+    Q: Q, eq: eq, roundDp: roundDp, roundSf: roundSf, toDec: toDec, approx: approx, parseExact: parseExact, toNumber: toNumber, MAX_LEN: MAX_LEN };
+})();
+
+/* NUM:END */
+const NUMMSG={TOO_LONG:'That is too long. Type just the number.',UNITS_OR_LETTERS:'Type just the number, with no letters or units.',
+ MIXED:'Check this mixed number. It should look like 1 3/4.',ZERO_DENOMINATOR:'A fraction cannot have 0 on the bottom.',
+ OUT_OF_RANGE:'That power of 10 is too big.',TYPE:'Type a number.',
+ SYNTAX:'We can\'t read this as a number. Use digits, a point, a minus sign, or a fraction like 3/4.'};
+function numMsg(raw,label){
+ if(raw==null)return '';const r=NUM.parse(String(raw),NUM.unitsFor(label));if(r.status!=='invalid')return '';
+ if(/^\s*[.+-]\s*$/.test(String(raw)))return 'Type a number.';
+ return NUMMSG[r.code]||NUMMSG.SYNTAX;
+}
+function formLine(p){const h=p.h||{};if(h.dp!==undefined)return `Give your answer to ${h.dp} decimal place${h.dp==1?'':'s'}.`;if(h.sf!==undefined)return `Give your answer to ${h.sf} significant figure${h.sf==1?'':'s'}.`;if(h.frac)return 'Give your answer as a fraction, like 3/4'+(h.frac==='simplest'?', in its simplest form.':'.');if(h.form==='decimal')return 'Give your answer as a decimal, like 0.5.';return ''}
+const QS=new URLSearchParams(location.search);
+const order=(QS.get('order')||'').trim(),test=(QS.get('test')||'').trim().slice(0,40);
+const KEY='rt_'+order+(test?'_'+test:'');
+const home='?order='+encodeURIComponent(order);
+let inBundle=false;
+const backLink=()=>inBundle?`<a class="backl" href="${home}">&larr; Back to my tests</a>`:'';
+let T,A,i=0,review=false,R=null;
+let dirty=0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify({A,i,r:R}))}catch(e){}dirty++}
+// v3.7.5: after an owner reopen the server refuses an older copy (STALE_COPY); drop it and load the server's answers
+let staling=false;function stale(m){if(staling)return;staling=true;try{localStorage.removeItem(KEY)}catch(e){}T=null;$('test').style.display='none';$('loading').style.display='block';$('msg').textContent=m||'Loading your saved answers...';setTimeout(()=>location.reload(),2500)}
+function push(force){if(!T||(!dirty&&!force))return;dirty=0;try{fetch(API,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'save',order,test,answers:A,i,r:R})}).then(x=>x.json()).then(d=>{if(d&&d.code==='STALE_COPY')stale(d.error)}).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')push()});
+setInterval(()=>push(),45000);
+function fail(m){$('msg').textContent=m;$('sub').textContent='';if(inBundle)$('msg').insertAdjacentHTML('afterend',backLink())}
+function myTests(b){
+ $('title').textContent='Your tests';$('sub').textContent=`${b.title}. ${b.tests.length} tests, open until ${b.until}. Take them in any order: each one sends its own report.`;
+ const ST={new:'Start',started:'Carry on',done:'Report sent'},groups=[];
+ b.tests.forEach(t=>{const g=t.subject||'Tests';let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,ts:[]});G.ts.push(t)});
+ const done=b.tests.filter(t=>t.status==='done').length;
+ $('mtlist').innerHTML=`<div class="top"><span>${done} of ${b.tests.length} done</span></div><div class="bar"><i style="width:${done/b.tests.length*100}%"></i></div>`+groups.map(G=>`<h2>${esc(G.g)}</h2>`+G.ts.map((t,k)=>(t.paper&&(k==0||G.ts[k-1].paper!==t.paper)?`<div class="pp">Paper ${esc(t.paper)}</div>`:'')+`<a class="t" href="${home}&amp;test=${encodeURIComponent(t.id)}"><span>${esc(t.title)}</span><span class="st ${esc(t.status)}">${ST[t.status]||'Start'}</span></a>`).join('')).join('')+'<p class="note">Bookmark this page or keep the email we sent you: this link opens your tests on any device.</p>';
+ $('loading').style.display='none';$('mytests').style.display='block';
+}
+function answered(){return A.filter(x=>x.v.some(v=>v!==null&&v!=='')).length}
+function has(x){return x.v.some(v=>v!==null&&v!=='')}
+function unans(){const u=[];A.forEach((x,k)=>{if(!has(x))u.push(k)});return u}
+function nextUn(from){const u=unans().filter(k=>k!==from);return u.find(k=>k>from)??u[0]??null}
+function counts(){const d=answered();$('done').textContent=d+' answered';$('prog').style.width=(d/T.Q.length*100)+'%';updNext()}
+function updNext(){
+ const N=T.Q.length,b=$('next'),u=unans();let t='Next',hot=false;
+ if(review){t=!u.length?'Finish and see my report':(u.length==1&&u[0]==i)?'Finish anyway':`Next unanswered (${u.length} left)`;hot=!u.length}
+ else if(i==N-1){t='Finish and see my report';hot=true}
+ b.textContent=t;b.className='btn '+(hot?'hot':'go');
+ $('rev').innerHTML=review&&u.length?`<div class="rev"><p>${u.length} question${u.length>1?'s':''} still unanswered. Tap one to go to it.</p><div class="chips">${u.map(k=>`<button data-go="${k}" aria-current="${k==i}">Q${k+1}</button>`).join('')}</div><button class="any" id="any">Finish without answering ${u.length>1?'them':'it'}</button></div>`:'';
+}
+$('rev').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){i=+g.dataset.go;save();render();window.scrollTo(0,0)}if(e.target.id==='any')submit()});
+function render(){
+ const q=T.Q[i],a=A[i],N=T.Q.length;
+ let h=`<div class="qn">Question ${i+1} &middot; ${esc(T.U[q.u])}</div><div class="qt">${q.t}</div>`;
+ q.p.forEach((p,j)=>{
+  h+=`<div class="part">${p.l?`<div class="plab">${p.l}</div>`:''}`;
+  if(p.k=='m')h+=`<div class="opts">${p.o.map((o,k)=>`<button class="opt" data-j="${j}" data-k="${k}" aria-pressed="${a.v[j]===k}"><span class="l">${L[k]}</span><span>${o}</span></button>`).join('')}</div>`;
+  else{const f=p.f.endsWith('=')||p.f.endsWith(';')||p.f.endsWith('\\)'),bad=numMsg(a.v[j],p.f),fl=formLine(p);h+=`<div class="num">${f?`<label for="n${i}_${j}">${p.f}</label>`:''}<input id="n${i}_${j}" data-j="${j}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" value="${esc(a.v[j]??'')}" aria-label="Answer" aria-invalid="${!!bad}" aria-describedby="e${i}_${j}">${f?'':`<span>${p.f}</span>`}</div>${fl?`<p class="form">${fl}</p>`:''}<p class="bad" id="e${i}_${j}" aria-live="polite">${bad?esc(bad):''}</p>`}
+  h+='</div>';
+ });
+ if(q.p.some(p=>p.k!='m'&&!formLine(p)))h+='<p class="form">Type a number. Decimals, negatives and fractions like 3/4 or 1 1/2 are fine.</p>';
+ h+=`<div class="conf"><span>How sure are you?</span>${Object.keys(C).map(c=>`<button data-c="${c}" aria-pressed="${a.c===c}">${C[c]}</button>`).join('')}</div>`;
+ $('q').innerHTML=h;math($('q'));$('pos').textContent=`Question ${i+1} of ${N}`;counts();
+ $('back').disabled=i==0;updNext();
+}
+$('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render();autoNext()}});
+// I-01 (Rich, 16 Dec): tapping Sure / Unsure / Guess on an answered question also moves on (Back still goes back).
+// Never finishes the test by itself: on the last question, or when nothing is left unanswered in review, it stays put.
+let autoT=null;function autoNext(){clearTimeout(autoT);if(!has(A[i]))return;const k=i,N=T.Q.length;autoT=setTimeout(()=>{if(i!==k)return;
+ if(!review){if(i<N-1){i++;save();render();window.scrollTo(0,0);if(i%3==0)push()}return}
+ const j=nextUn(i);if(j!==null&&j!==i){i=j;save();render();window.scrollTo(0,0)}},350)}
+$('q').addEventListener('input',e=>{if(e.target.matches('input')){const j=+e.target.dataset.j;A[i].v[j]=e.target.value;save();counts();const b=$('e'+i+'_'+j);if(b&&!e.target.value.trim()){b.textContent='';e.target.setAttribute('aria-invalid','false')}}});
+$('q').addEventListener('focusout',e=>{if(e.target.matches('input')){const j=+e.target.dataset.j,m=numMsg(e.target.value,T.Q[i].p[j].f),b=$('e'+i+'_'+j);if(b)b.textContent=m;e.target.setAttribute('aria-invalid',String(!!m))}});
+function unreadable(){const u=[];A.forEach((x,k)=>T.Q[k].p.forEach((p,j)=>{if(p.k!='m'&&numMsg(x.v[j],p.f))u.push(k)}));return [...new Set(u)]}
+$('back').onclick=()=>{if(i>0){i--;save();render()}};
+$('next').onclick=()=>{
+ if(!review&&i<T.Q.length-1){i++;save();render();window.scrollTo(0,0);if(i%3==0)push();return}
+ const u=unans();
+ if(!u.length||(review&&u.length==1&&u[0]==i))return submit();
+ review=true;const j=has(A[i])||u.length>1?nextUn(i):i;i=j===null?i:j;save();render();window.scrollTo(0,0);push();
+};
+async function submit(){
+ const b=$('next'),bad=unreadable();
+ if(bad.length){i=bad[0];review=true;save();render();window.scrollTo(0,0);alertBox(`We can't read your answer to question${bad.length>1?'s':''} ${bad.map(k=>k+1).join(', ')}. Please fix ${bad.length>1?'them':'it'} (or clear ${bad.length>1?'them':'it'}) before finishing.`);return}
+ $('rev').innerHTML='';b.disabled=true;b.textContent='Marking...';
+ try{
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,test,answers:A,r:R})});
+  const d=await r.json();
+  if(d.bundle)inBundle=true;
+  if(d.report){show(d.report,d.delivery);try{localStorage.removeItem(KEY)}catch(e){}return}
+  if(d.code==='STALE_COPY')return stale(d.error);
+  if(d.code==='INVALID_ANSWERS'&&d.errors&&d.errors.length){const qs=[...new Set(d.errors.map(x=>x.q).filter(Boolean))];b.disabled=false;updNext();if(qs.length){i=qs[0]-1;render()}alertBox(`${d.error} Question${qs.length>1?'s':''}: ${qs.join(', ')}.`);return}
+  if(d.error){b.disabled=false;b.textContent='Try again';alertBox(d.error);return}
+ }catch(e){b.disabled=false;b.textContent='Try again';alertBox('We could not reach the marking service. Check your connection and press again. Your answers are saved.')}
+}
+function alertBox(m){let p=$('err');if(!p){p=document.createElement('p');p.id='err';p.className='msg';$('test').querySelector('.wrap').appendChild(p)}p.textContent=m}
+function show(r,dl){
+ $('rtitle').textContent='Your '+r.title+' report';$('dlv').innerHTML=dl&&dl.message?`<span class="dl">${esc(dl.message)}</span>`:''; // R12B-01: no delivery claim without the server's recorded state
+ $('verdict').textContent=r.verdict;$('vline').textContent=r.line;
+ $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].concat(r.omitted?[[r.omitted,'not answered']]:[]).map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+ const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
+ $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${esc(s.name)}</h3><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}</p></div>`).join('');
+ const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${esc(x.skill)}<small>${x.ans!==null&&x.ans!==undefined?said(esc(x.ans)+(x.ansText?' ('+x.ansText+')':''),x.conf):''}${x.why}</small></li>`;
+ let h='<h2>Fix these first</h2><p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p><ul class="fix">'+(r.fixFirst.map(li).join('')||'<li>None. Every answer you were sure of was right.</li>')+'</ul>';
+ h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
+ if(r.notAnswered&&r.notAnswered.length){const by={};r.notAnswered.forEach(x=>{(by[x.skill]=by[x.skill]||[]).push(x.q+(x.step?' (step '+x.step+')':''))});h+='<h2>Not answered</h2><p>These were left blank. They score 0 but are not counted as mistakes.</p><ul class="fix u">'+Object.keys(by).map(k=>`<li><b>${esc(k)}</b><small>Question${by[k].length>1?'s':''} ${by[k].join(', ')}</small></li>`).join('')+'</ul>'}
+ h+='<h2>Right, but not secure</h2><p>You got these right but weren\'t sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<small>Right, but you marked it ${x.conf.toLowerCase()}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
+ $('lists').innerHTML=h;math($('lists'));
+ $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${esc(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>${dl&&dl.student==='SENT'?`Your ${esc(p.sheet)} for this skill is attached to your report email.`:`Recommended: the ${esc(p.sheet)} for this skill.`}</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
+ $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${esc(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
+ $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}${p.expl?'<br>How to do it: '+p.expl:(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
+ $('rback').innerHTML=backLink();
+ $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
+}
+async function start(){
+ if(!/^cs_(test|live)_[A-Za-z0-9]+$/.test(order))return fail('Please open this test from the link in your order confirmation.');
+ try{
+  const r=await fetch(API+'?order='+encodeURIComponent(order)+(test?'&test='+encodeURIComponent(test):''));const d=await r.json();
+  if(d.bundle)inBundle=true;
+  if(d.done&&d.report){$('title').textContent=d.report.title+' Readiness Test';$('sub').textContent='You have finished this test. Here is your report.';return show(d.report,d.delivery)}
+  if(d.error)return fail(d.error);
+  if(d.bundle&&d.bundle.tests)return myTests(d.bundle);
+  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(d.closesText&&!inBundle?` Please finish by ${d.closesText}.`:'');if(inBundle){const o=document.getElementById('topback');if(o)o.remove();$('sub').insertAdjacentHTML('afterend','<div id="topback">'+backLink()+'</div>')}
+  let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  const n=x=>x&&x.A?x.A.filter(a=>a&&a.v&&a.v.some(v=>v!==null&&v!=='')).length:-1;
+  if(d.progress&&d.progress.r&&(!s||s.r!==d.progress.r))s=d.progress; // v3.7.5: reopened by the owner, the server's answers win
+  else if(d.progress&&n(d.progress)>n(s))s=d.progress;
+  R=d.progress&&d.progress.r||null;
+  A=s&&s.A&&s.A.length==T.Q.length?s.A:T.Q.map(q=>({v:q.p.map(()=>null),c:null}));i=s?Math.min(s.i||0,T.Q.length-1):0;
+  $('loading').style.display='none';$('test').style.display='block';render();
+ }catch(e){fail('We could not load your test. Check your connection and refresh the page.')}
+}
+const SAMPLE={"positives": ["You are ready on Expanding, simplifying and proof and Forming and solving equations. That is real, exam-ready knowledge.", "You got 13 questions right and knew they were right. Those marks are secure.", "You were honest about what you weren't sure of, which makes this report much more useful."], "closing": "You are closer than you might think. A little focused practice on the skills above will turn these into marks.", "insufficient": false, "title": "Higher Algebra 1", "tier": "Higher", "marks": 22, "max": 35, "pc": 63, "verdict": "Ready in 2 of 6 Higher Algebra 1 skills", "line": "Start with factorising and algebraic fractions and simultaneous equations. The fix-first list shows exactly what went wrong.", "skills": [{"u": "fa", "name": "Factorising and algebraic fractions", "got": 2, "max": 6, "pc": 0.3333333333333333, "sureWrong": 2, "rag": "R", "insufficient": false, "omitted": 0, "qs": [6, 7, 8, 9, 10]}, {"u": "se", "name": "Simultaneous equations", "got": 2, "max": 5, "pc": 0.4, "sureWrong": 1, "rag": "R", "insufficient": false, "omitted": 0, "qs": [26, 27, 28, 29, 30]}, {"u": "sr", "name": "Substitution and rearranging", "got": 4, "max": 6, "pc": 0.6666666666666666, "sureWrong": 0, "rag": "A", "insufficient": false, "omitted": 0, "qs": [11, 12, 13, 14, 15]}, {"u": "qe", "name": "Quadratic equations", "got": 4, "max": 6, "pc": 0.6666666666666666, "sureWrong": 1, "rag": "A", "insufficient": false, "omitted": 0, "qs": [21, 22, 23, 24, 25]}, {"u": "ep", "name": "Expanding, simplifying and proof", "got": 5, "max": 6, "pc": 0.8333333333333334, "sureWrong": 0, "rag": "G", "insufficient": false, "omitted": 0, "qs": [1, 2, 3, 4, 5]}, {"u": "fe", "name": "Forming and solving equations", "got": 5, "max": 6, "pc": 0.8333333333333334, "sureWrong": 0, "rag": "G", "insufficient": false, "omitted": 1, "qs": [16, 17, 18, 19, 20]}], "fixFirst": [{"q": 6, "step": null, "skill": "Factorising and algebraic fractions", "ans": "A", "ansText": "\\((x + 4)(x - 3)\\)", "conf": "S", "why": "The signs are swapped. The two numbers must multiply to -12 and add to -1, so they are -4 and +3."}, {"q": 9, "step": null, "skill": "Factorising and algebraic fractions", "ans": "C", "ansText": "\\(3x(2xy - 3y^2)\\)", "conf": "S", "why": "This is factorised, but not fully: y is also a common factor."}, {"q": 22, "step": null, "skill": "Quadratic equations", "ans": "B", "ansText": "\\(x = 5\\) only", "conf": "S", "why": "You divided both sides by x, which loses the answer x = 0. Factorise instead: x(x - 5) = 0."}, {"q": 27, "step": null, "skill": "Simultaneous equations", "ans": "D", "ansText": "\\(x = 5,\\ y = -3\\)", "conf": "S", "why": "You subtracted the equations. The y terms have opposite signs, so add them to get 3x = 9."}], "other": [{"q": 4, "step": null, "skill": "Expanding, simplifying and proof", "ans": "C", "ansText": "\\(4x^2 + 9\\)", "conf": "U", "why": "You squared each term but missed the middle term. Write it as (2x - 3)(2x - 3) and expand all four products."}, {"q": 8, "step": 1, "skill": "Factorising and algebraic fractions", "ans": "B", "ansText": "\\((x - 3)^2\\)", "conf": "G", "why": "x squared - 9 is a difference of two squares, not a perfect square."}, {"q": 8, "step": 2, "skill": "Factorising and algebraic fractions", "ans": "C", "ansText": "\\(\\dfrac{-9}{5x + 6}\\)", "conf": "G", "why": "You cancelled the x squared terms. You can only cancel whole factors, so factorise the top and the bottom first."}, {"q": 12, "step": null, "skill": "Substitution and rearranging", "ans": "C", "ansText": "\\(t = \\dfrac{v}{a} - u\\)", "conf": "U", "why": "Take u away from both sides first, then divide everything by a."}, {"q": 14, "step": null, "skill": "Substitution and rearranging", "ans": "A", "ansText": "\\(-22\\)", "conf": "G", "why": "You squared -2 and got -4. A negative number squared is positive: (-2) squared is 4, so 3 times 4 - 10 = 2."}, {"q": 24, "step": null, "skill": "Quadratic equations", "ans": "D", "ansText": "\\(x = 1.70\\)", "conf": "U", "why": "You divided by 2 instead of 2a. Here a = 2, so the bottom of the formula is 4."}, {"q": 29, "step": null, "skill": "Simultaneous equations", "ans": "B", "ansText": "\\(x = 0\\)", "conf": "G", "why": "Set x + 1 = x squared - 1. That gives x squared - x - 2 = 0, which factorises to (x - 2)(x + 1) = 0."}, {"q": 30, "step": null, "skill": "Simultaneous equations", "ans": "A", "ansText": "£0.30", "conf": "U", "why": "£0.30 is the cost of a ruler. Find the ruler first, then use it to work out the pen."}], "notAnswered": [{"q": 18, "step": 2, "skill": "Forming and solving equations"}], "notSecure": [{"q": 2, "skill": "Expanding, simplifying and proof", "conf": "Unsure"}, {"q": 11, "skill": "Substitution and rearranging", "conf": "Guess"}, {"q": 17, "skill": "Forming and solving equations", "conf": "Unsure"}, {"q": 21, "skill": "Quadratic equations", "conf": "Unsure"}, {"q": 26, "skill": "Simultaneous equations", "conf": "Guess"}], "sureWrong": 4, "omitted": 1, "steps": ["Redo the 4 sure-but-wrong questions without looking at the explanations, two days from now.", "Work through the 4 sheets for your weaker skills (listed under What to practise), then mark your work with the worked solutions at the back.", "Practise expanding, simplifying and proof, substitution and rearranging, forming and solving equations, quadratic equations and simultaneous equations until the answers feel certain, not lucky.", "Have a go at the 1 unanswered part listed above. A try, even a rough one, shows what to work on.", "For a challenge, try the stretch sheets for expanding, simplifying and proof and forming and solving equations.", "In 3 to 4 weeks, try the questions you got wrong again, from scratch, to check the gaps have closed."], "practice": [{"u": "fa", "skill": "Factorising and algebraic fractions", "rag": "R", "wrong": [6, 8, 9], "blank": [], "label": "", "url": "", "sheet": "rebuild sheet"}, {"u": "se", "skill": "Simultaneous equations", "rag": "R", "wrong": [27, 29, 30], "blank": [], "label": "", "url": "", "sheet": "rebuild sheet"}, {"u": "sr", "skill": "Substitution and rearranging", "rag": "A", "wrong": [12, 14], "blank": [], "label": "", "url": "", "sheet": "practice sheet"}, {"u": "qe", "skill": "Quadratic equations", "rag": "A", "wrong": [22, 24], "blank": [], "label": "", "url": "", "sheet": "practice sheet"}], "rules": "mr3.1-2026-12", "stretch": ["ep", "fe"], "review": [{"q": 4, "skill": "Expanding, simplifying and proof", "stem": "Expand and simplify \\((2x - 3)^2\\).", "parts": [{"label": null, "st": "wrong", "yours": "\\(4x^2 + 9\\)", "typed": false, "correct": "\\(4x^2 - 12x + 9\\)", "unit": "", "pre": "", "why": "You squared each term but missed the middle term. Write it as (2x - 3)(2x - 3) and expand all four products.", "expl": "Write \\((2x - 3)^2\\) as \\((2x - 3)(2x - 3)\\). The four products are \\(4x^2\\), \\(-6x\\), \\(-6x\\) and \\(+9\\), so the answer is \\(4x^2 - 12x + 9\\)."}]}, {"q": 6, "skill": "Factorising and algebraic fractions", "stem": "Factorise \\(x^2 - x - 12\\).", "parts": [{"label": null, "st": "wrong", "yours": "\\((x + 4)(x - 3)\\)", "typed": false, "correct": "\\((x - 4)(x + 3)\\)", "unit": "", "pre": "", "why": "The signs are swapped. The two numbers must multiply to -12 and add to -1, so they are -4 and +3.", "expl": "Find two numbers that multiply to \\(-12\\) and add to \\(-1\\): they are \\(-4\\) and \\(+3\\). So \\(x^2 - x - 12 = (x - 4)(x + 3)\\). Expand to check."}]}, {"q": 8, "skill": "Factorising and algebraic fractions", "stem": "Simplify \\(\\dfrac{x^2 - 9}{x^2 + 5x + 6}\\).", "parts": [{"label": "(a) Factorise the top", "st": "wrong", "yours": "\\((x - 3)^2\\)", "typed": false, "correct": "\\((x - 3)(x + 3)\\)", "unit": "", "pre": "", "why": "x squared - 9 is a difference of two squares, not a perfect square.", "expl": "\\(x^2 - 9\\) is a difference of two squares: \\((x - 3)(x + 3)\\)."}, {"label": "(b) The simplified fraction", "st": "wrong", "yours": "\\(\\dfrac{-9}{5x + 6}\\)", "typed": false, "correct": "\\(\\dfrac{x - 3}{x + 2}\\)", "unit": "", "pre": "", "why": "You cancelled the x squared terms. You can only cancel whole factors, so factorise the top and the bottom first.", "expl": "The bottom is \\((x + 2)(x + 3)\\). Cancel the common factor \\((x + 3)\\) to leave \\(\\dfrac{x - 3}{x + 2}\\)."}]}, {"q": 9, "skill": "Factorising and algebraic fractions", "stem": "Factorise fully \\(6x^2y - 9xy^2\\).", "parts": [{"label": null, "st": "wrong", "yours": "\\(3x(2xy - 3y^2)\\)", "typed": false, "correct": "\\(3xy(2x - 3y)\\)", "unit": "", "pre": "", "why": "This is factorised, but not fully: y is also a common factor.", "expl": "The highest common factor of \\(6x^2y\\) and \\(9xy^2\\) is \\(3xy\\). Divide each term by it: \\(3xy(2x - 3y)\\)."}]}, {"q": 12, "skill": "Substitution and rearranging", "stem": "Make \\(t\\) the subject of \\(v = u + at\\).", "parts": [{"label": null, "st": "wrong", "yours": "\\(t = \\dfrac{v}{a} - u\\)", "typed": false, "correct": "\\(t = \\dfrac{v - u}{a}\\)", "unit": "", "pre": "", "why": "Take u away from both sides first, then divide everything by a.", "expl": "Take \\(u\\) from both sides: \\(v - u = at\\). Then divide both sides by \\(a\\): \\(t = \\dfrac{v - u}{a}\\)."}]}, {"q": 14, "skill": "Substitution and rearranging", "stem": "Find the value of \\(3a^2 - 2b\\) when \\(a = -2\\) and \\(b = 5\\).", "parts": [{"label": null, "st": "wrong", "yours": "\\(-22\\)", "typed": false, "correct": "\\(2\\)", "unit": "", "pre": "", "why": "You squared -2 and got -4. A negative number squared is positive: (-2) squared is 4, so 3 times 4 - 10 = 2.", "expl": "Square first: \\((-2)^2 = 4\\). Then \\(3 \\times 4 = 12\\), and \\(12 - 2 \\times 5 = 2\\)."}]}, {"q": 18, "skill": "Forming and solving equations", "stem": "A rectangle is \\(x + 5\\) cm long and \\(x\\) cm wide. Its perimeter is 38 cm.", "parts": [{"label": "(a) Which equation is right?", "st": "correct", "yours": "\\(4x + 10 = 38\\)", "typed": false, "correct": "\\(4x + 10 = 38\\)", "unit": "", "pre": "", "why": null, "expl": null}, {"label": "(b) Find the length of the rectangle", "st": "blank", "yours": null, "typed": false, "correct": "\\(12\\) cm", "unit": "", "pre": "", "why": null, "expl": "From \\(4x + 10 = 38\\), \\(4x = 28\\) so \\(x = 7\\). The length is \\(x + 5 = 12\\) cm."}]}, {"q": 22, "skill": "Quadratic equations", "stem": "Solve \\(x^2 - 5x = 0\\).", "parts": [{"label": null, "st": "wrong", "yours": "\\(x = 5\\) only", "typed": false, "correct": "\\(x = 0\\) or \\(x = 5\\)", "unit": "", "pre": "", "why": "You divided both sides by x, which loses the answer x = 0. Factorise instead: x(x - 5) = 0.", "expl": "Factorise: \\(x(x - 5) = 0\\). Either \\(x = 0\\) or \\(x - 5 = 0\\), so \\(x = 0\\) or \\(x = 5\\)."}]}, {"q": 24, "skill": "Quadratic equations", "stem": "Solve \\(2x^2 + 3x - 4 = 0\\). Give the positive answer to 2 decimal places.", "parts": [{"label": null, "st": "wrong", "yours": "\\(x = 1.70\\)", "typed": false, "correct": "\\(x = 0.85\\)", "unit": "", "pre": "", "why": "You divided by 2 instead of 2a. Here a = 2, so the bottom of the formula is 4.", "expl": "Use \\(x = \\dfrac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\\) with \\(a = 2\\), \\(b = 3\\), \\(c = -4\\): \\(x = \\dfrac{-3 + \\sqrt{41}}{4} = 0.85\\) to 2 d.p."}]}, {"q": 27, "skill": "Simultaneous equations", "stem": "Solve \\(2x + y = 7\\) and \\(x - y = 2\\).", "parts": [{"label": null, "st": "wrong", "yours": "\\(x = 5,\\ y = -3\\)", "typed": false, "correct": "\\(x = 3,\\ y = 1\\)", "unit": "", "pre": "", "why": "You subtracted the equations. The y terms have opposite signs, so add them to get 3x = 9.", "expl": "Add the equations: the \\(y\\) terms cancel, so \\(3x = 9\\) and \\(x = 3\\). Then \\(3 - y = 2\\), so \\(y = 1\\). Check in the first equation: \\(6 + 1 = 7\\)."}]}, {"q": 29, "skill": "Simultaneous equations", "stem": "The line \\(y = x + 1\\) meets the curve \\(y = x^2 - 1\\) at two points. One point has \\(x = 2\\). What is the \\(x\\) value of the other?", "parts": [{"label": null, "st": "wrong", "yours": "\\(x = 0\\)", "typed": false, "correct": "\\(x = -1\\)", "unit": "", "pre": "", "why": "Set x + 1 = x squared - 1. That gives x squared - x - 2 = 0, which factorises to (x - 2)(x + 1) = 0.", "expl": "Set the equations equal: \\(x^2 - 1 = x + 1\\), so \\(x^2 - x - 2 = 0\\). This factorises to \\((x - 2)(x + 1) = 0\\), so the other point has \\(x = -1\\)."}]}, {"q": 30, "skill": "Simultaneous equations", "stem": "2 pens and 3 rulers cost £1.90. 4 pens and 1 ruler cost £2.30. How much is one pen?", "parts": [{"label": null, "st": "wrong", "yours": "£0.30", "typed": false, "correct": "£0.50", "unit": "", "pre": "", "why": "£0.30 is the cost of a ruler. Find the ruler first, then use it to work out the pen.", "expl": "Let a pen cost \\(p\\) and a ruler \\(r\\). \\(2p + 3r = 1.90\\) and \\(4p + r = 2.30\\). Double the first and take away the second: \\(5r = 1.50\\), so \\(r = 0.30\\). Then \\(4p = 2.00\\), so a pen costs £0.50."}]}]};
+$('title').textContent='Higher Algebra 1 Readiness Test';$('sub').textContent='Sample report for a made-up Year 11 student.';
+show(SAMPLE,{student:'SENT',message:'Your report has been emailed to the address used at checkout.'});
+}
+</script>
+<script>window.addEventListener('load',()=>{const q=document.getElementById('q');if(q&&window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})})</script>
+</body>
+</html>
