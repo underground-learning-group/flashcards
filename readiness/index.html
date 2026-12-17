@@ -6,7 +6,7 @@
 <title>Readiness Test | Underground Learning</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
@@ -14,22 +14,25 @@
 .katex{font-size:1.08em}.opt .katex{font-size:1.12em}.qt .katex-display{margin:.5em 0;text-align:left}.qt .katex-display>.katex{text-align:left}
 
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0e1a1c);--ink:light-dark(#10223a,#e8f0f0);--mute:light-dark(#51627a,#9fb3b6);
---field:light-dark(#0d5c63,#0a3f44);--onf:#ffffff;--acc:#ff6b4a;--card:light-dark(#f3f7f7,#16272a);--line:light-dark(#d5e0e1,#2a3f42);
+--bg:light-dark(#ffffff,#0b1520);--ink:light-dark(#0D1B2A,#e9eef4);--mute:light-dark(#51627a,#9fb0c2);
+--field:light-dark(#0D1B2A,#13263b);--onf:#ffffff;--acc:#D4AF37;--onacc:#0D1B2A;--teal:#3E8E89;--card:light-dark(#f5f6f2,#142234);--line:light-dark(#dcdfd6,#2a3b52);
 --r:#d7263d;--a:#f0a202;--g:#1f9d55;--rb:light-dark(#fde8eb,#3a1a1f);--ab:light-dark(#fff4dc,#3a2e12);--gb:light-dark(#e2f5ea,#123222)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1,h2,h3{font-family:Montserrat,Outfit,Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
 .band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
 .wrap{max-width:860px;margin:0 auto}
-header{background:var(--field);color:var(--onf)}
+header{background:var(--field);color:var(--onf);border-bottom:4px solid var(--acc)}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 14px;text-decoration:none;color:var(--acc);font:600 13px/1 Montserrat,Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.brand svg{flex:none}
+footer .brand{display:inline-flex;vertical-align:middle;margin:0 8px 0 0}
 header h1{font-size:clamp(30px,5vw,46px)}
 header p{margin:.6em 0 0;max-width:60ch;opacity:.92}
 .facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-weight:500}
 .facts b{font-family:Outfit,sans-serif;font-size:22px;margin-right:4px}
-.price{background:var(--acc);color:#fff;border-radius:8px;padding:2px 10px}
+.price{background:var(--acc);color:var(--onacc);border-radius:8px;padding:2px 10px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 header .note{color:var(--onf);opacity:.75}
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
@@ -47,7 +50,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
 .opt .l{font-family:Outfit,sans-serif;font-weight:600;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line);flex:none}
 .opt[aria-pressed=true]{border-color:var(--field)}
-:root[data-theme=dark] .opt[aria-pressed=true]{border-color:#5fc4cc}
+:root[data-theme=dark] .opt[aria-pressed=true]{border-color:var(--acc)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .opt[aria-pressed=true]{border-color:var(--acc)}:root:not([data-theme=light]) .btn{border-color:var(--acc)}}
 .opt[aria-pressed=true] .l{background:var(--field);color:#fff}
 .num{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .num input{font:inherit;font-size:18px;width:160px;min-height:48px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
@@ -74,7 +78,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rev .any{background:none;border:0;padding:0;margin-top:10px;text-decoration:underline;color:var(--mute);font-size:14px}
 .btn{min-height:46px;padding:10px 22px;border-radius:10px;border:2px solid var(--field);background:var(--bg);font-weight:600}
 .btn.go{background:var(--field);color:#fff}
-.btn.hot{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.hot{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 .btn:disabled{opacity:.4;cursor:default}
 .lines{font-family:Inter,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 16px;margin:0 0 12px}
 .lines div{padding:3px 0}.lines b{display:inline-block;width:64px;color:var(--mute);font-weight:500}
@@ -122,6 +126,7 @@ footer{border-top:1px solid var(--line);margin-top:30px}
 <body>
 <header class="band">
   <div class="wrap">
+    <a class="brand" href="https://www.undergroundlearning.com"><svg viewBox="-1 -1 2 2" width="36" height="36" aria-hidden="true"><circle r="1" fill="#1A222F" stroke="#E7B633" stroke-width="0.06"/><path d="M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26" fill="none" stroke="#E7B633" stroke-width="0.26"/><polygon points="0.08,-0.25 0.64,-0.25 0.36,-0.64" fill="#E7B633"/></svg>Underground Learning</a>
     <h1 id="title">Readiness Test</h1>
     <p id="sub">Loading your test...</p>
   </div>
@@ -160,7 +165,7 @@ footer{border-top:1px solid var(--line);margin-top:30px}
     <p id="rback"></p>
   </div>
 </section>
-<footer class="band"><div class="wrap note">Underground Learning &middot; <a href="https://www.undergroundlearning.com">undergroundlearning.com</a> &middot; <a href="../privacy.html">Privacy</a></div></footer>
+<footer class="band"><div class="wrap note"><span class="brand"><svg viewBox="-1 -1 2 2" width="22" height="22" aria-hidden="true"><circle r="1" fill="#1A222F" stroke="#E7B633" stroke-width="0.06"/><path d="M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26" fill="none" stroke="#E7B633" stroke-width="0.26"/><polygon points="0.08,-0.25 0.64,-0.25 0.36,-0.64" fill="#E7B633"/></svg></span>Underground Learning &middot; <a href="https://www.undergroundlearning.com">undergroundlearning.com</a> &middot; <a href="../privacy.html">Privacy</a></div></footer>
 <script>
 {
 const API='https://script.google.com/macros/s/AKfycbw2Gg2beVec6MOxPi5zUZQkeXaWUMc1a9ABPMwepEXTpGhhmGZzjScAeXui_Q69Fv4/exec';
