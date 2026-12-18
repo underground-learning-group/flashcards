@@ -41,6 +41,7 @@ header .note{color:var(--onf);opacity:.75}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,3vw,28px);margin-top:16px}
 .qn{font-family:Outfit,sans-serif;font-size:15px;color:var(--mute)}
 .qt{font-size:19px;margin:.3em 0 .8em}
+.qfig{margin:.4em 0 .8em;padding:12px;background:#fff;border:1px solid var(--line);border-radius:10px;text-align:center}.qfig img{display:block;margin:0 auto;max-width:100%;height:auto}
 .qt table.dt{border-collapse:collapse;margin:.6em 0;font-size:17px}.qt .dt td,.qt .dt th{border:1px solid var(--line);padding:5px 12px;text-align:center}.qt .dt th{background:rgba(127,127,127,.1);font-weight:600}
 @media(max-width:520px){.qt table.dt{display:block;overflow-x:auto;max-width:100%}.qt .dt td,.qt .dt th{padding:4px 6px;font-size:15px}}
 .part{margin-top:18px}
@@ -471,9 +472,11 @@ function updNext(){
  $('rev').innerHTML=review&&u.length?`<div class="rev"><p>${u.length} question${u.length>1?'s':''} still unanswered. Tap one to go to it.</p><div class="chips">${u.map(k=>`<button data-go="${k}" aria-current="${k==i}">Q${k+1}</button>`).join('')}</div><button class="any" id="any">Finish without answering ${u.length>1?'them':'it'}</button></div>`:'';
 }
 $('rev').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){i=+g.dataset.go;save();render();window.scrollTo(0,0)}if(e.target.id==='any')submit()});
+// question figure (bank field g = {svg, alt}): shown only as an <img>, so nothing in it can run
+function fig(q){return q&&q.g&&typeof q.g.svg==='string'?`<figure class="qfig"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(q.g.svg)}" alt="${esc(q.g.alt||'Diagram')}"></figure>`:''}
 function render(){
  const q=T.Q[i],a=A[i],N=T.Q.length;
- let h=`<div class="qn">Question ${i+1} &middot; ${esc(T.U[q.u])}</div><div class="qt">${q.t}</div>`;
+ let h=`<div class="qn">Question ${i+1} &middot; ${esc(T.U[q.u])}</div>${fig(q)}<div class="qt">${q.t}</div>`;
  q.p.forEach((p,j)=>{
   h+=`<div class="part">${p.l?`<div class="plab">${p.l}</div>`:''}`;
   if(p.k=='m')h+=`<div class="opts">${p.o.map((o,k)=>`<button class="opt" data-j="${j}" data-k="${k}" aria-pressed="${a.v[j]===k}"><span class="l">${L[k]}</span><span>${o}</span></button>`).join('')}</div>`;
@@ -530,7 +533,7 @@ function show(r,dl){
  $('lists').innerHTML=h;math($('lists'));
  $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${esc(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>${dl&&dl.student==='SENT'?`Your ${esc(p.sheet)} for this skill is attached to your report email.`:`Recommended: the ${esc(p.sheet)} for this skill.`}</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
  $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${esc(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
- $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}${p.expl?'<br>How to do it: '+p.expl:(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
+ $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${esc(x.skill)}${T&&T.Q&&T.Q[x.q-1]?fig(T.Q[x.q-1]):''}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}${p.expl?'<br>How to do it: '+p.expl:(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
  $('rback').innerHTML=backLink();
  $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
