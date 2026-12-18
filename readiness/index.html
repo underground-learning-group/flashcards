@@ -480,7 +480,7 @@ function render(){
  q.p.forEach((p,j)=>{
   h+=`<div class="part">${p.l?`<div class="plab">${p.l}</div>`:''}`;
   if(p.k=='m')h+=`<div class="opts">${p.o.map((o,k)=>`<button class="opt" data-j="${j}" data-k="${k}" aria-pressed="${a.v[j]===k}"><span class="l">${L[k]}</span><span>${o}</span></button>`).join('')}</div>`;
-  else{const f=p.f.endsWith('=')||p.f.endsWith(';')||p.f.endsWith('\\)'),bad=numMsg(a.v[j],p.f),fl=formLine(p);h+=`<div class="num">${f?`<label for="n${i}_${j}">${p.f}</label>`:''}<input id="n${i}_${j}" data-j="${j}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" value="${esc(a.v[j]??'')}" aria-label="Answer" aria-invalid="${!!bad}" aria-describedby="e${i}_${j}">${f?'':`<span>${p.f}</span>`}</div>${fl?`<p class="form">${fl}</p>`:''}<p class="bad" id="e${i}_${j}" aria-live="polite">${bad?esc(bad):''}</p>`}
+  else{const f=/(=|\\\)|&pound;|£)\s*$/.test(p.f),bad=numMsg(a.v[j],p.f),fl=formLine(p);h+=`<div class="num">${f?`<label for="n${i}_${j}">${p.f}</label>`:''}<input id="n${i}_${j}" data-j="${j}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" value="${esc(a.v[j]??'')}" aria-label="Answer" aria-invalid="${!!bad}" aria-describedby="e${i}_${j}">${f?'':`<span>${p.f}</span>`}</div>${fl?`<p class="form">${fl}</p>`:''}<p class="bad" id="e${i}_${j}" aria-live="polite">${bad?esc(bad):''}</p>`}
   h+='</div>';
  });
  if(q.p.some(p=>p.k!='m'&&!formLine(p)))h+='<p class="form">Type a number. Decimals, negatives and fractions like 3/4 or 1 1/2 are fine.</p>';
