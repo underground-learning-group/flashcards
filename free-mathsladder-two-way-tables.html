@@ -198,6 +198,10 @@ function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.9
   if(i.length>4)i=i.replace(/\B(?=(\d{3})+(?!\d))/g,",");
   return (neg?"−":"")+i+(d?"."+d:"")}
 function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,true))}
+function cf(n,v){return n===1?v:n===-1?"−"+v:fmt(n)+v}               // a coefficient and its letter: cf(1,"x") = x, cf(-1,"x") = −x, cf(3,"x") = 3x
+function plus(n,v){v=v||"";const a=Math.abs(n);return a<1e-12?"":(n<0?" − ":" + ")+(v?cf(a,v):fmt(a))}   // the next term: plus(-3) = " − 3", plus(1,"x") = " + x", plus(0) = ""
+// a long decimal cut (not rounded) after k places with "…", so 7.5498 shows as 7.549…; exact values print whole
+function dots(x,k){const p=Math.pow(10,k);return Math.abs(rnd(x,k)-x)<1e-9?fmt(rnd(x,k)):(x<0?"−":"")+fmt(Math.floor(Math.abs(x)*p)/p,k,true)+"…"}
 function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation or worked line kept on one line
 // ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
 // sfr(top, bottom) = a fraction set as a proper stacked fraction (the hidden "/" keeps copied or stripped text readable).
@@ -207,8 +211,8 @@ function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation
 // stackItem() runs stackFracs over a question's text, options, worked method and mistake messages as it is made.
 function sfr(a,b){return '<span class="sf"><span class="sn">'+a+'<\/span><i>/<\/i><span class="sd">'+b+'<\/span><\/span>'}
 const SF_P="\\((?:[^()<>]|\\([^()<>]*\\))*\\)",
-  SF_A="(?:√?\\d+(?:\\.\\d+)?|√?[a-zA-Zπ])(?:√\\d+|\\d+|[a-zA-Zπ₀-₉])*[²³]?",
-  SF_RX=new RegExp("(^|[^\\w.)√²³π₀-₉/])((?:"+SF_A+")?"+SF_P+"|"+SF_A+")/("+SF_P+"|"+SF_A+")((?:<sup>[^<]*<\/sup>)?)(?![\\w√π]|\\.\\d)","g"),
+  SF_A="(?:√?\\d+(?:\\.\\d+)?|√?[a-zA-Zπ])(?:√\\d+|√[a-zA-Z]|\\d+|[a-zA-Zπ₀-₉])*[²³]?",
+  SF_RX=new RegExp("(^|[^\\w.)√²³π₀-₉/])((?:"+SF_A+")?"+SF_P+"|"+SF_A+")/("+SF_P+"|"+SF_A+")((?:[²³]|<sup>[^<]*<\/sup>)?)(?![\\w√π]|\\.\\d)","g"),
   SF_UNIT=/^(m|km|cm|mm|N|g|kg|J|W|p|£)\/(s|s²|h|hr|min|m|m²|m³|cm²|cm³|kg|l)$/;
 function stackFracs(h){if(h==null)return h;h=String(h);if(h.indexOf("/")<0)return h;
   const parts=h.split(/(<svg[\s\S]*?<\/svg>)/);
@@ -220,7 +224,7 @@ function stackFracs(h){if(h==null)return h;h=String(h);if(h.indexOf("/")<0)retur
     if(SF_UNIT.test(a+"/"+b))return m;
     if(/^[a-zA-Z]{2,}$/.test(a)&&/^[a-zA-Z]{2,}$/.test(b))return m;                                 // words (and/or)
     const un=x=>x[0]==="("&&x[x.length-1]===")"?x.slice(1,-1):x;
-    return pre+sfr(un(a),un(b)+sup)})).join("")}
+    return pre+sfr(un(a),(sup?b:un(b))+sup)})).join("")}
 function stackItem(it){if(!it)return it;it.q=stackFracs(it.q);
   if(it.method)it.method=it.method.map(stackFracs);
   if(it.traps)it.traps=it.traps.map(t=>Object.assign({},t,{m:stackFracs(t.m)}));
@@ -228,6 +232,7 @@ function stackItem(it){if(!it)return it;it.q=stackFracs(it.q);
   return it}
 // ---------------------------------------------------------------- answers
 // ans: {type:"num", v, dp}  correct to dp decimal places (more decimals accepted if they round right); no dp = exact
+//      {type:"num", v, dp, exact:true}  the answer is exactly v (rounding, truncating or converting questions); dp only sets how it is printed
 //      {type:"money", v}     pounds, to the penny
 //      {type:"ratio", v:[a,b(,c)], simplest:true}
 //      {type:"mc", v:index, options:[...]}
@@ -236,31 +241,39 @@ function parseNum(s){s=String(s).replace(/[£,\s]/g,"").replace(/−/g,"-");
   if(/^-?\d+\/\d+$/.test(s)){const [a,b]=s.split("/").map(Number);return b?a/b:NaN}
   if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return Number(s)}
 function parseRatio(s){s=String(s).replace(/\s/g,"");if(!/^\d+(\.\d+)?(:\d+(\.\d+)?)+$/.test(s))return null;return s.split(":").map(Number)}
-function tolOf(ans){return ans.type==="money"?0.005+1e-9:(ans.dp==null?1e-9:0.5*Math.pow(10,-ans.dp)+1e-9)}
+// near(): does the typed number x give v at the accuracy asked for? Both are rounded, so 7.94 is not accepted for 7.981 to 1 dp (25 Dec 2026)
+function near(ans,x,v){const dp=ans.type==="money"?2:ans.dp;
+  return dp==null||ans.exact?Math.abs(x-v)<=1e-9*Math.max(1,Math.abs(v)):Math.abs(rnd(x,dp)-rnd(v,dp))<1e-9}
+// trapHit(): a mistake's value typed with fewer decimals still gets its message (5.196... typed as 5.2)
+function trapHit(ans,typed,v){if(same(ans,typed,v)==="yes")return true;
+  if(ans.type!=="num"||ans.exact)return false;const s=String(typed).replace(/[£,\s]/g,""),d=(s.split(".")[1]||"").length,x=parseNum(s);
+  return d>0&&isFinite(x)&&isFinite(v)&&Math.abs(rnd(v,d)-x)<1e-9}
 // same(): does the typed answer match value v (a number or a ratio array)? 'equiv' = a ratio that is right but not simplest
 function same(ans,typed,v){
   if(ans.type==="mc")return typed===v?"yes":"no";
-  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x))return "bad";
+  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x)||s.indexOf(".")>=0)return "bad";
     const val=Array.isArray(v)?v[0]/v[1]:v;if(Math.abs(x-val)>1e-9)return "no";const m=/^(\d+)\/(\d+)$/.exec(s);
     return Array.isArray(v)&&m&&gcd(Number(m[1]),Number(m[2]))!==1?"equiv":"yes"}
-  if(ans.type==="ratio"){const p=parseRatio(typed);if(!p||p.length!==v.length)return "no";
+  if(ans.type==="ratio"){const p=parseRatio(typed);if(!p)return "bad";if(p.length!==v.length)return "no";
     if(p.every((x,i)=>Math.abs(x-v[i])<1e-9))return "yes";
     const k=p[0]/v[0];if(k>0&&p.every((x,i)=>Math.abs(x-k*v[i])<1e-9))return "equiv";return "no"}
   const x=parseNum(typed);if(!isFinite(x))return "bad";
-  return Math.abs(x-v)<=tolOf(ans)?"yes":"no"}
+  return near(ans,x,v)?"yes":"no"}
 // check(): {ok, kind: right|equiv|trap|wrong|bad, msg}
 function check(item,typed){const a=item.ans,r=same(a,typed,a.v);
   if(r==="yes")return {ok:true,kind:"right"};
-  if(r==="bad")return {ok:false,kind:"bad",msg:"Type a number"+(a.type==="ratio"?" ratio, like 2:3":"")+"."};
+  if(r==="bad")return {ok:false,kind:"bad",msg:a.type==="frac"?"Type your answer as a fraction, like 2/3.":a.type==="ratio"?"Type your answer as a ratio, like 2:3.":"Type a number."};
   if(r==="equiv")return {ok:false,kind:"equiv",msg:a.type==="frac"?"That's the right value, but it isn't in its simplest form - divide the top and the bottom by a common factor.":"That's an equivalent ratio, but it isn't in its simplest form - keep dividing until the parts have no common factor."};
-  for(const t of item.traps||[]){if(same(a,typed,t.v)==="yes")return {ok:false,kind:"trap",msg:t.m}}
+  for(const t of item.traps||[]){if(trapHit(a,typed,t.v))return {ok:false,kind:"trap",msg:t.m}}
   return {ok:false,kind:"wrong",msg:null}}
 function ansText(item){const a=item.ans;
   if(a.type==="mc")return a.options[a.v];
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
   if(a.type==="frac")return sfr(a.v[0],a.v[1]);
   if(a.type==="money")return money(a.v);
-  return (item.pre||"")+fmt(a.v,a.dp)+(item.unit?" "+item.unit:"")}
+  return (item.pre||"")+fmt(a.v,a.dp,keepZeros(item))+(item.unit?(item.unit==="°"?"":" ")+item.unit:"")}
+// a question that asks for decimal places or significant figures shows every place asked for: 16.0 cm, not 16 cm
+function keepZeros(item){const a=item.ans;return a.dp>0&&/decimal place|significant figure/.test(String(item.q))}
 // ---------------------------------------------------------------- diagrams (SVG, labelled; 'Not drawn accurately')
 const SV={ink:"#1f2937",fill:"#e8eef6",line:"#0D1B2A"};
 function svgWrap(w,h,body){return '<svg class="dg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="diagram">'+body+
@@ -274,16 +287,16 @@ function dgCircle(label,kind){ // kind: 'r' radius line, 'd' diameter line
 function dgSemi(label){const cx=125,cy=120,r=85;
   const b='<path d="M'+(cx-r)+' '+cy+' A'+r+' '+r+' 0 0 1 '+(cx+r)+' '+cy+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx,cy+20,label);
   return svgWrap(260,160,b)}
-function dgSector(angle,label){const cx=120,cy=110,r=85,a=angle*Math.PI/180;
+function dgSector(angle,label){const far=angle<75?46:22;const cx=120,cy=110,r=85,a=angle*Math.PI/180;
   // sector drawn from the right-hand radius, anticlockwise; capped so the drawing stays readable
   const show=Math.min(angle,300)*Math.PI/180,x2=cx+r*Math.cos(-show),y2=cy+r*Math.sin(-show),large=show>Math.PI?1:0;
   let b='<path d="M'+cx+' '+cy+' L'+(cx+r)+' '+cy+' A'+r+' '+r+' 0 '+large+' 0 '+x2.toFixed(1)+' '+y2.toFixed(1)+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
-  b+=txt(cx+r/2,cy+18,label)+txt(cx+22*Math.cos(-show/2),cy+22*Math.sin(-show/2)+5,angle+"°",{s:13});
+  b+=txt(cx+r/2,cy+18,label)+txt(cx+far*Math.cos(-show/2),cy+far*Math.sin(-show/2)+5,angle+"°",{s:13});
   return svgWrap(250,200,b)}
-function dgCylinder(rl,hl){const cx=110,top=40,h=105,rx=55,ry=14;
+function dgCylinder(rl,hl){const dia=/^\s*d\b/.test(rl);const cx=110,top=40,h=105,rx=55,ry=14;
   let b='<path d="M'+(cx-rx)+' '+top+' V'+(top+h)+' A'+rx+' '+ry+' 0 0 0 '+(cx+rx)+' '+(top+h)+' V'+top+'" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
   b+='<ellipse cx="'+cx+'" cy="'+top+'" rx="'+rx+'" ry="'+ry+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>';
-  b+='<line x1="'+cx+'" y1="'+top+'" x2="'+(cx+rx)+'" y2="'+top+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+rx/2,top-ry-6,rl,{s:13});
+  b+='<line x1="'+(dia?cx-rx:cx)+'" y1="'+top+'" x2="'+(cx+rx)+'" y2="'+top+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(dia?cx:cx+rx/2,top-ry-6,rl,{s:13});
   b+='<line x1="'+(cx+rx+14)+'" y1="'+top+'" x2="'+(cx+rx+14)+'" y2="'+(top+h)+'" stroke="'+SV.line+'" stroke-width="1.5"/>'+txt(cx+rx+20,top+h/2+5,hl,{a:"start",s:13});
   return svgWrap(250,175,b)}
 function dgCone(rl,sl){const cx=110,ap=20,base=150,rx=60,ry=14;
@@ -296,13 +309,13 @@ function dgHemi(label){const cx=125,cy=42,r=80,ry=16;
     '<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+r)+'" y2="'+cy+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+r/2,cy-ry-6,label,{s:13});
   return svgWrap(260,150,b)}
 function dgCuboid(a,b2,c){ // a = width (front), b2 = depth, c = height
-  const x=40,y=60,w=120,h=70,dx=40,dy=-30;
+  const x=56,y=60,w=120,h=70,dx=40,dy=-30;
   let s='<path d="M'+x+' '+y+' h'+w+' v'+h+' h-'+w+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
   s+='<path d="M'+x+' '+y+' l'+dx+' '+dy+' h'+w+' l-'+dx+' '+(-dy)+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>';
   s+='<path d="M'+(x+w)+' '+y+' l'+dx+' '+dy+' v'+h+' l-'+dx+' '+(-dy)+'" fill="#dde6f1" stroke="'+SV.line+'" stroke-width="2"/>';
   s+=txt(x+w/2,y+h+18,a,{s:13})+txt(x+w+dx/2+14,y+h+dy/2+12,b2,{a:"start",s:13})+txt(x-6,y+h/2+5,c,{a:"end",s:13});
-  return svgWrap(250,165,s)}
-if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,sfr,stackFracs,stackItem,parseNum,parseRatio,same,check,ansText,
+  return svgWrap(266,165,s)}
+if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,sfr,stackFracs,stackItem,parseNum,parseRatio,same,check,ansText,cf,plus,dots,
   dgCircle,dgSemi,dgSector,dgCylinder,dgCone,dgHemi,dgCuboid};
 
 // mathsLadders - Two-way tables and frequency trees (P1, P6, S2)
@@ -337,8 +350,8 @@ function full(g,rn,cn,hide){const rt=g.map(r=>r[0]+r[1]+r[2]),ct=[0,1,2].map(j=>
   const cell=(i,j,v)=>hide&&hide.some(h=>h[0]===i&&h[1]===j)?"?":v;
   return tbl([""].concat(cn,["Total"]),[[rn[0]].concat(g[0].map((v,j)=>cell(0,j,v)),[cell(0,3,rt[0])]),[rn[1]].concat(g[1].map((v,j)=>cell(1,j,v)),[cell(1,3,rt[1])]),["Total"].concat(ct.map((v,j)=>cell(2,j,v)),[cell(2,3,T)])])}
 function ftree(top,a,b,aa,ab,ba,bb,L){const box=(x,y,t)=>'<rect x="'+(x-28)+'" y="'+(y-14)+'" width="56" height="26" rx="4" fill="#fff" stroke="'+SV.line+'" stroke-width="1.5"/>'+txt(x,y+4,t,{s:13,b:1});
-  const l=(x1,y1,x2,y2,t,ty)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+SV.line+'" stroke-width="1.5"/>'+txt((x1+x2)/2,(y1+y2)/2+ty,t,{s:11});
-  let s=l(58,120,142,65,L[0],-12)+l(58,120,142,175,L[1],22)+l(198,65,282,35,L[2],-6)+l(198,65,282,95,L[3],14)+l(198,175,282,145,L[2],-6)+l(198,175,282,205,L[3],14);
+  const l=(x1,y1,x2,y2,t,ty,tx)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+SV.line+'" stroke-width="1.5"/>'+txt((x1+x2)/2+(tx||0),(y1+y2)/2+ty,t,tx?{s:11,a:"end"}:{s:11});
+  let s=l(58,120,142,65,L[0],-12,-2)+l(58,120,142,175,L[1],26,10)+l(198,65,282,35,L[2],-10)+l(198,65,282,95,L[3],19)+l(198,175,282,145,L[2],-10)+l(198,175,282,205,L[3],19);
   s+=box(30,120,top)+box(170,65,a)+box(170,175,b)+box(310,35,aa)+box(310,95,ab)+box(310,145,ba)+box(310,205,bb);
   return svgWrap(350,235,s)}
 const TOPIC={rungs:[
@@ -358,12 +371,12 @@ const TOPIC={rungs:[
     traps:[{v:g[0][j],m:"Use the "+cn[j]+" total: "+eqn((g[0][j]+g[1][j])+" "+M+" "+g[0][j])+"."}].filter(t=>t.v!==g[1][j]),
     method:[cn[j]+" total: "+(g[0][j]+g[1][j]),"Year 11: "+eqn((g[0][j]+g[1][j])+" "+M+" "+g[0][j]+" = "+g[1][j])]}},
  function(R){const g=grid(R),i=R.int(0,1),j=R.int(0,2),rn=["Boys","Girls"],cn=["Dog","Cat","Fish"],T=g[0].concat(g[1]).reduce((a,b)=>a+b);
-  return {q:"The table shows students' favourite pets."+full(g,rn,cn)+"A student is picked at random. What is the probability they are a "+rn[i].toLowerCase().slice(0,-1)+" who chose "+cn[j].toLowerCase()+"? Give a fraction.",ans:{type:"frac",v:F(g[i][j],T)},
+  return {q:"The table shows students' favourite pets."+full(g,rn,cn)+"A student is picked at random. What is the probability they are a "+rn[i].toLowerCase().slice(0,-1)+" who chose "+cn[j].toLowerCase()+"? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(g[i][j],T)},
     traps:[{v:g[i][j]/(g[i][0]+g[i][1]+g[i][2]),m:"The student is picked from everyone, so divide by the grand total, "+T+"."},{v:g[i][j]/(g[0][j]+g[1][j]),m:"Divide by the grand total, "+T+"."}],
     method:["Cell: "+g[i][j],"Grand total: "+T,"P = "+eqn(g[i][j]+"/"+T+(F(g[i][j],T)[1]!==T?" = "+fs(g[i][j],T):""))]}}
 ],
 // ---- rung 3: Crossover - frequency trees
-[function(R){const top=R.int(40,120),a=R.int(10,top-10),b=top-a,aa=R.int(2,a-2),bb=R.int(2,b-2),ab=a-aa,ba=b-bb;
+[function(R){const top=R.int(40,120),a=R.int(10,top-10),b=top-a,aa=R.int(2,a-2),bb=R.int(2,b-2),ab=a-aa,ba=b-bb;if(aa*b<=ba*a)return null;
   return {q:top+" students sat a test. The frequency tree shows whether they revised and whether they passed.<br>How many students passed?",svg:ftree(top,a,b,aa,ab,ba,bb,["Revised","Didn't revise","Pass","Fail"]),ans:{type:"num",v:aa+ba},
     traps:[{v:aa,m:"Passes come from both branches: "+eqn(aa+" + "+ba)+"."},{v:ab+bb,m:"That's the number who failed."}].filter(t=>t.v!==aa+ba),
     method:["Revised and passed: "+aa+", didn't revise and passed: "+ba,"Total: "+eqn(aa+" + "+ba+" = "+(aa+ba))]}},
@@ -374,21 +387,21 @@ const TOPIC={rungs:[
 ],
 // ---- rung 4: Higher early - completing tables from words
 [function(R){const T=R.pick([60,80,100,120]),b=R.int(20,T-20),g=T-b,bc=R.int(5,b-5),gc=R.int(5,g-5);
-  return {q:T+" students were asked if they have a phone case. "+b+" are boys. "+bc+" boys have a case. "+(gc+bc)+" students altogether have a case.<br>How many girls do <b>not<\/b> have a case?",ans:{type:"num",v:g-gc},ht:true,
+  return {q:T+" students were asked if they have a phone case. "+b+" are boys. "+bc+" boys have a case. "+(gc+bc)+" students altogether have a case.<br>How many girls do <b>not<\/b> have a case?",ans:{type:"num",v:g-gc},
     traps:[{v:gc,m:"That's girls <b>with<\/b> a case. Girls: "+eqn(T+" "+M+" "+b+" = "+g)+"."},{v:T-(gc+bc),m:"That's everyone without a case, boys included."}].filter(t=>t.v!==g-gc),
     method:["Girls: "+eqn(T+" "+M+" "+b+" = "+g),"Girls with a case: "+eqn((gc+bc)+" "+M+" "+bc+" = "+gc),"Girls without: "+eqn(g+" "+M+" "+gc+" = "+(g-gc))]}},
  function(R){const g=grid(R),j=R.int(0,2),rn=["Boys","Girls"],cn=["Red","Blue","Green"],c=g[0][j]+g[1][j];
-  return {q:"The table shows favourite colours."+full(g,rn,cn)+"A student who chose "+cn[j].toLowerCase()+" is picked at random. What is the probability it is a girl? Give a fraction.",ans:{type:"frac",v:F(g[1][j],c)},ht:true,
+  return {q:"The table shows favourite colours."+full(g,rn,cn)+"A student who chose "+cn[j].toLowerCase()+" is picked at random. What is the probability it is a girl? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(g[1][j],c)},ht:true,
     traps:[{v:g[1][j]/(g[1][0]+g[1][1]+g[1][2]),m:"You're choosing from the "+cn[j]+" column: divide by "+c+"."},{v:g[1][j]/(g[0].concat(g[1]).reduce((a,b)=>a+b)),m:"Only students who chose "+cn[j].toLowerCase()+": "+c+"."}],
     method:[cn[j]+" total: "+c,"Girls: "+g[1][j],"P = "+eqn(g[1][j]+"/"+c+(F(g[1][j],c)[1]!==c?" = "+fs(g[1][j],c):""))]}}
 ],
 // ---- rung 5: Higher late - fractions and ratios in the description
 [function(R){const T=R.pick([60,80,120,160,200]),pa=R.pick([[1,4],[2,5],[3,8],[1,2],[3,4]]),a=T*pa[0]/pa[1];if(!Number.isInteger(a))return null;const pk=R.pick([[1,2],[1,4],[3,5],[2,3]]),ak=a*pk[0]/pk[1];if(!Number.isInteger(ak))return null;
-  return {q:T+" people visited a park. "+pa[0]+"/"+pa[1]+" of them were adults. "+pk[0]+"/"+pk[1]+" of the adults brought a dog.<br>How many adults did <b>not<\/b> bring a dog?",ans:{type:"num",v:a-ak},ht:true,
+  return {q:T+" people visited a park. "+pa[0]+"/"+pa[1]+" of them were adults. "+pk[0]+"/"+pk[1]+" of the adults brought a dog.<br>How many adults did <b>not<\/b> bring a dog?",ans:{type:"num",v:a-ak},
     traps:[{v:ak,m:"That's the adults who <b>did<\/b> bring a dog."},{v:T-ak,m:"Only count the adults: "+a+"."}].filter(t=>t.v!==a-ak),
     method:["Adults: "+eqn(pa[0]+"/"+pa[1]+" × "+T+" = "+a),"With a dog: "+eqn(pk[0]+"/"+pk[1]+" × "+a+" = "+ak),"Without: "+eqn(a+" "+M+" "+ak+" = "+(a-ak))]}},
  function(R){const r=R.pick([[2,3],[3,5],[1,3],[3,4]]),T=R.pick([60,80,100,120,140,160]),a=T*r[0]/(r[0]+r[1]);if(!Number.isInteger(a))return null;const y=R.int(5,a-5);
-  return {q:"At a cinema, the ratio of adults to children is "+r[0]+" : "+r[1]+". There are "+T+" people. "+y+" adults bought popcorn.<br>What fraction of the adults did not buy popcorn? Give a fraction.",ans:{type:"frac",v:F(a-y,a)},ht:true,
+  return {q:"At a cinema, the ratio of adults to children is "+r[0]+" : "+r[1]+". There are "+T+" people. "+y+" adults bought popcorn.<br>What fraction of the adults did not buy popcorn? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(a-y,a)},
     traps:[{v:(a-y)/T,m:"A fraction <b>of the adults<\/b>: divide by "+a+"."},{v:y/a,m:"That's the fraction that did buy popcorn."}].filter(t=>!close(t.v,(a-y)/a)),
     method:["Adults: "+eqn(r[0]+"/"+(r[0]+r[1])+" × "+T+" = "+a),"No popcorn: "+eqn(a+" "+M+" "+y+" = "+(a-y)),"Fraction: "+eqn((a-y)+"/"+a+(F(a-y,a)[1]!==a?" = "+fs(a-y,a):""))]}}
 ]
@@ -1383,7 +1396,7 @@ function weekPts(){const w=weekStart(today());let pts=0,q=0;Object.keys(store.da
 function rungClass(x){return !x?"":x.first?"ok":x.ok?"half":"no-"}
 function rungMark(x){return !x?"":x.first?"✓":x.ok?"½":"✗"}
 function ladderHtml(res,cur,set){return STEPS.map((s,i)=>{const x=res?res[i]:null,ht=set&&set[i]&&set[i].ht;
-  return '<div class="rung '+rungClass(x)+(i===cur?" now":"")+'"><span class="no">'+(i+1)+'</span><span class="lab">'+(i===4?"Top step":"Step "+(i+1))+' · '+s+(ht?' <span class="tag">HIGHER</span>':'')+'</span><span class="st">'+rungMark(x)+'</span></div>'}).join("")}
+  return '<div class="rung '+rungClass(x)+(i===cur?" now":"")+'"><span class="no">'+(i+1)+'</span><span class="lab">'+(i===4?"Top step":"Step "+(i+1))+' · '+(ht?"Higher":s)+(ht?' <span class="tag">HIGHER</span>':'')+'</span><span class="st">'+rungMark(x)+'</span></div>'}).join("")}
 function mastered(){return store.m.s>=2}
 function drawHome(){drawPlayer();drawClimb();const t=today(),r=dayRec(t),set=makeSet(META.key+"|"+t),n=r?r.res.filter(x=>x).length:0,done=r&&n>=5;
   $("ladder").innerHTML=ladderHtml(r?r.res:null,done?-1:n,set);
@@ -1412,7 +1425,7 @@ function keyHtml(it){const a=it.ans;if(a.type==="mc")return a.options.map((o,i)=
   const ks=["7","8","9","⌫","4","5","6",a.type==="ratio"?":":"/","1","2","3",".","0","−"];
   return ks.map(k=>'<button class="'+(/[0-9]/.test(k)?"":"op")+'" data-k="'+k+'">'+k+'</button>').join("")+'<button class="go" id="checkBtn">Check</button>'}
 function drawQ(){if(CALC_ON)ULGCalc.close();const it=set[pos];tries=0;typed="";answered=false;
-  $("qstep").textContent=(pos===4?"Top step":"Step "+(pos+1))+" of 5 · "+STEPS[pos]+(practice?" · practice":"");
+  $("qstep").textContent=(pos===4?"Top step":"Step "+(pos+1))+" of 5 · "+(it.ht?"Higher":STEPS[pos])+(practice?" · practice":"");
   $("qht").innerHTML=it.ht?'<span class="tag">HIGHER</span>':"";$("qnc").innerHTML=META.calc===false?NC_TAG:"";
   $("dots").innerHTML=res.map((x,i)=>'<i class="'+(x?(x.first?"ok":x.ok?"half":"x"):i===pos?"cur":"")+'"></i>').join("");
   $("qtext").innerHTML=it.q;$("qsvg").innerHTML=it.svg||"";$("pre").textContent=it.pre||(it.ans.type==="money"?"£":"");$("unit").textContent=it.unit||"";
