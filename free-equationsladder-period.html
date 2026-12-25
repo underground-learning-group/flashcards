@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -430,33 +447,35 @@ const UPOOL=["s","Hz","m","m/s","W","J"];
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 function tidy(x,d){return Math.abs(rnd(x,d)-x)<1e-9}
 const FS=[2,4,5,8,10,16,20,25,40,50,80,100,125,200,250,400,500,1000,2000,2500,5000];
-const WV=["sound wave","wave on a string","water wave","alternating current","vibrating tuning fork","wave on a slinky"];
+// what, lowest and highest sensible frequency (Hz) (25 Dec 2026)
+const WV=[["sound wave",20,5000],["wave on a string",5,500],["water wave",0.1,10],["alternating current",16,500],["vibrating tuning fork",100,2500],["wave on a slinky",0.5,5]];
+function wv(R,f){const L=WV.filter(x=>f>=x[1]&&f<=x[2]);return L.length?R.pick(L)[0]:null}
 function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
   return {q:o[0]+"<br>Calculate the "+o[1]+" and <b>give the unit<\/b>.",ans:{type:"num",v:o[2]},unit:o[3],uopts:unitOpts(R,o[3],UPOOL),skills:["unit"],traps:o[5],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),eqn(o[4]+" = "+num(o[2])),"The unit: "+(o[3]==="s"?"the period is a time, measured in seconds - ":UNITS[o[3]][1]+" is measured in "+UNITS[o[3]][0]+" - ")+eqn(num(o[2])+" "+o[3])]}}
 const EQ={levels:[
 // ---- level 1: substitute (T is the subject)
-[function(R){const f=R.pick(FS),T=1/f,w=R.pick(WV);if(!tidy(T,4))return null;
-  return {q:aW(w)+" "+w+" has a frequency of "+f+" Hz.<br>Calculate the period of the "+w+".",ans:{type:"num",v:T},unit:"s",
-    traps:[{v:f,m:"1 ÷ "+f+" isn't "+f+". Work out "+eqn("T = 1 ÷ "+f)+" on your calculator."},{v:f/1000,m:eqn("T = 1 ÷ f")+" - divide 1 by the frequency."}],
+[function(R){const f=R.pick(FS),T=1/f,w=wv(R,f);if(!w||!tidy(T,4))return null;
+  return {q:aW(w)+" "+w+" has a frequency of "+f+" Hz.<br>Calculate its period.",ans:{type:"num",v:T},unit:"s",
+    traps:[{v:f,m:"1 ÷ "+f+" isn't "+f+". Work out "+eqn("T = 1 ÷ "+f)+" on your calculator."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Substitute: "+eqn("T = 1 ÷ "+f),eqn("T = "+num(T)+" s")]}},
- function(R){const f=R.pick([0.1,0.2,0.25,0.5,0.8,1,2,4,5]),T=1/f;if(!tidy(T,4))return null;
-  return {q:"A child on a swing goes backwards and forwards "+fmt(f)+" time"+(f===1?"":"s")+" each second (a frequency of "+fmt(f)+" Hz).<br>Calculate the period of the swing.",ans:{type:"num",v:T},unit:"s",
+ function(R){const S=R.pick([["A child on a swing goes backwards and forwards","swing"],["A boat in a harbour bobs up and down","motion of the boat"],["The pendulum of a clock swings from side to side and back","pendulum"]]),f=R.pick([0.2,0.25,0.4,0.5,0.8]),T=1/f;if(!tidy(T,4))return null;
+  return {q:S[0]+" "+fmt(f)+" time"+(f===1?"":"s")+" each second (a frequency of "+fmt(f)+" Hz).<br>Calculate the period of the "+S[1]+".",ans:{type:"num",v:T},unit:"s",
     traps:[{v:f,m:"Work out "+eqn("1 ÷ "+fmt(f))+"."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Substitute: "+eqn("T = 1 ÷ "+fmt(f)),eqn("T = "+num(T)+" s")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const f=R.pick(FS),T=1/f,w=R.pick(WV);if(!tidy(T,4))return null;
+[function(R){const f=R.pick(FS),T=1/f,w=wv(R,f);if(!w||!tidy(T,4))return null;
   return {q:aW(w)+" "+w+" has a period of "+num(T)+" s.<br>Calculate its frequency.",ans:{type:"num",v:f},unit:"Hz",skills:["rearrange"],
-    traps:[{v:T,m:"Rearrange: "+eqn("f = 1 ÷ T")+". Work out 1 ÷ "+num(T)+"."},{v:T*1000,m:"Rearrange: "+eqn("f = 1 ÷ T")+"."}],
+    traps:[{v:T,m:"Rearrange: "+eqn("f = 1 ÷ T")+". Work out 1 ÷ "+num(T)+"."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Substitute: "+eqn(num(T)+" = 1 ÷ f"),"Rearrange: "+eqn("f = 1 ÷ "+num(T)+" = "+num(f)+" Hz")]}},
- function(R){const T=R.pick([0.5,1,2,2.5,4,5,8,10,20]),f=1/T;if(!tidy(f,4))return null;
-  return {q:"Waves arrive at a beach. One wave arrives every "+fmt(T)+" s, so the period is "+fmt(T)+" s.<br>Calculate the frequency of the waves.",ans:{type:"num",v:f},unit:"Hz",skills:["rearrange"],
+ function(R){const T=R.pick([2,2.5,4,5,6.25,8,10,12.5,16,20]),f=1/T;if(!tidy(f,4))return null;
+  return {q:"Waves arrive at "+R.pick(["a beach","a harbour wall","a lighthouse"])+". One wave arrives every "+fmt(T)+" s, so the period is "+fmt(T)+" s.<br>Calculate the frequency of the waves.",ans:{type:"num",v:f},unit:"Hz",skills:["rearrange"],
     traps:[{v:T,m:"Rearrange: "+eqn("f = 1 ÷ T")+"."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Substitute: "+eqn(fmt(T)+" = 1 ÷ f"),"Rearrange: "+eqn("f = 1 ÷ "+fmt(T)+" = "+num(f)+" Hz")]}}
 ],
 // ---- level 3: traps (kHz, ms, μs, ns)
-[function(R){const k=R.pick([0.5,1,2,2.5,4,5]),T=1/(k*1000);if(!tidy(T,4))return null;
+[function(R){const k=R.pick([0.2,0.25,0.4,0.5,0.8,1,1.25,2,2.5,4,5,8,10]),T=1/(k*1000);if(!tidy(T,6))return null;
   return {q:"A sound wave has a frequency of "+fmt(k)+" kHz.<br>Calculate its period in seconds.",ans:{type:"num",v:T},unit:"s",skills:["trap"],
     traps:[{v:1/k,m:"Trap! The frequency is in <b>kilohertz<\/b>. Cross out the k and write × 10³: "+eqn(fmt(k)+" kHz = "+fmt(k)+" × 10³ Hz")+"."},{v:k*1000,m:"1 ÷ f isn't f. Work out "+eqn("1 ÷ ("+fmt(k)+" × 10³)")+"."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Trap - kilohertz: "+crossOut(k,"k","Hz"),"Substitute: "+eqn("T = 1 ÷ ("+fmt(k)+" × 10³)"),eqn("T = "+num(T)+" s")]}},
@@ -464,11 +483,11 @@ const EQ={levels:[
   return {q:"A wave on an oscilloscope has a period of "+fmt(ms)+" ms.<br>Calculate its frequency.",ans:{type:"num",v:f},unit:"Hz",skills:["trap","rearrange"],
     traps:[{v:1/ms,m:"Trap! The period is in <b>milliseconds<\/b>. Cross out the m and write × 10⁻³: "+eqn(fmt(ms)+" ms = "+fmt(ms)+" × 10⁻³ s")+"."},{v:ms,m:"Rearrange: "+eqn("f = 1 ÷ T")+"."},{v:1/(ms/100),m:"m (milli) means × 10⁻³, not × 10⁻²."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Trap - milliseconds: "+crossOut(ms,"m","s"),"Rearrange: "+eqn("f = 1 ÷ ("+fmt(ms)+" × 10⁻³) = "+num(f)+" Hz")]}},
- function(R){const us=R.pick([1,2,4,5,8,10,20,25,40,50,100,200,250]),f=1e6/us;
+ function(R){const us=R.pick([0.1,0.2,0.25,0.4,0.5,0.8,1,2,2.5,4,5,8,10,16,20,25,40]),f=1e6/us;
   return {q:"An ultrasound wave has a period of "+us+" μs.<br>Calculate its frequency.",ans:{type:"num",v:f},unit:"Hz",skills:["trap","rearrange"],
     traps:[{v:1/us,m:"Trap! The period is in <b>microseconds<\/b>. Cross out the μ and write × 10⁻⁶: "+eqn(us+" μs = "+us+" × 10⁻⁶ s")+"."},{v:1000/us,m:"μ (micro) means × 10⁻⁶ - a millionth - not × 10⁻³ (that's milli)."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Trap - microseconds: "+crossOut(us,"μ","s"),"Rearrange: "+eqn("f = 1 ÷ ("+us+" × 10⁻⁶) = "+fmt(f)+" Hz")]}},
- function(R){const ns=R.pick([0.25,0.4,0.5,1,2,2.5,4,5,10,20]),f=1e9/ns;
+ function(R){const ns=R.pick([0.01,0.02,0.04,0.05,0.08,0.1,0.125,0.2,0.25,0.4,0.5,0.8,1,2]),f=1e9/ns;
   return {q:"A microwave signal has a period of "+fmt(ns)+" ns.<br>Calculate its frequency.",ans:{type:"num",v:f},unit:"Hz",skills:["trap","rearrange"],
     traps:[{v:1/ns,m:"Trap! The period is in <b>nanoseconds<\/b>. Cross out the n and write × 10⁻⁹: "+eqn(fmt(ns)+" ns = "+fmt(ns)+" × 10⁻⁹ s")+"."},{v:1e6/ns,m:"n (nano) means × 10⁻⁹ - a billionth - not × 10⁻⁶ (that's micro)."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Trap - nanoseconds: "+crossOut(ns,"n","s"),"Rearrange: "+eqn("f = 1 ÷ ("+fmt(ns)+" × 10⁻⁹) = "+fmt(f)+" Hz")]}}
@@ -484,14 +503,14 @@ const EQ={levels:[
   return {q:"A pendulum has a period of "+fmt(T)+" s.<br>Calculate its frequency. Give your answer to <b>"+n+" decimal places<\/b>.",ans:{type:"dp",v:f,n:n},unit:"Hz",skills:["dp"],
     traps:[{v:T,m:"Rearrange: "+eqn("f = 1 ÷ T")+"."}],
     method:["Write the equation: "+eqn("T = 1 ÷ f"),"Rearrange: "+eqn("f = 1 ÷ "+fmt(T)+" = "+lng(f)),"To "+n+" decimal places: "+eqn(fmtDP(f,n)+" Hz")]}},
- function(R){const S=R.pick([["ultrasound wave",2.4e6],["ultrasound wave",3.7e6],["ultrasound wave",4.5e6],["long-wave radio signal",1.98e5],["radio wave",9.15e7],["radio wave",6.3e7]]),T=1/S[1],n=R.pick([2,3]);
+ function(R){const S=R.pick([["ultrasound wave",2.4e6],["ultrasound wave",3.7e6],["ultrasound wave",4.5e6],["long-wave radio signal",1.98e5],["radio wave",9.15e7],["radio wave",6.3e7],["radio wave",8.8e7],["medium-wave radio signal",9.09e5],["microwave",2.45e9],["microwave",5.8e9]]),T=1/S[1],n=R.pick([2,3]);
   if(near(roundSF(T,n),T))return null;
   return {q:aW(S[0])+" "+S[0]+" has a frequency of "+stdText(S[1],3).replace(/\.?0+ ×/," ×")+" Hz.<br>Calculate its period. Give your answer in <b>standard form<\/b> to <b>"+n+" significant figures<\/b>.",ans:{type:"std",v:T,n:n},unit:"s",skills:["std"],
     traps:[{v:S[1],m:"1 ÷ f isn't f."}],
-    method:["Write the equation: "+eqn("T = 1 ÷ f"),"Substitute: "+eqn("T = 1 ÷ "+stdText(S[1],3).replace(/\.?0+ ×/," ×")+" = "+lng(T)),"In standard form to "+n+" s.f.: "+eqn(stdText(T,n)+" s")]}}
+    method:["Write the equation: "+eqn("T = 1 ÷ f"),"Substitute: "+eqn("T = 1 ÷ ("+stdText(S[1],3).replace(/\.?0+ ×/," ×")+") = "+lng(T)),"In standard form to "+n+" s.f.: "+eqn(stdText(T,n)+" s")]}}
 ],
 // ---- level 5: units (pick the unit)
-[function(R){const f=R.pick([2,4,5,8,10,20,25,40,50,100,200,500]),T=1/f,w=R.pick(WV);
+[function(R){const f=R.pick([2,4,5,8,10,20,25,40,50,100,200,500]),T=1/f,w=wv(R,f);if(!w)return null;
   return l5(R,[[aW(w)+" "+w+" has a frequency of "+f+" Hz.","period",T,"s","T = 1 ÷ "+f,[{v:f,m:"Work out 1 ÷ "+f+"."}]],
     [aW(w)+" "+w+" has a period of "+num(T)+" s.","frequency",f,"Hz","f = 1 ÷ "+num(T),[{v:T,m:"Work out 1 ÷ "+num(T)+"."}]]])}]
 ]};
@@ -1409,8 +1428,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

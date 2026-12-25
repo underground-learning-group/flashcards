@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -428,35 +445,37 @@ function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i
 // already in kg; multiplying instead of dividing; the unit not recalled.
 const MAT=[["aluminium",2700],["iron",7900],["copper",8900],["lead",11300],["oak wood",700],["concrete",2400],["glass",2500],["ice",920],["olive oil",910],["sea water",1030]];
 const UPOOL=["kg/m³","kg","N","Pa","N/kg","J","m"];
+// a liquid is a "sample", not a "block" or a "piece" (25 Dec 2026)
+function lump(n){return /oil|water/.test(n)?"sample":"block"}
 function t4(x){return rnd(x,6)}
 // sfOK: the rounded answer must not end in a zero before the point (10, 20, 100, 450...) - ambiguous s.f., as exam boards avoid
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 const EQ={levels:[
 // ---- level 1: substitute (ρ is the subject)
 [function(R){const M=R.pick(MAT),V=R.pick([0.002,0.005,0.01,0.02,0.04,0.05,0.1,0.2,0.25,0.5]),m=t4(M[1]*V);
-  return {q:"A block of "+M[0]+" has a mass of "+num(m)+" kg and a volume of "+fmt(V)+" m³.<br>Calculate the density of "+M[0]+".",ans:{type:"num",v:M[1]},unit:"kg/m³",
+  return {q:"A "+lump(M[0])+" of "+M[0]+" has a mass of "+num(m)+" kg and a volume of "+fmt(V)+" m³.<br>Calculate the density of "+M[0]+".",ans:{type:"num",v:M[1]},unit:"kg/m³",
     traps:[{v:m*V,m:eqn("ρ = m ÷ V")+" - divide the mass by the volume. You multiplied."},{v:V/m,m:"Upside down - "+eqn("ρ = m ÷ V")+", not V ÷ m."}],
     method:["Write the equation: "+eqn("ρ = m ÷ V"),"Substitute: "+eqn("ρ = "+num(m)+" ÷ "+fmt(V)),eqn("ρ = "+num(M[1])+" kg/m³")]}},
- function(R){const V=R.pick([0.5,1,1.5,2,2.5,4,5]),rho=R.pick([400,500,600,750,800,1200,1500,2000]),m=t4(rho*V),what=R.pick(["a bag of sand","a block of polystyrene foam","a pile of soil","a tank of liquid"]);
+ function(R){const V=R.pick([0.5,1,1.5,2,2.5,4,5]),W=R.pick([["a pile of sand",[1500,1600]],["a block of polystyrene foam",[15,20,25,30,40]],["a pile of soil",[1200,1300,1400,1500]],["a tank of petrol",[750]],["a tank of diesel",[850]],["a stack of pine planks",[450,500,550]]]),what=W[0],rho=R.pick(W[1]),m=t4(rho*V);
   return {q:"The mass of "+what+" is "+fmt(m)+" kg. Its volume is "+fmt(V)+" m³.<br>Calculate its density.",ans:{type:"num",v:rho},unit:"kg/m³",
     traps:[{v:m*V,m:eqn("ρ = m ÷ V")+" - divide, don't multiply."},{v:V/m,m:"Upside down - "+eqn("ρ = m ÷ V")+"."}],
     method:["Write the equation: "+eqn("ρ = m ÷ V"),"Substitute: "+eqn("ρ = "+fmt(m)+" ÷ "+fmt(V)),eqn("ρ = "+num(rho)+" kg/m³")]}}
 ],
 // ---- level 2: rearrange
 [function(R){const M=R.pick(MAT),V=R.pick([0.002,0.005,0.01,0.02,0.04,0.05,0.1,0.2,0.25,0.5]),m=t4(M[1]*V);
-  return {q:"The density of "+M[0]+" is "+fmt(M[1])+" kg/m³. A block of "+M[0]+" has a volume of "+fmt(V)+" m³.<br>Calculate the mass of the block.",ans:{type:"num",v:m},unit:"kg",skills:["rearrange"],
+  return {q:"The density of "+M[0]+" is "+fmt(M[1])+" kg/m³. A "+lump(M[0])+" of "+M[0]+" has a volume of "+fmt(V)+" m³.<br>Calculate the mass of the "+lump(M[0])+".",ans:{type:"num",v:m},unit:"kg",skills:["rearrange"],
     traps:[{v:M[1]/V,m:"Rearrange "+eqn("ρ = m ÷ V")+" to get m on its own: multiply both sides by V. You divided."},{v:V/M[1],m:"Multiply both sides by V: "+eqn("m = ρ V")+"."}],
     method:["Write the equation: "+eqn("ρ = m ÷ V"),"Substitute: "+eqn(fmt(M[1])+" = m ÷ "+fmt(V)),"Rearrange (multiply both sides by "+fmt(V)+"): "+eqn("m = "+fmt(M[1])+" × "+fmt(V)+" = "+num(m)+" kg")]}},
  function(R){const M=R.pick(MAT),V=R.pick([0.002,0.004,0.005,0.01,0.02,0.025,0.05,0.1,0.2,0.4]),m=t4(M[1]*V);
-  return {q:"The density of "+M[0]+" is "+fmt(M[1])+" kg/m³. A piece of "+M[0]+" has a mass of "+num(m)+" kg.<br>Calculate its volume in m³.",ans:{type:"num",v:V},unit:"m³",skills:["rearrange"],
+  return {q:"The density of "+M[0]+" is "+fmt(M[1])+" kg/m³. A "+lump(M[0])+" of "+M[0]+" has a mass of "+num(m)+" kg.<br>Calculate its volume in m³.",ans:{type:"num",v:V},unit:"m³",skills:["rearrange"],
     traps:[{v:m*M[1],m:"Rearrange carefully: "+eqn("V = m ÷ ρ")+". You multiplied."},{v:M[1]/m,m:"Upside down - "+eqn("V = m ÷ ρ")+"."}],
     method:["Write the equation: "+eqn("ρ = m ÷ V"),"Substitute: "+eqn(fmt(M[1])+" = "+num(m)+" ÷ V"),"Rearrange (multiply by V, then divide by "+fmt(M[1])+"): "+eqn("V = "+num(m)+" ÷ "+fmt(M[1])+" = "+num(V)+" m³")]}}
 ],
 // ---- level 3: traps (cm³, grams)
 [function(R){const M=R.pick(MAT),cm3=R.pick([100,200,250,400,500,1000,2000,2500,5000]),V=cm3/1e6,m=t4(M[1]*V);
-  return {q:"A block of "+M[0]+" has a mass of "+num(m)+" kg and a volume of "+fmt(cm3)+" cm³.<br>Calculate the density of "+M[0]+" in kg/m³.",ans:{type:"num",v:M[1]},unit:"kg/m³",skills:["trap"],
-    traps:[{v:m/cm3,m:"Trap! The volume is in <b>cm³<\/b>. There are 1 000 000 cm³ in 1 m³, so "+eqn(fmt(cm3)+" cm³ = "+fmt(cm3)+" × 10⁻⁶ m³")+"."},{v:m/(cm3/100),m:"1 m = 100 cm, but 1 m³ = 100 × 100 × 100 = 1 000 000 cm³."},{v:m/(cm3/1000),m:"1 m³ is 1 000 000 cm³, not 1000 cm³."}],
-    method:["Write the equation: "+eqn("ρ = m ÷ V"),"Trap - cm³ to m³ (÷ 1 000 000): "+eqn(fmt(cm3)+" cm³ = "+fmt(cm3)+" × 10⁻⁶ m³"),"Substitute: "+eqn("ρ = "+num(m)+" ÷ ("+fmt(cm3)+" × 10⁻⁶)"),eqn("ρ = "+num(M[1])+" kg/m³")]}},
+  return {q:"A "+lump(M[0])+" of "+M[0]+" has a mass of "+num(m)+" kg and a volume of "+fmt(cm3)+" cm³.<br>Calculate the density of "+M[0]+" in kg/m³.",ans:{type:"num",v:M[1]},unit:"kg/m³",skills:["trap"],
+    traps:[{v:m/cm3,m:"Trap! The volume is in <b>cm³<\/b>. There are 1,000,000 cm³ in 1 m³, so "+eqn(fmt(cm3)+" cm³ = "+fmt(cm3)+" × 10⁻⁶ m³")+"."},{v:m/(cm3/100),m:"1 m = 100 cm, but 1 m³ = 100 × 100 × 100 = 1,000,000 cm³."},{v:m/(cm3/1000),m:"1 m³ is 1,000,000 cm³, not 1000 cm³."}],
+    method:["Write the equation: "+eqn("ρ = m ÷ V"),"Trap - cm³ to m³ (÷ 1,000,000): "+eqn(fmt(cm3)+" cm³ = "+fmt(cm3)+" × 10⁻⁶ m³"),"Substitute: "+eqn("ρ = "+num(m)+" ÷ ("+fmt(cm3)+" × 10⁻⁶)"),eqn("ρ = "+num(M[1])+" kg/m³")]}},
  function(R){const M=R.pick(MAT.filter(x=>x[1]<3000)),V=R.pick([0.0002,0.0004,0.0005,0.001,0.002]),m=M[1]*V,gm=t4(m*1000);
   return {q:"A sample of "+M[0]+" has a mass of "+num(gm)+" g and a volume of "+fmt(V)+" m³.<br>Calculate its density in kg/m³.",ans:{type:"num",v:M[1]},unit:"kg/m³",skills:["trap"],
     traps:[{v:gm/V,m:"Trap! The mass is in <b>grams<\/b>. Change it to kilograms first: "+eqn(num(gm)+" g = "+num(m)+" kg")+"."},{v:gm/100/V,m:"There are 1000 g in a kilogram, not 100."}],
@@ -468,7 +487,7 @@ const EQ={levels:[
     traps:[{v:m*V,m:eqn("ρ = m ÷ V")+" - you multiplied."},{v:V/m,m:"Upside down - "+eqn("ρ = m ÷ V")+"."}],
     method:["Write the equation: "+eqn("ρ = m ÷ V"),"Substitute: "+eqn("ρ = "+fmt(m)+" ÷ "+fmt(V)+" = "+lng(rho)),"To "+n+" significant figures: "+eqn(fmtSF(rho,n)+" kg/m³")]}},
  function(R){const M=R.pick(MAT),V=R.pick([0.0137,0.0263,0.0348,0.0419,0.0571,0.0634,0.0786]),m=M[1]*V,n=R.pick([1,2]);if(near(rnd(m,n),m))return null;
-  return {q:"The density of "+M[0]+" is "+fmt(M[1])+" kg/m³. A piece of "+M[0]+" has a volume of "+fmt(V)+" m³.<br>Calculate its mass. Give your answer to <b>"+n+" decimal place"+(n>1?"s":"")+"<\/b>.",ans:{type:"dp",v:m,n:n},unit:"kg",skills:["dp"],
+  return {q:"The density of "+M[0]+" is "+fmt(M[1])+" kg/m³. A "+lump(M[0])+" of "+M[0]+" has a volume of "+fmt(V)+" m³.<br>Calculate its mass. Give your answer to <b>"+n+" decimal place"+(n>1?"s":"")+"<\/b>.",ans:{type:"dp",v:m,n:n},unit:"kg",skills:["dp"],
     traps:[{v:M[1]/V,m:eqn("m = ρ V")+" - multiply, don't divide."}],
     method:["Write the equation: "+eqn("ρ = m ÷ V"),"Substitute: "+eqn(fmt(M[1])+" = m ÷ "+fmt(V)),"Rearrange: "+eqn("m = "+fmt(M[1])+" × "+fmt(V)+" = "+lng(m)),"To "+n+" decimal place"+(n>1?"s":"")+": "+eqn(fmtDP(m,n)+" kg")]}},
  function(R){const M=R.pick(MAT.slice(0,4)),m=R.int(11,99)/10000,V=m/M[1],n=R.pick([2,3]);if(near(roundSF(V,n),V))return null;
@@ -478,8 +497,8 @@ const EQ={levels:[
 ],
 // ---- level 5: units (pick the unit)
 [function(R){const M=R.pick(MAT),V=R.pick([0.002,0.005,0.01,0.02,0.05,0.1,0.2]),m=t4(M[1]*V),k=R.int(0,1);
-  const Q=[["density of "+M[0],M[1],"kg/m³","ρ = "+num(m)+" ÷ "+fmt(V)],["mass of the block",m,"kg","m = "+fmt(M[1])+" × "+fmt(V)]][k];
-  const given=["A block of "+M[0]+" has a mass of "+num(m)+" kg and a volume of "+fmt(V)+" m³.","The density of "+M[0]+" is "+fmt(M[1])+" kg/m³. A block of "+M[0]+" has a volume of "+fmt(V)+" m³."][k];
+  const Q=[["density of "+M[0],M[1],"kg/m³","ρ = "+num(m)+" ÷ "+fmt(V)],["mass of the "+lump(M[0]),m,"kg","m = "+fmt(M[1])+" × "+fmt(V)]][k];
+  const given=["A "+lump(M[0])+" of "+M[0]+" has a mass of "+num(m)+" kg and a volume of "+fmt(V)+" m³.","The density of "+M[0]+" is "+fmt(M[1])+" kg/m³. A "+lump(M[0])+" of "+M[0]+" has a volume of "+fmt(V)+" m³."][k];
   return {q:given+"<br>Calculate the "+Q[0]+" and <b>give the unit<\/b>.",ans:{type:"num",v:Q[1]},unit:Q[2],uopts:unitOpts(R,Q[2],UPOOL),skills:["unit"],
     traps:k===0?[{v:m*V,m:"Divide: "+eqn("ρ = m ÷ V")+"."}]:[{v:M[1]/V,m:"Multiply: "+eqn("m = ρ V")+"."}],
     method:["Write the equation: "+eqn("ρ = m ÷ V"),eqn(Q[3]+" = "+num(Q[1])),"The unit: "+UNITS[Q[2]][1]+" is measured in "+UNITS[Q[2]][0]+" - "+eqn(num(Q[1])+" "+Q[2])]}}
@@ -1399,8 +1418,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -448,7 +465,7 @@ const EQ={levels:[
     method:["Write the equation: "+eqn("ΔE = m c Δθ"),"Substitute: "+eqn("ΔE = "+fmt(m)+" × 4200 × "+dT),eqn("ΔE = "+fmt(E)+" J")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const M=R.pick(MAT),m=R.pick([0.2,0.25,0.4,0.5,1,1.5,2,2.5,4,5]),dT=R.pick([2,4,5,8,10,12,15,20,25,40]),E=m*M[1]*dT;
+[function(R){const M=["metal",R.pick([130,235,385,390,420,450,490,900])],m=R.pick([0.2,0.25,0.4,0.5,1,1.5,2,2.5,4,5]),dT=R.pick([2,4,5,8,10,12,15,20,25,40]),E=m*M[1]*dT;
   return {q:aW(fmt(m))+" "+fmt(m)+" kg block of metal gains "+fmt(E)+" J of thermal energy. Its temperature rises by "+dT+" °C.<br>Calculate the specific heat capacity of the metal.",ans:{type:"num",v:M[1]},unit:"J/kg °C",skills:["rearrange"],
     traps:[{v:E*m*dT,m:"Rearrange: divide by m and by Δθ - "+eqn("c = ΔE ÷ (m × Δθ)")+". You multiplied."},{v:E/m,m:"Divide by the temperature change as well: "+eqn("c = ΔE ÷ (m × Δθ)")+"."},{v:E/dT,m:"Divide by the mass as well: "+eqn("c = ΔE ÷ (m × Δθ)")+"."}],
     method:["Write the equation: "+eqn("ΔE = m c Δθ"),"Substitute: "+eqn(fmt(E)+" = "+fmt(m)+" × c × "+dT),"Rearrange: "+eqn("c = "+fmt(E)+" ÷ ("+fmt(m)+" × "+dT+") = "+num(M[1])+" J/kg °C")]}},
@@ -467,8 +484,7 @@ const EQ={levels:[
     method:["Write the equation: "+eqn("ΔE = m c Δθ"),"Trap - grams: "+eqn(g+" g = "+g+" × 10⁻³ kg = "+fmt(m)+" kg"),"Substitute: "+eqn("ΔE = "+fmt(m)+" × "+M[1]+" × "+dT),eqn("ΔE = "+num(E)+" J")]}},
  function(R){const m=R.pick([0.5,1,1.5,2,2.5,3,4]),dT=R.pick([5,10,15,20,25,30,40,50]),kJ=m*4.2*dT,E=kJ*1000;if(!tidy(kJ,3))return null;
   return {q:"An immersion heater transfers "+fmt(kJ)+" kJ of energy to "+fmt(m)+" kg of water. The specific heat capacity of water is 4200 J/kg °C.<br>Calculate the temperature rise of the water.",ans:{type:"num",v:dT},unit:"°C",skills:["trap","rearrange"],
-    traps:[{v:kJ/(m*4200),m:"Trap! The energy is in <b>kilojoules<\/b>. Cross out the k and write × 10³: "+eqn(fmt(kJ)+" kJ = "+fmt(kJ)+" × 10³ J")+"."},
-      {v:E/(m*1000*4200),m:"The kg trap! The mass is <b>already<\/b> in kg - the SI unit. Leave it alone."},{v:E*m*4200,m:"Rearrange: "+eqn("Δθ = ΔE ÷ (m × c)")+". You multiplied."}],
+    traps:[{v:kJ/(m*4200),m:"Trap! The energy is in <b>kilojoules<\/b>. Cross out the k and write × 10³: "+eqn(fmt(kJ)+" kJ = "+fmt(kJ)+" × 10³ J")+"."},{v:E*m*4200,m:"Rearrange: "+eqn("Δθ = ΔE ÷ (m × c)")+". You multiplied."}],
     method:["Write the equation: "+eqn("ΔE = m c Δθ"),"Trap - kilojoules: "+crossOut(kJ,"k","J"),"Substitute: "+eqn(fmt(kJ)+" × 10³ = "+fmt(m)+" × 4200 × Δθ"),"Rearrange: "+eqn("Δθ = "+fmt(E)+" ÷ ("+fmt(m)+" × 4200) = "+num(dT)+" °C")]}},
  function(R){const M=R.pick(MAT),m=R.pick([0.5,1,1.5,2,2.5,4]),T0=R.pick([12,15,18,20,22,25]),dT=R.pick([10,15,20,25,30,40,50,60]),T1=T0+dT,E=m*M[1]*dT;
   return {q:lump(m,M[0],"kg")+" is heated from "+T0+" °C to "+T1+" °C. The specific heat capacity of "+M[0]+" is "+M[1]+" J/kg °C.<br>Calculate the change in thermal energy.",ans:{type:"num",v:E},unit:"J",skills:["trap"],
@@ -478,7 +494,7 @@ const EQ={levels:[
  function(R){const m=R.pick([50,80,100,120,150,200]),dT=R.pick([5,10,15,20,25,30]),MJ=rnd(m*4200*dT/1e6,6),E=m*4200*dT;
   return {q:"A hot water tank holds "+m+" kg of water. The heater transfers "+fmt(MJ)+" MJ of energy to the water. The specific heat capacity of water is 4200 J/kg °C.<br>Calculate the temperature rise.",ans:{type:"num",v:dT},unit:"°C",skills:["trap","rearrange"],
     traps:[{v:MJ/(m*4200),m:"Trap! The energy is in <b>megajoules<\/b>. Cross out the M and write × 10⁶: "+eqn(fmt(MJ)+" MJ = "+fmt(MJ)+" × 10⁶ J")+"."},
-      {v:MJ*1000/(m*4200),m:"M (mega) means × 10⁶ - a million - not × 10³ (that's kilo)."},{v:E/(m*1000*4200),m:"The kg trap! The mass is <b>already<\/b> in kg. Leave it alone."}],
+      {v:MJ*1000/(m*4200),m:"M (mega) means × 10⁶ - a million - not × 10³ (that's kilo)."}],
     method:["Write the equation: "+eqn("ΔE = m c Δθ"),"Trap - megajoules: "+crossOut(MJ,"M","J"),"Substitute: "+eqn(fmt(MJ)+" × 10⁶ = "+m+" × 4200 × Δθ"),"Rearrange: "+eqn("Δθ = "+fmt(E)+" ÷ ("+m+" × 4200) = "+num(dT)+" °C")]}}
 ],
 // ---- level 4: standard form and rounding
@@ -487,11 +503,11 @@ const EQ={levels:[
   return {q:lump(m,M[0],"kg")+" gains "+fmt(E)+" J of thermal energy. The specific heat capacity of "+M[0]+" is "+M[1]+" J/kg °C.<br>Calculate the temperature rise. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:dT,n:n},unit:"°C",skills:["sf"],
     traps:[{v:E*m*M[1],m:"Rearrange: "+eqn("Δθ = ΔE ÷ (m × c)")+". You multiplied."},{v:E/M[1],m:"Divide by the mass as well."}],
     method:["Write the equation: "+eqn("ΔE = m c Δθ"),"Substitute: "+eqn(fmt(E)+" = "+fmt(m)+" × "+M[1]+" × Δθ"),"Rearrange: "+eqn("Δθ = "+fmt(E)+" ÷ ("+fmt(m)+" × "+M[1]+") = "+lng(dT)),"To "+n+" significant figures: "+eqn(fmtSF(dT,n)+" °C")]}},
- function(R){const E=R.pick([8000,9500,12500,16000,21000,27000]),m=R.pick([0.3,0.6,0.7,0.9,1.1,1.3]),dT=R.pick([7,9,11,13,14,17]),c=E/(m*dT),n=R.pick([1,2]);
-  if(near(rnd(c,n),c))return null;
-  return {q:"In an experiment, "+aN(fmt(m))+" "+fmt(m)+" kg metal block gains "+fmt(E)+" J of energy. Its temperature rises by "+dT+" °C.<br>Calculate the specific heat capacity of the metal. Give your answer to <b>"+n+" decimal place"+(n>1?"s":"")+"<\/b>.",ans:{type:"dp",v:c,n:n},unit:"J/kg °C",skills:["dp"],
+ function(R){const E=R.pick([1500,2300,3200,4100,5200,6700,8000,9500,12500]),m=R.pick([0.3,0.6,0.7,0.9,1.1,1.3]),dT=R.pick([7,9,11,13,14,17]),c=E/(m*dT),n=R.pick([2,3]);
+  if(near(roundSF(c,n),c)||!sfOK(c,n)||c<120||c>1050)return null;
+  return {q:"In an experiment, "+aN(fmt(m))+" "+fmt(m)+" kg metal block gains "+fmt(E)+" J of energy. Its temperature rises by "+dT+" °C.<br>Calculate the specific heat capacity of the metal. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:c,n:n},unit:"J/kg °C",skills:["sf"],
     traps:[{v:E*m*dT,m:"Rearrange: "+eqn("c = ΔE ÷ (m × Δθ)")+". You multiplied."},{v:E/m,m:"Divide by the temperature change as well."}],
-    method:["Write the equation: "+eqn("ΔE = m c Δθ"),"Substitute: "+eqn(fmt(E)+" = "+fmt(m)+" × c × "+dT),"Rearrange: "+eqn("c = "+fmt(E)+" ÷ ("+fmt(m)+" × "+dT+") = "+lng(c)),"To "+n+" decimal place"+(n>1?"s":"")+": "+eqn(fmtDP(c,n)+" J/kg °C")]}},
+    method:["Write the equation: "+eqn("ΔE = m c Δθ"),"Substitute: "+eqn(fmt(E)+" = "+fmt(m)+" × c × "+dT),"Rearrange: "+eqn("c = "+fmt(E)+" ÷ ("+fmt(m)+" × "+dT+") = "+lng(c)),"To "+n+" significant figures: "+eqn(fmtSF(c,n)+" J/kg °C")]}},
  function(R){const m=R.pick([375000,420000,450000,525000,610000,850000]),dT=R.pick([3,4,6,7,9,12]),E=m*4200*dT,n=R.pick([2,3]);
   if(near(roundSF(E,n),E))return null;
   return {q:"A swimming pool holds "+fmt(m)+" kg of water. The water is heated so its temperature rises by "+dT+" °C. The specific heat capacity of water is 4200 J/kg °C.<br>Calculate the energy transferred. Give your answer in <b>standard form<\/b> to <b>"+n+" significant figures<\/b>.",ans:{type:"std",v:E,n:n},unit:"J",skills:["std"],
@@ -1419,8 +1435,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

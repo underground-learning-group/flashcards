@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -428,31 +445,36 @@ function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i
 // a bounce back treated as a smaller change (the direction ignored); milliseconds not changed to seconds; grams not changed to
 // kg; not dividing by the time (giving the change in momentum).
 const UPOOL=["N","kg m/s","kg","s","m/s","J"];
+UNITS["m/s"][1]="velocity";
+// keep the changes in velocity sensible for each object (25 Dec 2026)
+function ok(O,dv,dt){return O[0]==="runner"?dv<=8&&dv/dt<=4:O[0]==="trolley"||(dv<=30&&dv/dt<=5)}
+function its(O){return O[0]==="runner"?"their":"its"}
+function Its(O){return O[0]==="runner"?"Their":"Its"}
 const EQF="F = m Δv ÷ Δt";
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 function tidy(x,d){return Math.abs(rnd(x,d)-x)<1e-9}
-const OBJ=[["car",[800,900,1000,1200,1500]],["trolley",[0.5,1,1.5,2]],["cyclist on a bike",[60,70,75,80,90]],["van",[2000,2500,3000]],["runner",[50,60,70,75]]];
+const OBJ=[["car",[800,900,1000,1200,1500]],["trolley",[0.5,1,1.5,2]],["motorbike",[180,200,220,250]],["van",[2000,2500,3000]],["runner",[50,60,70,75]]];
 function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
   return {q:o[0]+"<br>Calculate the "+o[1]+" and <b>give the unit<\/b>.",ans:{type:"num",v:o[2]},unit:o[3],uopts:unitOpts(R,o[3],UPOOL),skills:["unit"],traps:o[5],
     method:["Write the equation: "+eqn(EQF),eqn(o[4]+" = "+num(o[2])),"The unit: "+UNITS[o[3]][1]+" is measured in "+UNITS[o[3]][0]+" - "+eqn(num(o[2])+" "+o[3])]}}
 const EQ={levels:[
 // ---- level 1: substitute (F is the subject)
-[function(R){const O=R.pick(OBJ),m=R.pick(O[1]),dv=R.pick([2,3,4,5,6,8,10,12,15,20]),dt=R.pick([0.5,1,2,2.5,4,5,8,10]),F=m*dv/dt;if(!tidy(F,2))return null;
+[function(R){const O=R.pick(OBJ),m=R.pick(O[1]),dv=R.pick([2,3,4,5,6,8,10,12,15,20]),dt=R.pick([0.5,1,2,2.5,4,5,8,10]),F=m*dv/dt;if(!tidy(F,2))return null;if(!ok(O,dv,dt))return null;
   return {q:"The velocity of a "+fmt(m)+" kg "+O[0]+" changes by "+dv+" m/s in "+fmt(dt)+" s.<br>Calculate the resultant force on the "+O[0]+".",ans:{type:"num",v:F},unit:"N",
     traps:[{v:m*dv,m:"That's the change in momentum. Divide by the time: "+eqn(EQF)+"."},{v:m*dv*dt,m:"Divide by the time - don't multiply."},{v:m*dt/dv,m:"Upside down - Δv goes on top: "+eqn(EQF)+"."}],
     method:["Write the equation: "+eqn(EQF),"Substitute: "+eqn("F = "+fmt(m)+" × "+dv+" ÷ "+fmt(dt)),eqn("F = "+num(F)+" N")]}},
- function(R){const O=R.pick(OBJ),m=R.pick(O[1]),v=R.pick([4,5,6,8,10,12,15,20]),dt=R.pick([1,2,2.5,4,5,8,10]),F=m*v/dt;if(!tidy(F,2))return null;
+ function(R){const O=R.pick(OBJ),m=R.pick(O[1]),v=R.pick([4,5,6,8,10,12,15,20]),dt=R.pick([1,2,2.5,4,5,8,10]),F=m*v/dt;if(!tidy(F,2))return null;if(!ok(O,v,dt))return null;
   return {q:"A "+fmt(m)+" kg "+O[0]+" accelerates from rest to "+v+" m/s in "+fmt(dt)+" s.<br>Calculate the resultant force.",ans:{type:"num",v:F},unit:"N",
     traps:[{v:m*v,m:"That's the change in momentum - divide by the time."},{v:m*v*dt,m:"Divide by the time."}],
     method:["Write the equation: "+eqn(EQF),"From rest: "+eqn("Δv = "+v+" − 0 = "+v+" m/s"),"Substitute: "+eqn("F = "+fmt(m)+" × "+v+" ÷ "+fmt(dt)),eqn("F = "+num(F)+" N")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const O=R.pick(OBJ),m=R.pick(O[1]),dv=R.pick([2,4,5,8,10,12,15,20]),dt=R.pick([0.5,1,2,2.5,4,5,8]),F=m*dv/dt;if(!tidy(F,2))return null;
-  return {q:"A resultant force of "+fmt(F)+" N acts on a "+fmt(m)+" kg "+O[0]+". Its velocity changes by "+dv+" m/s.<br>Calculate how long the force acts for.",ans:{type:"num",v:dt},unit:"s",skills:["rearrange"],
+[function(R){const O=R.pick(OBJ),m=R.pick(O[1]),dv=R.pick([2,4,5,8,10,12,15,20]),dt=R.pick([0.5,1,2,2.5,4,5,8]),F=m*dv/dt;if(!tidy(F,2))return null;if(!ok(O,dv,dt))return null;
+  return {q:"A resultant force of "+fmt(F)+" N acts on a "+fmt(m)+" kg "+O[0]+". "+Its(O)+" velocity changes by "+dv+" m/s.<br>Calculate how long the force acts for.",ans:{type:"num",v:dt},unit:"s",skills:["rearrange"],
     traps:[{v:F/(m*dv),m:"Upside down - "+eqn("Δt = m Δv ÷ F")+"."},{v:F*m*dv,m:"Rearrange: "+eqn("Δt = m Δv ÷ F")+". You multiplied."}],
     method:["Write the equation: "+eqn(EQF),"Substitute: "+eqn(fmt(F)+" = "+fmt(m)+" × "+dv+" ÷ Δt"),"Rearrange: "+eqn("Δt = "+fmt(m*dv)+" ÷ "+fmt(F)+" = "+num(dt)+" s")]}},
- function(R){const O=R.pick(OBJ),m=R.pick(O[1]),dv=R.pick([2,4,5,8,10,12,15,20]),dt=R.pick([0.5,1,2,2.5,4,5,8]),F=m*dv/dt;if(!tidy(F,2))return null;const k=R.int(0,1);
-  if(k===0)return {q:"A resultant force of "+fmt(F)+" N acts on a "+fmt(m)+" kg "+O[0]+" for "+fmt(dt)+" s.<br>Calculate the change in its velocity.",ans:{type:"num",v:dv},unit:"m/s",skills:["rearrange"],
+ function(R){const O=R.pick(OBJ),m=R.pick(O[1]),dv=R.pick([2,4,5,8,10,12,15,20]),dt=R.pick([0.5,1,2,2.5,4,5,8]),F=m*dv/dt;if(!tidy(F,2))return null;if(!ok(O,dv,dt))return null;const k=R.int(0,1);
+  if(k===0)return {q:"A resultant force of "+fmt(F)+" N acts on a "+fmt(m)+" kg "+O[0]+" for "+fmt(dt)+" s.<br>Calculate the change in "+its(O)+" velocity.",ans:{type:"num",v:dv},unit:"m/s",skills:["rearrange"],
     traps:[{v:F*dt,m:"That's the change in momentum. Divide by the mass: "+eqn("Δv = F Δt ÷ m")+"."},{v:F*m/dt,m:"Rearrange: "+eqn("Δv = F Δt ÷ m")+"."}],
     method:["Write the equation: "+eqn(EQF),"Substitute: "+eqn(fmt(F)+" = "+fmt(m)+" × Δv ÷ "+fmt(dt)),"Rearrange: "+eqn("Δv = "+fmt(F)+" × "+fmt(dt)+" ÷ "+fmt(m)+" = "+num(dv)+" m/s")]};
   return {q:"A resultant force of "+fmt(F)+" N acts on an object for "+fmt(dt)+" s. Its velocity changes by "+dv+" m/s.<br>Calculate the mass of the object.",ans:{type:"num",v:m},unit:"kg",skills:["rearrange"],
@@ -468,9 +490,9 @@ const EQ={levels:[
   return {q:"A "+g+" g ball is hit from rest to "+v+" m/s. The bat is in contact with it for "+fmt(dt)+" s.<br>Calculate the average force on the ball.",ans:{type:"num",v:F},unit:"N",skills:["trap"],
     traps:[{v:g*v/dt,m:"Trap! The mass is in <b>grams<\/b>. Change it to kg: "+eqn(g+" g = "+g+" × 10⁻³ kg")+"."},{v:m*v,m:"Divide by the time too."}],
     method:["Write the equation: "+eqn(EQF),"Trap - grams: "+eqn(g+" g = "+fmt(m)+" kg"),"Substitute: "+eqn("F = "+fmt(m)+" × "+v+" ÷ "+fmt(dt)),eqn("F = "+num(F)+" N")]}},
- function(R){const m=R.pick([0.05,0.06,0.1,0.15,0.2,0.4,0.5]),u=R.pick([5,8,10,12,15,20]),v=R.pick([4,5,6,8,10,12]),dt=R.pick([0.01,0.02,0.04,0.05,0.1]),dv=u+v,F=m*dv/dt;if(!tidy(F,2))return null;
+ function(R){const m=R.pick([0.05,0.06,0.1,0.15,0.2,0.4,0.5]),u=R.pick([5,8,10,12,15,20]),v=R.pick([4,5,6,8,10,12]),dt=R.pick([0.01,0.02,0.04,0.05,0.1]),dv=u+v,F=m*dv/dt;if(v>=u)return null;if(!tidy(F,2))return null;
   return {q:"A "+fmt(m)+" kg ball hits a wall at "+u+" m/s and bounces straight back at "+v+" m/s. It is in contact with the wall for "+fmt(dt)+" s.<br>Calculate the average force on the ball.",ans:{type:"num",v:F},unit:"N",skills:["trap"],
-    traps:[{v:m*Math.abs(u-v)/dt,m:"Trap! The ball <b>changes direction<\/b>. Its velocity goes from +"+u+" m/s to −"+v+" m/s, so Δv = "+u+" + "+v+" = "+dv+" m/s."},{v:m*u/dt,m:"Trap! The ball bounces back, so the change in velocity is "+u+" + "+v+" = "+dv+" m/s."},{v:m*dv,m:"Divide by the time too."}],
+    traps:[{v:m*Math.abs(u-v)/dt,m:"Trap! The ball <b>changes direction<\/b>. Take the direction of the bounce as positive: its velocity goes from −"+u+" m/s to +"+v+" m/s, so "+eqn("Δv = "+v+" − (−"+u+") = "+dv+" m/s")+"."},{v:m*u/dt,m:"Trap! The ball bounces back, so the change in velocity is "+u+" + "+v+" = "+dv+" m/s."},{v:m*dv,m:"Divide by the time too."}],
     method:["Write the equation: "+eqn(EQF),"Trap - change of direction: "+eqn("Δv = "+v+" − (−"+u+") = "+dv+" m/s"),"Substitute: "+eqn("F = "+fmt(m)+" × "+dv+" ÷ "+fmt(dt)),eqn("F = "+num(F)+" N")]}},
  function(R){const O=R.pick(OBJ),m=R.pick(O[1]),u=R.pick([2,4,5,6,8,10]),dv=R.pick([2,4,5,6,8,10]),v=u+dv,dt=R.pick([1,2,2.5,4,5,8]),F=m*dv/dt;if(!tidy(F,2))return null;
   return {q:"A "+fmt(m)+" kg "+O[0]+" speeds up from "+u+" m/s to "+v+" m/s in "+fmt(dt)+" s.<br>Calculate the resultant force.",ans:{type:"num",v:F},unit:"N",skills:["trap"],
@@ -478,7 +500,7 @@ const EQ={levels:[
     method:["Write the equation: "+eqn(EQF),"Trap - change in velocity: "+eqn("Δv = "+v+" − "+u+" = "+dv+" m/s"),"Substitute: "+eqn("F = "+fmt(m)+" × "+dv+" ÷ "+fmt(dt)),eqn("F = "+num(F)+" N")]}}
 ],
 // ---- level 4: standard form and rounding
-[function(R){const m=R.pick([65,72,78,85,92]),dv=R.pick([3,7,9,11]),dt=R.pick([3,6,7,9,11]),F=m*dv/dt,n=R.pick([2,3]);
+[function(R){const m=R.pick([65,72,78,85,92]),dv=R.pick([3,7,9,11]),dt=R.pick([3,6,7,8,9,11,13]),F=m*dv/dt,n=R.pick([2,3]);if(dv/dt>2)return null;
   if(near(roundSF(F,n),F)||!sfOK(F,n))return null;
   return {q:"A "+fmt(m)+" kg cyclist's velocity changes by "+dv+" m/s in "+dt+" s.<br>Calculate the resultant force. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:F,n:n},unit:"N",skills:["sf"],
     traps:[{v:m*dv,m:"Divide by the time."}],
@@ -495,9 +517,9 @@ const EQ={levels:[
     method:["Write the equation: "+eqn(EQF),"Substitute: "+eqn("F = "+fmt(m)+" × "+v+" ÷ "+fmt(dt)+" = "+lng(F)),"In standard form to "+n+" s.f.: "+eqn(stdText(F,n)+" N")]}}
 ],
 // ---- level 5: units (pick the unit)
-[function(R){const O=R.pick(OBJ),m=R.pick(O[1]),dv=R.pick([2,4,5,10,20]),dt=R.pick([1,2,4,5,10]),F=m*dv/dt;if(!tidy(F,2))return null;
+[function(R){const O=R.pick(OBJ),m=R.pick(O[1]),dv=R.pick([2,4,5,10,20]),dt=R.pick([1,2,4,5,10]),F=m*dv/dt;if(!tidy(F,2))return null;if(!ok(O,dv,dt))return null;
   return l5(R,[["The velocity of a "+fmt(m)+" kg "+O[0]+" changes by "+dv+" m/s in "+dt+" s.","resultant force",F,"N","F = "+fmt(m)+" × "+dv+" ÷ "+dt,[{v:m*dv,m:"Divide by the time."}]],
-    ["The velocity of a "+fmt(m)+" kg "+O[0]+" changes by "+dv+" m/s.","change in momentum",m*dv,"kg m/s","m Δv = "+fmt(m)+" × "+dv,[{v:m*dv/dt,m:"Change in momentum is m Δv."}]],
+    ["The velocity of a "+fmt(m)+" kg "+O[0]+" changes by "+dv+" m/s.","change in momentum",m*dv,"kg m/s","m Δv = "+fmt(m)+" × "+dv,[{v:m/dv,m:"Change in momentum is "+eqn("m × Δv")+". You divided."}]],
     ["A force of "+num(F)+" N changes the velocity of a "+fmt(m)+" kg "+O[0]+" by "+dv+" m/s.","time taken",dt,"s","Δt = "+fmt(m)+" × "+dv+" ÷ "+num(F),[{v:F/(m*dv),m:"Upside down."}]]])}]
 ]};
 
@@ -1414,8 +1436,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

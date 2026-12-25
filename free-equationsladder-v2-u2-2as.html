@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -428,6 +445,11 @@ function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i
 // squaring v² again, or giving v² as the answer (not square rooting); the 2 left out; (v − u)² instead of v² − u²;
 // km and cm not changed to m.
 const UPOOL=["m/s","m/s²","m","s","N","kg"];
+UNITS["m/s"][1]="velocity";
+// biggest sensible velocity (m/s) and acceleration (m/s²) for each mover (25 Dec 2026)
+const LIM={car:[35,6],cyclist:[16,2],train:[45,1.2],motorbike:[36,8],runner:[9,3],bus:[26,2]};
+function ok(th,v,a){return v<=LIM[th][0]&&a<=LIM[th][1]}
+function its(th){return th==="cyclist"||th==="runner"?"their":"its"}
 const EQS="v² − u² = 2 a s";
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 function tidy(x,d){return Math.abs(rnd(x,d)-x)<1e-9}
@@ -439,7 +461,7 @@ function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
 function fromRest(R){const v=R.int(2,40),a=R.pick([0.5,1,1.5,2,2.5,4,5,8,10]),s=v*v/(2*a);if(!tidy(s,2)||s>2000)return null;return {v:v,a:a,s:s}}
 const EQ={levels:[
 // ---- level 1: substitute (starts from rest: v² = 2as, then square root)
-[function(R){const m=fromRest(R);if(!m)return null;const th=R.pick(VEH);
+[function(R){const m=fromRest(R);if(!m)return null;const th=R.pick(VEH);if(!ok(th,m.v,m.a))return null;
   return {q:aW(th)+" "+th+" starts from rest and accelerates at "+fmt(m.a)+" m/s² over a distance of "+fmt(m.s)+" m.<br>Calculate the final velocity of the "+th+".",ans:{type:"num",v:m.v},unit:"m/s",
     traps:[{v:m.v*m.v,m:"Nearly! That's v². Square root it to find v."},{v:Math.sqrt(m.a*m.s),m:"Don't forget the 2: "+eqn("v² = 2 × a × s")+"."},{v:2*m.a*m.s*2*m.a*m.s,m:"Square root v² - don't square it again."}],
     method:["Write the equation: "+eqn(EQS),"From rest, u = 0: "+eqn("v² − 0² = 2 × "+fmt(m.a)+" × "+fmt(m.s)),eqn("v² = "+num(m.v*m.v)),"Square root: "+eqn("v = √"+num(m.v*m.v)+" = "+m.v+" m/s")]}},
@@ -449,15 +471,15 @@ const EQ={levels:[
     method:["Write the equation: "+eqn(EQS),"From rest, u = 0: "+eqn("v² = 2 × 9.8 × "+num(s)+" = "+num(v*v)),"Square root: "+eqn("v = "+v+" m/s")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const u=R.int(2,20),v=u+R.int(2,20),a=R.pick([0.5,1,1.5,2,2.5,4,5]),s=(v*v-u*u)/(2*a);if(!tidy(s,2)||s>3000)return null;const th=R.pick(VEH);
+[function(R){const u=R.int(2,20),v=u+R.int(2,20),a=R.pick([0.5,1,1.5,2,2.5,4,5]),s=(v*v-u*u)/(2*a);if(!tidy(s,2)||s>3000)return null;const th=R.pick(VEH);if(!ok(th,v,a))return null;
   return {q:aW(th)+" "+th+" speeds up from "+u+" m/s to "+v+" m/s over a distance of "+fmt(s)+" m.<br>Calculate the acceleration.",ans:{type:"num",v:a},unit:"m/s²",skills:["rearrange"],
     traps:[{v:(v*v-u*u)/s,m:"Don't forget the 2: "+eqn("a = (v² − u²) ÷ (2 s)")+"."},{v:Math.pow(v-u,2)/(2*s),m:"v² − u² is not (v − u)². Square each speed first, then subtract."},{v:(v*v+u*u)/(2*s),m:"Subtract u² - it's v² <b>minus<\/b> u²."}],
     method:["Write the equation: "+eqn(EQS),"Substitute: "+eqn(v+"² − "+u+"² = 2 × a × "+fmt(s)),eqn(num(v*v-u*u)+" = "+fmt(2*s)+" × a"),"Rearrange: "+eqn("a = "+num(v*v-u*u)+" ÷ "+fmt(2*s)+" = "+num(a)+" m/s²")]}},
- function(R){const u=R.int(0,15),v=u+R.int(3,20),a=R.pick([0.5,1,2,2.5,4,5]),s=(v*v-u*u)/(2*a);if(!tidy(s,2)||s>3000)return null;const th=R.pick(VEH),k=R.int(0,1);
-  if(k===0||u===0)return {q:aW(th)+" "+th+" accelerates at "+fmt(a)+" m/s² from "+u+" m/s to "+v+" m/s.<br>Calculate the distance it travels while accelerating.",ans:{type:"num",v:s},unit:"m",skills:["rearrange"],
+ function(R){const u=R.int(0,15),v=u+R.int(3,20),a=R.pick([0.5,1,2,2.5,4,5]),s=(v*v-u*u)/(2*a);if(!tidy(s,2)||s>3000)return null;const th=R.pick(VEH),k=R.int(0,1);if(!ok(th,v,a))return null;
+  if(k===0||u===0)return {q:aW(th)+" "+th+" accelerates at "+fmt(a)+" m/s² from "+u+" m/s to "+v+" m/s.<br>Calculate the distance travelled while accelerating.",ans:{type:"num",v:s},unit:"m",skills:["rearrange"],
     traps:[{v:(v*v-u*u)/a,m:"Don't forget the 2: "+eqn("s = (v² − u²) ÷ (2 a)")+"."},{v:Math.pow(v-u,2)/(2*a),m:"v² − u² is not (v − u)²."},{v:(v*v-u*u)*2*a,m:"Rearrange: divide by 2a, don't multiply."}],
     method:["Write the equation: "+eqn(EQS),"Substitute: "+eqn(v+"² − "+u+"² = 2 × "+fmt(a)+" × s"),eqn(num(v*v-u*u)+" = "+fmt(2*a)+" × s"),"Rearrange: "+eqn("s = "+num(v*v-u*u)+" ÷ "+fmt(2*a)+" = "+num(s)+" m")]};
-  return {q:aW(th)+" "+th+" travelling at "+u+" m/s accelerates at "+fmt(a)+" m/s² over a distance of "+fmt(s)+" m.<br>Calculate its final velocity.",ans:{type:"num",v:v},unit:"m/s",skills:["rearrange"],
+  return {q:aW(th)+" "+th+" travelling at "+u+" m/s accelerates at "+fmt(a)+" m/s² over a distance of "+fmt(s)+" m.<br>Calculate "+its(th)+" final velocity.",ans:{type:"num",v:v},unit:"m/s",skills:["rearrange"],
     traps:[{v:v*v,m:"That's v² - square root it."},{v:Math.sqrt(2*a*s),m:"Add u² before square rooting: "+eqn("v² = u² + 2 a s")+"."},{v:u+Math.sqrt(2*a*s),m:"Add u² (not u) inside the square root: "+eqn("v = √(u² + 2 a s)")+"."}],
     method:["Write the equation: "+eqn(EQS),"Substitute: "+eqn("v² − "+u+"² = 2 × "+fmt(a)+" × "+fmt(s)),"Rearrange: "+eqn("v² = "+(u*u)+" + "+num(2*a*s)+" = "+(v*v)),"Square root: "+eqn("v = "+v+" m/s")]}}
 ],
@@ -466,23 +488,23 @@ const EQ={levels:[
   return {q:"An aeroplane starts from rest and accelerates along a runway at "+fmt(a)+" m/s². It takes off after "+fmt(km)+" km.<br>Calculate its take-off speed.",ans:{type:"num",v:v},unit:"m/s",skills:["trap"],
     traps:[{v:Math.sqrt(2*a*km),m:"Trap! The distance is in <b>kilometres<\/b>. Cross out the k and write × 10³: "+eqn(fmt(km)+" km = "+fmt(km)+" × 10³ m")+"."},{v:v*v,m:"That's v² - square root it."},{v:2*a*km,m:"Two slips: change km to m, and square root at the end."}],
     method:["Write the equation: "+eqn(EQS),"Trap - kilometres: "+crossOut(km,"k","m"),"From rest: "+eqn("v² = 2 × "+fmt(a)+" × "+fmt(s)+" = "+num(v*v)),"Square root: "+eqn("v = "+v+" m/s")]}},
- function(R){const v=R.pick([2,3,4,5,6,8,10]),cm=R.pick([20,25,40,50,80,100]),s=cm/100,a=v*v/(2*s);if(!tidy(a,2))return null;
+ function(R){const v=R.pick([0.4,0.6,0.8,1,1.2,1.5,2,2.5,3]),cm=R.pick([20,25,40,50,80,90,100,120,150,160,200,250]),s=cm/100,a=v*v/(2*s);if(!tidy(a,2)||a>5||a<0.2)return null;
   return {q:"A trolley starts from rest and reaches "+v+" m/s after rolling "+cm+" cm down a ramp.<br>Calculate its acceleration.",ans:{type:"num",v:a},unit:"m/s²",skills:["trap","rearrange"],
     traps:[{v:v*v/(2*cm),m:"Trap! The distance is in <b>centimetres<\/b>. Cross out the c and write × 10⁻²: "+eqn(cm+" cm = "+cm+" × 10⁻² m")+"."},{v:v*v/s,m:"Don't forget the 2: "+eqn("a = v² ÷ (2 s)")+"."}],
-    method:["Write the equation: "+eqn(EQS),"Trap - centimetres: "+crossOut(cm,"c","m")+" = "+fmt(s)+" m","Substitute: "+eqn(v+"² − 0² = 2 × a × "+fmt(s)),"Rearrange: "+eqn("a = "+(v*v)+" ÷ "+fmt(2*s)+" = "+num(a)+" m/s²")]}},
+    method:["Write the equation: "+eqn(EQS),"Trap - centimetres: "+crossOut(cm,"c","m")+" = "+fmt(s)+" m","Substitute: "+eqn(v+"² − 0² = 2 × a × "+fmt(s)),"Rearrange: "+eqn("a = "+num(v*v)+" ÷ "+fmt(2*s)+" = "+num(a)+" m/s²")]}},
  function(R){const u=R.pick([10,15,20,25,30]),a=R.pick([2,2.5,4,5,6.25,8]),s=u*u/(2*a);if(!tidy(s,2))return null;
   return {q:"A car travelling at "+u+" m/s brakes to a stop. Its deceleration is "+fmt(a)+" m/s².<br>Calculate the braking distance.",ans:{type:"num",v:s},unit:"m",skills:["trap","rearrange"],
     traps:[{v:u*u/a,m:"Don't forget the 2: "+eqn("s = u² ÷ (2 a)")+"."},{v:u/(2*a),m:"Square the speed: "+eqn(u+"² = "+(u*u))+"."}],
     method:["Write the equation: "+eqn(EQS),"Trap - the car stops, so v = 0, and it is slowing down, so a = −"+fmt(a)+": "+eqn("0² − "+u+"² = 2 × (−"+fmt(a)+") × s"),"So "+eqn(u*u+" = "+fmt(2*a)+" × s"),"Rearrange: "+eqn("s = "+(u*u)+" ÷ "+fmt(2*a)+" = "+num(s)+" m")]}}
 ],
 // ---- level 4: standard form and rounding
-[function(R){const a=R.pick([1.5,2.5,3.5,4.5,7,9]),s=R.pick([13,17,23,37,45,65,85]),v=Math.sqrt(2*a*s),n=R.pick([2,3]);
-  if(near(roundSF(v,n),v)||!sfOK(v,n))return null;
+[function(R){const a=R.pick([1.5,2.5,3.5,4.5]),s=R.pick([5,7,9,11,13,17,19,23]),v=Math.sqrt(2*a*s),n=R.pick([2,3]);
+  if(near(roundSF(v,n),v)||!sfOK(v,n)||v>11)return null;
   return {q:"A sprinter starts from rest and accelerates at "+fmt(a)+" m/s² over "+s+" m.<br>Calculate the final velocity. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:v,n:n},unit:"m/s",skills:["sf"],
     traps:[{v:2*a*s,m:"That's v² - square root it."},{v:Math.sqrt(a*s),m:"Don't forget the 2."}],
     method:["Write the equation: "+eqn(EQS),"From rest: "+eqn("v² = 2 × "+fmt(a)+" × "+s+" = "+num(2*a*s)),"Square root: "+eqn("v = "+lng(v)),"To "+n+" significant figures: "+eqn(fmtSF(v,n)+" m/s")]}},
- function(R){const u=R.pick([3,4,6,7,9,11]),v=u+R.pick([5,6,8,9,13]),s=R.pick([30,45,70,90,110,150]),a=(v*v-u*u)/(2*s),n=R.pick([1,2]);
-  if(near(rnd(a,n),a)||rnd(a,n)===0)return null;
+ function(R){const u=R.pick([3,4,6,7,9,11]),v=u+R.pick([3,4,5,6,8,9]),s=R.pick([30,45,70,90,110,150]),a=(v*v-u*u)/(2*s),n=R.pick([1,2]);
+  if(near(rnd(a,n),a)||rnd(a,n)===0||v>16||a>2)return null;
   return {q:"A cyclist speeds up from "+u+" m/s to "+v+" m/s over "+s+" m.<br>Calculate the acceleration. Give your answer to <b>"+n+" decimal place"+(n>1?"s":"")+"<\/b>.",ans:{type:"dp",v:a,n:n},unit:"m/s²",skills:["dp"],
     traps:[{v:(v*v-u*u)/s,m:"Don't forget the 2."},{v:Math.pow(v-u,2)/(2*s),m:"v² − u² is not (v − u)²."}],
     method:["Write the equation: "+eqn(EQS),"Substitute: "+eqn(v+"² − "+u+"² = 2 × a × "+s),"Rearrange: "+eqn("a = "+(v*v-u*u)+" ÷ "+(2*s)+" = "+lng(a)),"To "+n+" decimal place"+(n>1?"s":"")+": "+eqn(fmtDP(a,n)+" m/s²")]}},
@@ -493,7 +515,7 @@ const EQ={levels:[
     method:["Write the equation: "+eqn(EQS),"From rest: "+eqn(v+"² = 2 × a × "+fmt(s)),"Rearrange: "+eqn("a = "+fmt(v*v)+" ÷ "+fmt(2*s)+" = "+lng(a)),"In standard form to "+n+" s.f.: "+eqn(stdText(a,n)+" m/s²")]}}
 ],
 // ---- level 5: units (pick the unit)
-[function(R){const m=fromRest(R);if(!m)return null;const th=R.pick(VEH);
+[function(R){const m=fromRest(R);if(!m)return null;const th=R.pick(VEH);if(!ok(th,m.v,m.a))return null;
   return l5(R,[[aW(th)+" "+th+" starts from rest and accelerates at "+fmt(m.a)+" m/s² over "+fmt(m.s)+" m.","final velocity",m.v,"m/s","v = √(2 × "+fmt(m.a)+" × "+fmt(m.s)+")",[{v:m.v*m.v,m:"Square root v²."}]],
     [aW(th)+" "+th+" starts from rest and reaches "+m.v+" m/s over "+fmt(m.s)+" m.","acceleration",m.a,"m/s²","a = "+m.v+"² ÷ (2 × "+fmt(m.s)+")",[{v:m.v*m.v/m.s,m:"Don't forget the 2."}]],
     [aW(th)+" "+th+" starts from rest and reaches "+m.v+" m/s with an acceleration of "+fmt(m.a)+" m/s².","distance travelled",m.s,"m","s = "+m.v+"² ÷ (2 × "+fmt(m.a)+")",[{v:m.v*m.v/m.a,m:"Don't forget the 2."}]]])}]
@@ -1412,8 +1434,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

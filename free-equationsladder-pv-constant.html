@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -433,7 +450,8 @@ function tidy(x,d){return Math.abs(rnd(x,d)-x)<1e-9}
 const PS=[100000,120000,150000,200000,240000,250000,300000];
 const VS=[0.02,0.024,0.03,0.04,0.05,0.06,0.08,0.1,0.12];
 const FAC=[0.25,0.4,0.5,0.6,0.75,0.8,1.2,1.25,1.5,2,2.5,3,4];
-const GAS=["the air in a bicycle pump","a gas in a syringe","the air in a sealed container","a gas in a cylinder with a piston","a bubble of air"];
+// all big enough for the volumes in VS, 20 to 120 litres (25 Dec 2026)
+const GAS=["the air","the nitrogen","the helium","the oxygen","the carbon dioxide"].map(x=>x+" in a cylinder with a piston");
 // p1, V1 and a new volume V2 = V1 × f with p2 = p1 ÷ f kept tidy
 function setUp(R){const p1=R.pick(PS),V1=R.pick(VS),f=R.pick(FAC),V2=rnd(V1*f,6),p2=p1/f;if(!tidy(p2,2)||!tidy(V2,4))return null;return {p1:p1,V1:V1,V2:V2,p2:p2}}
 function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
@@ -445,7 +463,7 @@ const EQ={levels:[
   return {q:"The pressure of "+g+" is "+fmt(s.p1)+" Pa when its volume is "+fmt(s.V1)+" m³. The gas is "+(s.V2<s.V1?"squashed":"allowed to expand")+" to a volume of "+fmt(s.V2)+" m³ at constant temperature.<br>Calculate the new pressure.",ans:{type:"num",v:s.p2},unit:"Pa",
     traps:[{v:s.p1*s.V2/s.V1,m:"Upside down - "+(s.V2<s.V1?"a smaller volume means a <b>bigger<\/b> pressure":"a bigger volume means a <b>smaller<\/b> pressure")+". "+eqn("p<sub>2<\/sub> = p<sub>1<\/sub> V<sub>1<\/sub> ÷ V<sub>2<\/sub>")+"."},{v:s.p1*s.V1,m:"That's p × V. Divide by the new volume to find the new pressure."}],
     method:["Write the equation: "+eqn(PV),"Substitute: "+eqn(fmt(s.p1)+" × "+fmt(s.V1)+" = p<sub>2<\/sub> × "+fmt(s.V2)),"Rearrange: "+eqn("p<sub>2<\/sub> = "+fmt(s.p1*s.V1)+" ÷ "+fmt(s.V2)+" = "+fmt(s.p2)+" Pa")]}},
- function(R){const p1=R.pick([100000,120000,150000,200000]),V1=R.pick([0.03,0.04,0.06,0.08,0.1]),f=R.pick([2,3,4]),V2=rnd(V1/f,6),p2=p1*f;
+ function(R){const p1=R.pick([100000,120000,150000,200000]),V1=R.pick([0.03,0.04,0.06,0.08,0.1]),f=R.pick([2,3,4]),V2=rnd(V1/f,6),p2=p1*f;if(!tidy(V1/f,4))return null;
   return {q:"A gas has a pressure of "+fmt(p1)+" Pa and a volume of "+fmt(V1)+" m³. It is squashed to "+fmt(V2)+" m³ at constant temperature.<br>Calculate the new pressure.",ans:{type:"num",v:p2},unit:"Pa",
     traps:[{v:p1/f,m:"Squashing a gas makes its pressure go <b>up<\/b>. "+eqn("p<sub>2<\/sub> = p<sub>1<\/sub> V<sub>1<\/sub> ÷ V<sub>2<\/sub>")+"."},{v:p1,m:"The pressure changes when the volume changes - work it out."}],
     method:["Write the equation: "+eqn(PV),"Substitute: "+eqn(fmt(p1)+" × "+fmt(V1)+" = p<sub>2<\/sub> × "+fmt(V2)),"Rearrange: "+eqn("p<sub>2<\/sub> = "+fmt(p1*V1)+" ÷ "+fmt(V2)+" = "+fmt(p2)+" Pa")]}}
@@ -453,10 +471,10 @@ const EQ={levels:[
 // ---- level 2: rearrange (new volume, or the starting pressure)
 [function(R){const s=setUp(R);if(!s)return null;const g=R.pick(GAS);
   return {q:"The pressure of "+g+" is "+fmt(s.p1)+" Pa when its volume is "+fmt(s.V1)+" m³. At constant temperature the pressure changes to "+fmt(s.p2)+" Pa.<br>Calculate the new volume.",ans:{type:"num",v:s.V2},unit:"m³",skills:["rearrange"],
-    traps:[{v:s.V1*s.p2/s.p1,m:"Upside down - "+eqn("V<sub>2<\/sub> = p<sub>1<\/sub> V<sub>1<\/sub> ÷ p<sub>2<\/sub>")+". A bigger pressure means a smaller volume."},{v:s.p1*s.V1*s.p2,m:"Rearrange: divide by p<sub>2<\/sub>, don't multiply."}],
+    traps:[{v:s.V1*s.p2/s.p1,m:"Upside down - "+eqn("V<sub>2<\/sub> = p<sub>1<\/sub> V<sub>1<\/sub> ÷ p<sub>2<\/sub>")+(s.p2>s.p1?". A bigger pressure means a smaller volume.":". A smaller pressure means a bigger volume.")},{v:s.p1*s.V1*s.p2,m:"Rearrange: divide by p<sub>2<\/sub>, don't multiply."}],
     method:["Write the equation: "+eqn(PV),"Substitute: "+eqn(fmt(s.p1)+" × "+fmt(s.V1)+" = "+fmt(s.p2)+" × V<sub>2<\/sub>"),"Rearrange: "+eqn("V<sub>2<\/sub> = "+fmt(s.p1*s.V1)+" ÷ "+fmt(s.p2)+" = "+num(s.V2)+" m³")]}},
  function(R){const s=setUp(R);if(!s)return null;
-  return {q:"A gas is squashed or stretched at constant temperature. Its volume changes from "+fmt(s.V1)+" m³ to "+fmt(s.V2)+" m³ and its new pressure is "+fmt(s.p2)+" Pa.<br>Calculate the starting pressure.",ans:{type:"num",v:s.p1},unit:"Pa",skills:["rearrange"],
+  return {q:"A gas is "+(s.V2<s.V1?"compressed":"allowed to expand")+" at constant temperature. Its volume changes from "+fmt(s.V1)+" m³ to "+fmt(s.V2)+" m³ and its new pressure is "+fmt(s.p2)+" Pa.<br>Calculate the starting pressure.",ans:{type:"num",v:s.p1},unit:"Pa",skills:["rearrange"],
     traps:[{v:s.p2*s.V2*s.V1,m:"Rearrange: "+eqn("p<sub>1<\/sub> = p<sub>2<\/sub> V<sub>2<\/sub> ÷ V<sub>1<\/sub>")+"."},{v:s.p2*s.V1/s.V2,m:"Upside down - "+eqn("p<sub>1<\/sub> = p<sub>2<\/sub> V<sub>2<\/sub> ÷ V<sub>1<\/sub>")+"."}],
     method:["Write the equation: "+eqn(PV),"Substitute: "+eqn("p<sub>1<\/sub> × "+fmt(s.V1)+" = "+fmt(s.p2)+" × "+fmt(s.V2)),"Rearrange: "+eqn("p<sub>1<\/sub> = "+fmt(s.p2*s.V2)+" ÷ "+fmt(s.V1)+" = "+fmt(s.p1)+" Pa")]}}
 ],
@@ -465,7 +483,7 @@ const EQ={levels:[
   return {q:"A gas has a pressure of "+kP+" kPa and a volume of "+fmt(V1)+" m³. At constant temperature its volume changes to "+fmt(V2)+" m³.<br>Calculate the new pressure in pascals.",ans:{type:"num",v:p2},unit:"Pa",skills:["trap"],
     traps:[{v:kP/f,m:"Trap! The pressure is in <b>kilopascals<\/b>. Cross out the k and write × 10³: "+eqn(kP+" kPa = "+kP+" × 10³ Pa")+"."},{v:kP*1000*f,m:"Upside down - "+eqn("p<sub>2<\/sub> = p<sub>1<\/sub> V<sub>1<\/sub> ÷ V<sub>2<\/sub>")+"."}],
     method:["Write the equation: "+eqn(PV),"Trap - kilopascals: "+crossOut(kP,"k","Pa"),"Substitute: "+eqn(kP+" × 10³ × "+fmt(V1)+" = p<sub>2<\/sub> × "+fmt(V2)),"Rearrange: "+eqn("p<sub>2<\/sub> = "+fmt(p2)+" Pa")]}},
- function(R){const p1=R.pick([100000,120000,150000,200000]),V1=R.pick([0.0002,0.0003,0.0004,0.0005,0.0006]),cm=R.pick([100,150,200,250,400,500,750,800,1000,1200]),V2=cm*1e-6,p2=p1*V1/V2;if(!tidy(p2,2)||cm*1e-6===V1)return null;
+ function(R){const p1=R.pick([100000,120000,150000,200000]),V1=R.pick([0.0002,0.0003,0.0004,0.0005,0.0006]),cm=R.pick([100,150,200,250,400,500,750,800,1000,1200]),V2=cm*1e-6,p2=p1*V1/V2;if(!tidy(p2,2)||near(cm*1e-6,V1))return null;
   return {q:"A gas in a syringe has a pressure of "+fmt(p1)+" Pa and a volume of "+fmt(V1)+" m³. At constant temperature its volume changes to "+cm+" cm³.<br>Calculate the new pressure.",ans:{type:"num",v:p2},unit:"Pa",skills:["trap"],
     traps:[{v:p1*V1/cm,m:"Trap! The two volumes are in different units. Change "+cm+" cm³ to m³ first."},{v:p1*V1/(cm*1e-2),m:"cm³ means (10⁻²)³ - <b>cube<\/b> the power of ten: 1 cm³ = 10⁻⁶ m³."},{v:p1*V1/(cm*1e-3),m:"1 cm³ = 10⁻⁶ m³ (a cube 1 cm on each side is a millionth of a cubic metre)."}],
     method:["Write the equation: "+eqn(PV),"Trap - cubic centimetres: "+eqn(cm+" cm³ = "+cm+" × (10⁻²)³ m³ = "+cm+" × 10⁻⁶ m³ = "+num(V2)+" m³"),"Substitute: "+eqn(fmt(p1)+" × "+fmt(V1)+" = p<sub>2<\/sub> × "+num(V2)),"Rearrange: "+eqn("p<sub>2<\/sub> = "+fmt(p2)+" Pa")]}},
@@ -480,7 +498,7 @@ const EQ={levels:[
   return {q:"A gas at "+fmt(p1)+" Pa has a volume of "+fmt(V1)+" m³. At constant temperature it is squashed until its pressure is "+fmt(p2)+" Pa.<br>Calculate the new volume. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:V2,n:n},unit:"m³",skills:["sf"],
     traps:[{v:V1*p2/p1,m:"Upside down - a bigger pressure means a smaller volume."}],
     method:["Write the equation: "+eqn(PV),"Substitute: "+eqn(fmt(p1)+" × "+fmt(V1)+" = "+fmt(p2)+" × V<sub>2<\/sub>"),"Rearrange: "+eqn("V<sub>2<\/sub> = "+lng(V2)),"To "+n+" significant figures: "+eqn(fmtSF(V2,n)+" m³")]}},
- function(R){const p1=R.pick([100000,120000,150000]),V1=R.pick([0.05,0.07,0.09,0.11]),p2=R.pick([130000,170000,190000,230000,260000]),V2=p2*V1/p1,n=3;
+ function(R){const p1=R.pick([30000,45000,60000,70000,85000]),V1=R.pick([0.7,0.9,1.1,1.3,1.7,2.3]),p2=R.pick([98000,100000,101000]),V2=p2*V1/p1,n=3;
   if(p2<=p1||near(rnd(V2,n),V2))return null;
   return {q:"A weather balloon holds "+fmt(V1)+" m³ of helium at "+fmt(p2)+" Pa. As it rises the pressure falls to "+fmt(p1)+" Pa. Assume the temperature stays the same.<br>Calculate the new volume. Give your answer to <b>3 decimal places<\/b>.",ans:{type:"dp",v:V2,n:n},unit:"m³",skills:["dp"],
     traps:[{v:V1*p1/p2,m:"Upside down - a smaller pressure means a bigger volume."}],
@@ -1410,8 +1428,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -427,34 +444,37 @@ function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i
 // Examiner mistakes built in (AQA 8463 / 8464 examiner reports, reworded): kJ not changed to J; kW not changed to W;
 // minutes not changed to seconds; multiplying instead of dividing; W (work done) mixed up with W (watts).
 const UPOOL=["W","J","s","N","m","kg"];
+UNITS["J"][1]="work done";
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
-const JOB=[["A crane","lifting a crate"],["A student","running up a flight of stairs"],["A lift motor","raising a lift"],["A weightlifter","lifting a barbell"],["A winch","pulling a boat up a slipway"],["A forklift truck","raising a pallet"]];
+// who, what, lowest and highest sensible power (W), longest time (s) (25 Dec 2026)
+const JOB=[["A crane","lifting a crate",1000,6000,60],["A student","running up some stairs",200,500,15],["A lift motor","raising a lift",1000,6000,60],["A weightlifter","lifting a barbell",400,1000,3],["A winch","pulling a boat up a slipway",150,1000,60],["A forklift truck","raising a pallet",750,3000,20]];
+function ok(j,P,t){return P>=j[2]&&P<=j[3]&&t<=j[4]&&P*t>=800}
 function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
   return {q:o[0]+"<br>Calculate the "+o[1]+" and <b>give the unit<\/b>.",ans:{type:"num",v:o[2]},unit:o[3],uopts:unitOpts(R,o[3],UPOOL),skills:["unit"],traps:o[5],
     method:["Write the equation: "+eqn("P = W ÷ t"),eqn(o[4]+" = "+num(o[2])),"The unit: "+UNITS[o[3]][1]+" is measured in "+UNITS[o[3]][0]+" - "+eqn(num(o[2])+" "+o[3])]}}
 const EQ={levels:[
 // ---- level 1: substitute (P is the subject)
-[function(R){const j=R.pick(JOB),P=R.pick([50,80,100,120,150,200,250,300,400,500,600,750,800,1000,1200]),t=R.pick([2,3,4,5,6,8,10,12,15,20,25]),W=P*t;
+[function(R){const j=R.pick(JOB),P=R.pick([150,200,250,300,400,500,600,750,800,1000,1200,1500,2000,2500,3000,4000,5000]),t=R.pick([2,3,4,5,6,8,10,12,15,20,25]),W=P*t;if(!ok(j,P,t))return null;
   return {q:j[0]+" does "+fmt(W)+" J of work "+j[1]+" in "+t+" s.<br>Calculate the power.",ans:{type:"num",v:P},unit:"W",
     traps:[{v:W*t,m:eqn("P = W ÷ t")+" - divide the work done by the time. You multiplied."},{v:t/W,m:"Upside down - "+eqn("P = W ÷ t")+", work done on top."}],
     method:["Write the equation: "+eqn("P = W ÷ t"),"Substitute: "+eqn("P = "+fmt(W)+" ÷ "+t),eqn("P = "+num(P)+" W")]}},
- function(R){const P=R.pick([150,200,240,300,350,400,450,500,600,750]),t=R.pick([3,4,5,6,8,10,12]),W=P*t;
+ function(R){const P=R.pick([200,240,250,300,350,400,450]),t=R.pick([12,15,20,24,25,30]),W=P*t;if(W<4500)return null;
   return {q:"A student does "+fmt(W)+" J of work climbing to the top floor of a building. It takes them "+t+" s.<br>Calculate the student's power.",ans:{type:"num",v:P},unit:"W",
     traps:[{v:W*t,m:eqn("P = W ÷ t")+" - divide, don't multiply."},{v:t/W,m:"Upside down - "+eqn("P = W ÷ t")+"."},{v:W-t,m:eqn("P = W ÷ t")+" means W divided by t."}],
     method:["Write the equation: "+eqn("P = W ÷ t"),"Substitute: "+eqn("P = "+fmt(W)+" ÷ "+t),eqn("P = "+num(P)+" W")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const j=R.pick(JOB),P=R.pick([50,80,100,150,200,250,400,500,750,1000,1500,2000]),t=R.pick([2,3,4,5,6,8,10,12,15,20,30]),W=P*t;
+[function(R){const j=R.pick(JOB),P=R.pick([150,200,250,300,400,500,600,750,800,1000,1200,1500,2000,2500,3000,4000,5000]),t=R.pick([2,3,4,5,6,8,10,12,15,20,30]),W=P*t;if(!ok(j,P,t))return null;
   return {q:j[0]+" has a power of "+fmt(P)+" W and spends "+t+" s "+j[1]+".<br>Calculate the work done.",ans:{type:"num",v:W},unit:"J",skills:["rearrange"],
     traps:[{v:P/t,m:"Rearrange "+eqn("P = W ÷ t")+" to get W on its own: multiply both sides by t. You divided."},{v:t/P,m:"Multiply both sides by t: "+eqn("W = P × t")+"."}],
     method:["Write the equation: "+eqn("P = W ÷ t"),"Substitute: "+eqn(fmt(P)+" = W ÷ "+t),"Rearrange (multiply both sides by "+t+"): "+eqn("W = "+fmt(P)+" × "+t+" = "+fmt(W)+" J")]}},
- function(R){const j=R.pick(JOB),P=R.pick([50,80,100,150,200,250,400,500,750,1000,1500,2000]),t=R.pick([2,3,4,5,6,8,10,12,15,20,30]),W=P*t;
+ function(R){const j=R.pick(JOB),P=R.pick([150,200,250,300,400,500,600,750,800,1000,1200,1500,2000,2500,3000,4000,5000]),t=R.pick([2,3,4,5,6,8,10,12,15,20,30]),W=P*t;if(!ok(j,P,t))return null;
   return {q:j[0]+" has a power of "+fmt(P)+" W and does "+fmt(W)+" J of work "+j[1]+".<br>Calculate the time taken.",ans:{type:"num",v:t},unit:"s",skills:["rearrange"],
     traps:[{v:W*P,m:"Rearrange "+eqn("P = W ÷ t")+": "+eqn("t = W ÷ P")+". You multiplied."},{v:P/W,m:"Upside down - "+eqn("t = W ÷ P")+"."}],
     method:["Write the equation: "+eqn("P = W ÷ t"),"Substitute: "+eqn(fmt(P)+" = "+fmt(W)+" ÷ t"),"Rearrange: "+eqn("t = "+fmt(W)+" ÷ "+fmt(P)+" = "+num(t)+" s")]}}
 ],
 // ---- level 3: traps (kJ, kW, minutes)
-[function(R){const kJ=R.pick([1.2,1.5,2,2.4,3,3.6,4.5,6,7.5,9,12,18]),t=R.pick([3,4,5,6,8,10,12,15,20,30]),P=kJ*1000/t,j=R.pick(JOB);if(Math.abs(rnd(P,2)-P)>1e-9)return null;
+[function(R){const kJ=R.pick([1.2,1.5,2,2.4,3,3.6,4.5,6,7.5,9,12,18,24,30,45,60]),t=R.pick([2,3,4,5,6,8,10,12,15,20,30]),P=kJ*1000/t,j=R.pick(JOB);if(Math.abs(rnd(P,2)-P)>1e-9)return null;if(!ok(j,P,t))return null;
   return {q:j[0]+" does "+fmt(kJ)+" kJ of work "+j[1]+" in "+t+" s.<br>Calculate the power in watts.",ans:{type:"num",v:P},unit:"W",skills:["trap"],
     traps:[{v:kJ/t,m:"Trap! The work done is in <b>kilojoules<\/b>. Cross out the k and write × 10³: "+eqn(fmt(kJ)+" kJ = "+fmt(kJ)+" × 10³ J")+"."},
       {v:kJ/1000/t,m:"k (kilo) means × 10³ - a thousand - not × 10⁻³."},{v:kJ*1000*t,m:eqn("P = W ÷ t")+" - divide, don't multiply."}],
@@ -488,7 +508,7 @@ const EQ={levels:[
     method:["Write the equation: "+eqn("P = W ÷ t"),"Rearrange: "+eqn("W = P × t = "+fmt(P)+" × "+t+" = "+fmt(W)),"In standard form to "+n+" s.f.: "+eqn(stdText(W,n)+" J")]}}
 ],
 // ---- level 5: units (pick the unit)
-[function(R){const j=R.pick(JOB),P=R.pick([50,100,150,200,250,400,500,800,1000]),t=R.pick([2,4,5,8,10,12,20]),W=P*t;
+[function(R){const j=R.pick(JOB),P=R.pick([200,250,400,500,800,1000,1500,2000]),t=R.pick([2,4,5,8,10,12,20]),W=P*t;if(!ok(j,P,t))return null;
   return l5(R,[[j[0]+" does "+fmt(W)+" J of work "+j[1]+" in "+t+" s.","power",P,"W","P = "+fmt(W)+" ÷ "+t,[{v:W*t,m:"Divide: "+eqn("P = W ÷ t")+"."}]],
     [j[0]+" has a power of "+P+" W and spends "+t+" s "+j[1]+".","work done",W,"J","W = "+P+" × "+t,[{v:P/t,m:"Multiply: "+eqn("W = P × t")+"."}]],
     [j[0]+" has a power of "+P+" W and does "+fmt(W)+" J of work "+j[1]+".","time taken",t,"s","t = "+fmt(W)+" ÷ "+P,[{v:W*P,m:"Divide: "+eqn("t = W ÷ P")+"."}]]])}]
@@ -1407,8 +1427,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
