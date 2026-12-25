@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -430,26 +447,28 @@ const UPOOL=["m/s","Hz","m","s","J","N","W"];
 function t4(x){return rnd(x,6)}
 // sfOK: the rounded answer must not end in a zero before the point (10, 20, 100, 450...) - ambiguous s.f., as exam boards avoid
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
-const WAVES=[["water wave in a ripple tank",[2,4,5,8,10,12,15,20],[0.01,0.02,0.025,0.03,0.04,0.05]],["wave on the sea",[0.1,0.2,0.25,0.5],[2,4,5,8,10,20,40]],["wave on a slinky spring",[0.5,1,1.5,2,2.5,4],[0.2,0.25,0.4,0.5,0.8,1.2]],["sound wave",[170,200,250,340,400,500,680,850,1000],[0.34,0.4,0.5,0.68,0.85,1,1.36]]];
+const WAVES=[["water wave in a ripple tank",[2,4,5,8,10,12,15,20],[0.01,0.02,0.025,0.03,0.04,0.05]],["wave on the sea",[0.1,0.125,0.2,0.25,0.5],[2,4,5,8,10,20,30,40]],["wave on a slinky spring",[0.5,1,1.5,2,2.5,4],[0.2,0.25,0.4,0.5,0.8,1.2]],["sound wave in air",[170,250,340,500,680,1000],[0.34,0.5,0.68,1,1.36,2]]];
+// speeds each wave can really have (m/s); sound in air is about 340 m/s (25 Dec 2026)
+function badV(W,v){return v<0.01||(/sound/.test(W[0])&&(v<330||v>345))||(/sea/.test(W[0])&&(v<1||v>12))}
 // sciX: an exact big or small number written in standard form for a worked line (7.2 × 10¹²)
 function sciX(x){const e=expo(x),m=rnd(x/Math.pow(10,e),6);return fmt(m)+" × "+p10(e)}
 const EQ={levels:[
 // ---- level 1: substitute (v is the subject)
-[function(R){const W=R.pick(WAVES),f=R.pick(W[1]),l=R.pick(W[2]),v=t4(f*l);if(v<0.01)return null;
+[function(R){const W=R.pick(WAVES),f=R.pick(W[1]),l=R.pick(W[2]),v=t4(f*l);if(badV(W,v))return null;
   return {q:"A "+W[0]+" has a frequency of "+fmt(f)+" Hz and a wavelength of "+fmt(l)+" m.<br>Calculate the speed of the wave.",ans:{type:"num",v:v},unit:"m/s",
     traps:[{v:f/l,m:eqn("v = f λ")+" - multiply the frequency by the wavelength. You divided."},{v:l/f,m:eqn("v = f λ")+" - multiply, don't divide."}],
     method:["Write the equation: "+eqn("v = f λ"),"Substitute: "+eqn("v = "+fmt(f)+" × "+fmt(l)),eqn("v = "+num(v)+" m/s")]}},
- function(R){const f=R.pick([2,3,4,5,6,8,10]),l=R.pick([0.5,1.5,2,2.5,3,4,6]),v=t4(f*l);
-  return {q:"Waves on a lake pass a buoy. "+f+" waves pass each second and the waves are "+fmt(l)+" m apart.<br>Calculate the speed of the waves.",ans:{type:"num",v:v},unit:"m/s",
+ function(R){const f=R.pick([2,3,4,5,6,8,10]),l=R.pick([0.02,0.03,0.04,0.05,0.06,0.08,0.1]),v=t4(f*l);if(v<0.1||v>0.5)return null;
+  return {q:"Ripples cross a tank of water and pass a marker. "+f+" waves pass each second and the waves are "+fmt(l)+" m apart.<br>Calculate the speed of the waves.",ans:{type:"num",v:v},unit:"m/s",
     traps:[{v:f/l,m:"The frequency is "+f+" Hz (waves each second) and the wavelength is "+fmt(l)+" m - multiply them: "+eqn("v = f λ")+"."},{v:l/f,m:eqn("v = f λ")+" - multiply, don't divide."}],
     method:[f+" waves a second means the frequency is "+f+" Hz; the wavelength is "+fmt(l)+" m.","Write the equation: "+eqn("v = f λ"),"Substitute: "+eqn("v = "+f+" × "+fmt(l)+" = "+num(v)+" m/s")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const W=R.pick(WAVES),f=R.pick(W[1]),l=R.pick(W[2]),v=t4(f*l);if(v<0.01)return null;
+[function(R){const W=R.pick(WAVES),f=R.pick(W[1]),l=R.pick(W[2]),v=t4(f*l);if(badV(W,v))return null;
   return {q:"A "+W[0]+" travels at "+num(v)+" m/s. Its wavelength is "+fmt(l)+" m.<br>Calculate the frequency of the wave.",ans:{type:"num",v:f},unit:"Hz",skills:["rearrange"],
     traps:[{v:v*l,m:"Rearrange "+eqn("v = f λ")+" to get f on its own: divide both sides by λ. You multiplied."},{v:l/v,m:"Upside down - "+eqn("f = v ÷ λ")+"."}],
     method:["Write the equation: "+eqn("v = f λ"),"Substitute: "+eqn(num(v)+" = f × "+fmt(l)),"Rearrange (divide both sides by "+fmt(l)+"): "+eqn("f = "+num(v)+" ÷ "+fmt(l)+" = "+num(f)+" Hz")]}},
- function(R){const W=R.pick(WAVES),f=R.pick(W[1]),l=R.pick(W[2]),v=t4(f*l);if(v<0.01)return null;
+ function(R){const W=R.pick(WAVES),f=R.pick(W[1]),l=R.pick(W[2]),v=t4(f*l);if(badV(W,v))return null;
   return {q:"A "+W[0]+" travels at "+num(v)+" m/s. Its frequency is "+fmt(f)+" Hz.<br>Calculate the wavelength.",ans:{type:"num",v:l},unit:"m",skills:["rearrange"],
     traps:[{v:v*f,m:"Rearrange "+eqn("v = f λ")+" to get λ on its own: divide both sides by f. You multiplied."},{v:f/v,m:"Upside down - "+eqn("λ = v ÷ f")+"."}],
     method:["Write the equation: "+eqn("v = f λ"),"Substitute: "+eqn(num(v)+" = "+fmt(f)+" × λ"),"Rearrange (divide both sides by "+fmt(f)+"): "+eqn("λ = "+num(v)+" ÷ "+fmt(f)+" = "+num(l)+" m")]}}
@@ -464,27 +483,26 @@ const EQ={levels:[
     traps:[{v:v/kHz,m:"Trap! The frequency is in <b>kilohertz<\/b>. Cross out the k and write × 10³: "+eqn(fmt(kHz)+" kHz = "+fmt(kHz)+" × 10³ Hz")+"."},{v:v*f,m:"Rearrange "+eqn("v = f λ")+": "+eqn("λ = v ÷ f")+". You multiplied."}],
     method:["Write the equation: "+eqn("v = f λ"),"Trap - kilohertz: "+crossOut(kHz,"k","Hz"),"Substitute: "+eqn(v+" = "+fmt(kHz)+" × 10³ × λ"),"Rearrange: "+eqn("λ = "+v+" ÷ "+fmt(f)+" = "+num(l)+" m")]}},
  function(R){const MHz=R.pick([60,75,80,96,100,120,125,150,200,240,250,300,375,400,480,500,600,750,800,1000]),f=MHz*1e6,l=3e8/f;if(Math.abs(rnd(l,4)-l)>1e-12)return null;
-  return {q:"A radio station broadcasts on a frequency of "+MHz+" MHz. Radio waves travel at 3 × 10⁸ m/s.<br>Calculate the wavelength of the radio waves.",ans:{type:"num",v:l},unit:"m",skills:["trap","rearrange"],
+  return {q:"A transmitter sends out radio waves with a frequency of "+MHz+" MHz. Radio waves travel at 3 × 10⁸ m/s.<br>Calculate the wavelength of the radio waves.",ans:{type:"num",v:l},unit:"m",skills:["trap","rearrange"],
     traps:[{v:3e8/MHz,m:"Trap! The frequency is in <b>megahertz<\/b>. Cross out the M and write × 10⁶: "+eqn(MHz+" MHz = "+MHz+" × 10⁶ Hz")+"."},{v:3e8/(MHz*1000),m:"M (mega) means × 10⁶ - a million - not × 10³."}],
     method:["Write the equation: "+eqn("v = f λ"),"Trap - megahertz: "+crossOut(MHz,"M","Hz"),"Substitute: "+eqn("3 × 10⁸ = "+MHz+" × 10⁶ × λ"),"Rearrange: "+eqn("λ = 3 × 10⁸ ÷ ("+MHz+" × 10⁶) = "+num(l)+" m")]}},
 // nano (5 Dec 2026): visible light - wavelength in nanometres
- function(R){const L=R.pick([[400,"violet"],[480,"blue"],[500,"blue-green"],[600,"orange"],[750,"deep red"]]),nm=L[0],f=3e8/(nm*1e-9);
+ function(R){const L=R.pick([[400,"violet"],[480,"blue"],[500,"blue-green"],[600,"orange"],[625,"orange-red"],[640,"red"],[750,"deep red"]]),nm=L[0],f=3e8/(nm*1e-9);
   return {q:"A "+L[1]+" light wave has a wavelength of "+nm+" nm. Light travels at 3 × 10⁸ m/s.<br>Calculate the frequency of the light.",ans:{type:"num",v:f},unit:"Hz",skills:["trap","rearrange"],
     traps:[{v:3e8/nm,m:"Trap! The wavelength is in <b>nanometres<\/b>. Cross out the n and write × 10⁻⁹: "+eqn(nm+" nm = "+nm+" × 10⁻⁹ m")+"."},
       {v:3e8/(nm*1e-6),m:"n (nano) means × 10⁻⁹ - a billionth - not × 10⁻⁶ (that's micro)."},{v:3e8/(nm*1e-3),m:"n (nano) means × 10⁻⁹, not × 10⁻³ (that's milli)."},
       {v:3e8*nm*1e-9,m:"Rearrange "+eqn("v = f λ")+": "+eqn("f = v ÷ λ")+". You multiplied."}],
     method:["Write the equation: "+eqn("v = f λ"),"Trap - nanometres: "+crossOut(nm,"n","m"),"Substitute: "+eqn("3 × 10⁸ = f × "+nm+" × 10⁻⁹"),"Rearrange: "+eqn("f = 3 × 10⁸ ÷ ("+nm+" × 10⁻⁹) = "+sciX(f)+" Hz")]}},
 // tera + nano (5 Dec 2026): light in glass, water or air - two prefixes
- function(R){const M=R.pick([["air",3e8],["water",2.25e8],["glass",2e8]]),nm=R.pick([300,375,400,450,500,600,750]),THz=M[1]/(nm*1e-9)/1e12;
+ function(R){const M=R.pick([["air",3e8],["water",2.25e8],["glass",2e8]]),nm=R.pick([250,300,312.5,320,360,375,400,450,480,500,600,625,640,750]),THz=M[1]/(nm*1e-9)/1e12;
   if(Math.abs(Math.round(THz)-THz)>1e-6||THz>790||THz<380)return null;const v=M[1];
   return {q:"Light travelling through "+M[0]+" has a frequency of "+fmt(THz)+" THz and a wavelength of "+nm+" nm.<br>Calculate the speed of the light in the "+M[0]+".",ans:{type:"num",v:v},unit:"m/s",skills:["trap"],
     traps:[{v:THz*nm,m:"Two traps! The frequency is in <b>terahertz<\/b> and the wavelength is in <b>nanometres<\/b>. T (tera) is × 10¹² and n (nano) is × 10⁻⁹."},
       {v:THz*1e12*nm,m:"Trap! The wavelength is in <b>nanometres<\/b>. Cross out the n and write × 10⁻⁹: "+eqn(nm+" nm = "+nm+" × 10⁻⁹ m")+"."},
-      {v:THz*nm*1e-9,m:"Trap! The frequency is in <b>terahertz<\/b>. Cross out the T and write × 10¹²: "+eqn(fmt(THz)+" THz = "+fmt(THz)+" × 10¹² Hz")+"."},
-      {v:THz*1e9*nm*1e-9,m:"T (tera) means × 10¹² - a million million - not × 10⁹ (that's giga)."}],
+      {v:THz*nm*1e-9,m:"Trap! The frequency is in <b>terahertz<\/b>. Cross out the T and write × 10¹²: "+eqn(fmt(THz)+" THz = "+fmt(THz)+" × 10¹² Hz")+"."}],
     method:["Write the equation: "+eqn("v = f λ"),"Trap - terahertz: "+crossOut(THz,"T","Hz"),"Trap - nanometres: "+crossOut(nm,"n","m"),"Substitute: "+eqn("v = "+fmt(THz)+" × 10¹² × "+nm+" × 10⁻⁹"),eqn("v = "+sciX(v)+" m/s")]}},
 // giga (5 Dec 2026): microwaves - wifi, phones, satellites
- function(R){const D=R.pick([["A wifi router sends signals at",[2.4,5]],["A mobile phone mast sends signals at",[1.2,1.5,2,3]],["A satellite TV signal has a frequency of",[10,12,15,20]]]),GHz=R.pick(D[1]),l=3e8/(GHz*1e9);
+ function(R){const D=R.pick([["A wifi router sends signals at",[2.4,5,6]],["A mobile phone mast sends signals at",[0.8,1.2,1.5,2,2.5,3]],["A satellite TV signal has a frequency of",[10,12,12.5,15,16,20]]]),GHz=R.pick(D[1]),l=3e8/(GHz*1e9);
   return {q:D[0]+" "+fmt(GHz)+" GHz. Microwaves travel at 3 × 10⁸ m/s.<br>Calculate the wavelength of the microwaves.",ans:{type:"num",v:l},unit:"m",skills:["trap","rearrange"],
     traps:[{v:3e8/GHz,m:"Trap! The frequency is in <b>gigahertz<\/b>. Cross out the G and write × 10⁹: "+eqn(fmt(GHz)+" GHz = "+fmt(GHz)+" × 10⁹ Hz")+"."},
       {v:3e8/(GHz*1e6),m:"G (giga) means × 10⁹ - a thousand million - not × 10⁶ (that's mega)."},{v:3e8*GHz*1e9,m:"Rearrange "+eqn("v = f λ")+": "+eqn("λ = v ÷ f")+". You multiplied."}],
@@ -505,7 +523,7 @@ const EQ={levels:[
     method:["Write the equation: "+eqn("v = f λ"),"Rearrange: "+eqn("f = v ÷ λ = 3.0 × 10⁸ ÷ ("+lm+" × 10⁻⁷) = "+lng(f)),"Write it in standard form to "+n+" s.f.: "+eqn(stdText(f,n)+" Hz")]}}
 ],
 // ---- level 5: units (pick the unit)
-[function(R){const W=R.pick(WAVES),f=R.pick(W[1]),l=R.pick(W[2]),v=t4(f*l),k=R.int(0,2);if(v<0.01)return null;
+[function(R){const W=R.pick(WAVES),f=R.pick(W[1]),l=R.pick(W[2]),v=t4(f*l),k=R.int(0,2);if(badV(W,v))return null;
   const Q=[["speed of the wave",v,"m/s","v = "+fmt(f)+" × "+fmt(l)],["frequency of the wave",f,"Hz","f = "+num(v)+" ÷ "+fmt(l)],["wavelength",l,"m","λ = "+num(v)+" ÷ "+fmt(f)]][k];
   const given=["A "+W[0]+" has a frequency of "+fmt(f)+" Hz and a wavelength of "+fmt(l)+" m.","A "+W[0]+" travels at "+num(v)+" m/s. Its wavelength is "+fmt(l)+" m.","A "+W[0]+" travels at "+num(v)+" m/s. Its frequency is "+fmt(f)+" Hz."][k];
   return {q:given+"<br>Calculate the "+Q[0]+" and <b>give the unit<\/b>.",ans:{type:"num",v:Q[1]},unit:Q[2],uopts:unitOpts(R,Q[2],UPOOL),skills:["unit"],
@@ -1427,8 +1445,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

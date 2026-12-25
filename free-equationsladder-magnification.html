@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -430,13 +447,14 @@ const UPOOL=["none","cm","%","N"];
 const EQM="magnification = image height ÷ object height";
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 function tidy(x,d){return Math.abs(rnd(x,d)-x)<1e-9}
-const BIG=[["A magnifying glass makes a stamp","appear"],["A projector makes a slide","appear on the screen"],["A microscope makes a hair","appear"],["A convex lens makes a coin","appear"]];
+// what, how, object heights (cm), magnifications (25 Dec 2026)
+const BIG=[["A magnifying glass makes a stamp","appear",[2,2.5,3,4],[2,2.5,3,4,5,6]],["A projector makes a slide","appear on the screen",[2.4,2.5,3.6],[10,12,15,20,25,40,50]],["A microscope makes a water flea","appear",[0.1,0.15,0.2,0.25,0.3],[10,20,40,50]],["A convex lens makes a coin","appear",[2,2.4,2.5],[2,2.5,3,4,5]]];
 function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
   return {q:o[0]+"<br>Calculate the "+o[1]+" and <b>give the unit<\/b>.",ans:{type:"num",v:o[2]},unit:o[3],uopts:unitOpts(R,o[3],UPOOL),skills:["unit"],traps:o[5],
     method:["Write the equation: "+eqn(EQM),eqn(o[4]+" = "+num(o[2])),o[3]==="none"?"Magnification has <b>no unit<\/b> - it is one length divided by another, so the units cancel.":"The unit: the "+o[1]+" is a length, here in centimetres - "+eqn(num(o[2])+" cm")]}}
 const EQ={levels:[
 // ---- level 1: substitute (magnification is the subject)
-[function(R){const o=R.pick([0.5,1,1.2,1.5,2,2.5,3,4,5]),M=R.pick([2,2.5,3,4,5,6,8,10,12,15,20]),im=rnd(o*M,4),b=R.pick(BIG);
+[function(R){const b=R.pick(BIG),o=R.pick(b[2]),M=R.pick(b[3]),im=rnd(o*M,4);
   return {q:b[0]+" "+fmt(o)+" cm tall "+b[1]+" "+fmt(im)+" cm tall.<br>Calculate the magnification.",ans:{type:"num",v:M},unit:"none",
     traps:[{v:o/im,m:"Upside down - "+eqn(EQM)+". The image is bigger, so the magnification is more than 1."},{v:im*o,m:"Divide the image height by the object height."},{v:im-o,m:"Magnification is a division, not a difference."}],
     method:["Write the equation: "+eqn(EQM),"Substitute: "+eqn("magnification = "+fmt(im)+" ÷ "+fmt(o)),eqn("magnification = "+num(M)+" (no unit)")]}},
@@ -446,17 +464,17 @@ const EQ={levels:[
     method:["Write the equation: "+eqn(EQM),"Substitute: "+eqn("magnification = "+fmt(im)+" ÷ "+o),eqn("magnification = "+num(M)+" (no unit)")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const o=R.pick([0.5,1,1.5,2,2.5,3,4]),M=R.pick([2,3,4,5,6,8,10,12,20]),im=rnd(o*M,4),b=R.pick(BIG);
+[function(R){const o=R.pick([0.5,1,1.5,2,2.5,3,4]),M=R.pick([2,3,4,5,6,8,10,12,20]),im=rnd(o*M,4);
   return {q:"A lens has a magnification of "+M+". The object is "+fmt(o)+" cm tall.<br>Calculate the height of the image in cm.",ans:{type:"num",v:im},unit:"cm",skills:["rearrange"],
     traps:[{v:o/M,m:"Rearrange: "+eqn("image height = magnification × object height")+". You divided."},{v:M/o,m:"Multiply: "+eqn("image height = magnification × object height")+"."}],
     method:["Write the equation: "+eqn(EQM),"Substitute: "+eqn(M+" = image height ÷ "+fmt(o)),"Rearrange (multiply both sides by "+fmt(o)+"): "+eqn("image height = "+M+" × "+fmt(o)+" = "+num(im)+" cm")]}},
- function(R){const o=R.pick([0.2,0.4,0.5,0.8,1,1.5,2,2.5]),M=R.pick([4,5,8,10,20,25,40,50]),im=rnd(o*M,4);
+ function(R){const o=R.pick([0.2,0.4,0.5,0.8,1,1.5,2,2.5]),M=R.pick([2,2.5,3,4,5,6,8,10]),im=rnd(o*M,4);
   return {q:"A magnifying glass forms an image "+fmt(im)+" cm tall. The magnification is "+M+".<br>Calculate the height of the object in cm.",ans:{type:"num",v:o},unit:"cm",skills:["rearrange"],
     traps:[{v:im*M,m:"Rearrange: "+eqn("object height = image height ÷ magnification")+". You multiplied."},{v:M/im,m:"Upside down - "+eqn("object height = image height ÷ magnification")+"."}],
     method:["Write the equation: "+eqn(EQM),"Substitute: "+eqn(M+" = "+fmt(im)+" ÷ object height"),"Rearrange: "+eqn("object height = "+fmt(im)+" ÷ "+M+" = "+num(o)+" cm")]}}
 ],
 // ---- level 3: traps (heights in different units)
-[function(R){const mm=R.pick([2,4,5,8,10,12,15,20]),M=R.pick([2,3,4,5,6,8,10,12,15]),cm=rnd(mm*M/10,4);if(!tidy(cm,2))return null;
+[function(R){const mm=R.pick([2,4,5,8,10,12,15,20]),M=R.pick([2,2.5,3,4,5,6,8,10]),cm=rnd(mm*M/10,4);if(!tidy(cm,2))return null;
   return {q:"An insect is "+mm+" mm long. A magnifying glass forms an image of it that is "+fmt(cm)+" cm long.<br>Calculate the magnification.",ans:{type:"num",v:M},unit:"none",skills:["trap"],
     traps:[{v:cm/mm,m:"Trap! The two lengths are in <b>different units<\/b>. Change them to the same unit first: "+eqn(fmt(cm)+" cm = "+fmt(cm*10)+" mm")+"."},{v:mm/cm,m:"Two slips: image height goes on top, and both lengths must be in the same unit."},{v:cm*100/mm,m:"1 cm = 10 mm (not 100)."}],
     method:["Write the equation: "+eqn(EQM),"Trap - same units: "+eqn(fmt(cm)+" cm = "+fmt(cm*10)+" mm"),"Substitute: "+eqn("magnification = "+fmt(cm*10)+" ÷ "+mm),eqn("magnification = "+num(M)+" (no unit)")]}},
@@ -480,7 +498,7 @@ const EQ={levels:[
   return {q:"A lens with a magnification of "+M+" forms an image "+fmt(im)+" cm tall.<br>Calculate the height of the object in cm. Give your answer to <b>2 decimal places<\/b>.",ans:{type:"dp",v:o,n:n},unit:"cm",skills:["dp"],
     traps:[{v:im*M,m:"Divide by the magnification."}],
     method:["Write the equation: "+eqn(EQM),"Rearrange: "+eqn("object height = "+fmt(im)+" ÷ "+M+" = "+lng(o)),"To 2 decimal places: "+eqn(fmtDP(o,2)+" cm")]}},
- function(R){const im=R.pick([0.012,0.015,0.018,0.021,0.024]),M=R.pick([400,600,1300,1500,2300]),o=im/M,n=R.pick([2,3]);
+ function(R){const im=R.pick([0.012,0.015,0.018,0.021,0.024]),M=R.pick([400,600,700,900,1100,1300]),o=im/M,n=R.pick([2,3]);
   if(near(roundSF(o,n),o))return null;
   return {q:"A microscope with a magnification of "+fmt(M)+" forms an image of a cell. The image is "+fmt(im)+" m across.<br>Calculate the real width of the cell in metres. Give your answer in <b>standard form<\/b> to <b>"+n+" significant figures<\/b>.",ans:{type:"std",v:o,n:n},unit:"m",skills:["std"],
     traps:[{v:im*M,m:"Divide by the magnification - the real cell is smaller than its image."}],
@@ -1406,8 +1424,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

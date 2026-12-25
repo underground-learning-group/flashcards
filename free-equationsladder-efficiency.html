@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -431,7 +448,9 @@ const UPOOL=["%","J","W","s","N","kg"];
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 function tidy(x,d){return Math.abs(rnd(x,d)-x)<1e-9}
 const PCT=[10,12,15,20,25,30,35,40,45,50,60,65,70,75,80,85,90,95];
-const DEV=[["electric motor","J"],["kettle","J"],["television","W"],["filament lamp","J"],["loudspeaker","W"],["car engine","J"],["electric drill","W"],["hairdryer","W"]];
+// device, unit, lowest and highest sensible efficiency in % (and input power in W) (25 Dec 2026)
+const DEV=[["electric motor","J",60,95],["kettle","J",80,95],["television","W",25,60,60,250],["filament lamp","J",10,12],["LED lamp","J",30,50],["car engine","J",20,40],["electric drill","W",50,80,400,1000],["hairdryer","W",80,95,700,2000]];
+function ok(d,pct,t){return pct>=d[2]&&pct<=d[3]&&(!d[4]||(t>=d[4]&&t<=d[5]))}
 function word(u){return u==="J"?"energy":"power"}
 function effTraps(u,t,pct){return [{v:pct/100,m:"Nearly! That's the efficiency as a decimal. × 100 to give it as a percentage."},{v:100*t/u,m:"Upside down - useful output goes on the top. An efficiency can't be more than 100%."},
   {v:100*(t-u)/t,m:"That's the <b>wasted<\/b> fraction. Use the useful output."}]}
@@ -440,7 +459,7 @@ function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
     method:["Write the equation: "+eqn("efficiency = useful output ÷ total input"),eqn(o[4]+" = "+num(o[2])),o[3]==="%"?"Efficiency has no unit of its own - as a percentage it is followed by % - "+eqn(num(o[2])+" %"):"The unit: "+UNITS[o[3]][1]+" is measured in "+UNITS[o[3]][0]+" - "+eqn(num(o[2])+" "+o[3])]}}
 const EQ={levels:[
 // ---- level 1: substitute (efficiency is the subject)
-[function(R){const d=R.pick(DEV),pct=R.pick(PCT),t=R.pick([100,120,200,250,400,500,800,1000,1200,2000,2500]),u=t*pct/100,w=word(d[1]);if(!tidy(u,2))return null;
+[function(R){const d=R.pick(DEV),pct=R.pick(PCT),t=R.pick([100,120,200,250,400,500,800,1000,1200,2000,2500]),u=t*pct/100,w=word(d[1]);if(!tidy(u,2))return null;if(!ok(d,pct,t))return null;
   return {q:aW(d[0])+" "+d[0]+" has a total "+w+" input of "+fmt(t)+" "+d[1]+". Its useful "+w+" output is "+fmt(u)+" "+d[1]+".<br>Calculate the efficiency of the "+d[0]+" as a percentage.",ans:{type:"num",v:pct},unit:"%",
     traps:effTraps(u,t,pct),
     method:["Write the equation: "+eqn("efficiency = useful output ÷ total input"),"Substitute: "+eqn("efficiency = "+fmt(u)+" ÷ "+fmt(t)+" = "+num(pct/100)),"As a percentage (× 100): "+eqn(num(pct)+" %")]}},
@@ -450,11 +469,11 @@ const EQ={levels:[
     method:["Useful output: "+eqn(fmt(t)+" − "+fmt(w)+" = "+fmt(u)+" J"),"Write the equation: "+eqn("efficiency = useful output ÷ total input"),"Substitute: "+eqn("efficiency = "+fmt(u)+" ÷ "+fmt(t)+" = "+num(pct/100)),"As a percentage: "+eqn(num(pct)+" %")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const d=R.pick(DEV),pct=R.pick(PCT),t=R.pick([100,200,250,400,500,800,1000,2000]),u=t*pct/100,w=word(d[1]);if(!tidy(u,2))return null;
+[function(R){const d=R.pick(DEV),pct=R.pick(PCT),t=R.pick([100,200,250,400,500,800,1000,2000]),u=t*pct/100,w=word(d[1]);if(!tidy(u,2))return null;if(!ok(d,pct,t))return null;
   return {q:aW(d[0])+" "+d[0]+" has an efficiency of "+pct+"%. Its total "+w+" input is "+fmt(t)+" "+d[1]+".<br>Calculate its useful "+w+" output.",ans:{type:"num",v:u},unit:d[1],skills:["rearrange"],
     traps:[{v:t*pct,m:"Write the percentage as a decimal first: "+eqn(pct+"% = "+num(pct/100))+"."},{v:t/(pct/100),m:"Rearrange: "+eqn("useful output = efficiency × total input")+". You divided."},{v:t-u,m:"That's the wasted "+w+"."}],
     method:["Write the equation: "+eqn("efficiency = useful output ÷ total input"),"As a decimal: "+eqn(pct+"% = "+num(pct/100)),"Substitute: "+eqn(num(pct/100)+" = useful output ÷ "+fmt(t)),"Rearrange: "+eqn("useful output = "+num(pct/100)+" × "+fmt(t)+" = "+num(u)+" "+d[1])]}},
- function(R){const d=R.pick(DEV),pct=R.pick([10,20,25,40,50,60,75,80]),u=R.pick([30,36,45,60,90,120,150,240,300,600]),t=u/(pct/100),w=word(d[1]);if(!tidy(t,2))return null;
+ function(R){const d=R.pick(DEV),pct=R.pick([10,20,25,30,40,50,60,75,80,90]),u=R.pick([30,36,45,60,90,120,150,240,300,600]),t=u/(pct/100),w=word(d[1]);if(!tidy(t,2))return null;if(!ok(d,pct,t))return null;
   return {q:aW(d[0])+" "+d[0]+" has an efficiency of "+pct+"%. Its useful "+w+" output is "+fmt(u)+" "+d[1]+".<br>Calculate its total "+w+" input.",ans:{type:"num",v:t},unit:d[1],skills:["rearrange"],
     traps:[{v:u*pct/100,m:"Rearrange: "+eqn("total input = useful output ÷ efficiency")+". You multiplied."},{v:u/pct,m:"Write the percentage as a decimal first: "+eqn(pct+"% = "+num(pct/100))+"."}],
     method:["Write the equation: "+eqn("efficiency = useful output ÷ total input"),"As a decimal: "+eqn(pct+"% = "+num(pct/100)),"Substitute: "+eqn(num(pct/100)+" = "+fmt(u)+" ÷ total input"),"Rearrange: "+eqn("total input = "+fmt(u)+" ÷ "+num(pct/100)+" = "+num(t)+" "+d[1])]}}
@@ -468,7 +487,7 @@ const EQ={levels:[
   return {q:"A power station has a total power input of "+fmt(GW)+" GW. Its useful power output is "+fmt(MW)+" MW.<br>Calculate the efficiency of the power station as a percentage.",ans:{type:"num",v:pct},unit:"%",skills:["trap"],
     traps:[{v:100*MW/GW,m:"Trap! The input is in <b>gigawatts<\/b> and the output is in <b>megawatts<\/b>. G is × 10⁹ and M is × 10⁶ - write both in watts first."},{v:pct/100,m:"× 100 to give it as a percentage."}],
     method:["Write the equation: "+eqn("efficiency = useful output ÷ total input"),"Trap - gigawatts: "+crossOut(GW,"G","W"),"Trap - megawatts: "+crossOut(MW,"M","W"),"Substitute: "+eqn("efficiency = "+fmt(MW)+" × 10⁶ ÷ ("+fmt(GW)+" × 10⁹) = "+num(pct/100)),"As a percentage: "+eqn(num(pct)+" %")]}},
- function(R){const pct=R.pick([20,25,30,40,50,60,75,80]),MJ=R.pick([2,4,5,6,8,10,12,20,25]),t=MJ*1e6,u=t*pct/100;
+ function(R){const pct=R.pick([20,25,30,35,40]),MJ=R.pick([2,4,5,6,8,10,12,20,25]),t=MJ*1e6,u=t*pct/100;
   return {q:"A car engine is "+pct+"% efficient. The fuel it burns supplies "+MJ+" MJ of energy.<br>Calculate the useful energy output in joules.",ans:{type:"num",v:u},unit:"J",skills:["trap","rearrange"],
     traps:[{v:MJ*pct/100,m:"Trap! The energy is in <b>megajoules<\/b>. Cross out the M and write × 10⁶: "+eqn(MJ+" MJ = "+MJ+" × 10⁶ J")+"."},{v:t*pct,m:"Write the percentage as a decimal first: "+eqn(pct+"% = "+num(pct/100))+"."},{v:MJ*1000*pct/100,m:"M (mega) means × 10⁶, not × 10³."}],
     method:["Write the equation: "+eqn("efficiency = useful output ÷ total input"),"Trap - megajoules: "+crossOut(MJ,"M","J"),"Rearrange: "+eqn("useful output = "+num(pct/100)+" × "+MJ+" × 10⁶ = "+fmt(u)+" J")]}}
@@ -491,7 +510,7 @@ const EQ={levels:[
     method:["Write the equation: "+eqn("efficiency = useful output ÷ total input"),"As a decimal: "+eqn(pct+"% = "+num(pct/100)),"Rearrange: "+eqn("total input = "+stdText(u,2)+" ÷ "+num(pct/100)+" = "+lng(t)),"In standard form to "+n+" s.f.: "+eqn(stdText(t,n)+" J")]}}
 ],
 // ---- level 5: units (pick the unit)
-[function(R){const d=R.pick(DEV),pct=R.pick([10,20,25,40,50,60,75,80]),t=R.pick([40,50,100,200,400,500,800,1000,2000]),u=t*pct/100,w=word(d[1]);
+[function(R){const d=R.pick(DEV),pct=R.pick([10,20,25,30,40,50,60,75,80,90]),t=R.pick([40,50,100,200,400,500,800,1000,2000]),u=t*pct/100,w=word(d[1]);if(!ok(d,pct,t))return null;
   return l5(R,[[aW(d[0])+" "+d[0]+" has a total "+w+" input of "+fmt(t)+" "+d[1]+" and a useful "+w+" output of "+fmt(u)+" "+d[1]+".","efficiency as a percentage",pct,"%","efficiency = "+fmt(u)+" ÷ "+fmt(t)+" × 100",[{v:pct/100,m:"× 100 for a percentage."}]],
     [aW(d[0])+" "+d[0]+" is "+pct+"% efficient. Its total "+w+" input is "+fmt(t)+" "+d[1]+".","useful "+w+" output",u,d[1],"useful output = "+num(pct/100)+" × "+fmt(t),[{v:t*pct,m:"Use "+num(pct/100)+", not "+pct+"."}]],
     [aW(d[0])+" "+d[0]+" is "+pct+"% efficient. Its useful "+w+" output is "+fmt(u)+" "+d[1]+".","total "+w+" input",t,d[1],"total input = "+fmt(u)+" ÷ "+num(pct/100),[{v:u*pct/100,m:"Divide by the efficiency."}]]])}]
@@ -1410,8 +1429,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,15 +417,29 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
-// equationLadders - Vs Is = Vp Ip (a transformer that is 100% efficient: power in = power out) - Physics only (8463), Higher tier
+// equationLadders - Vs Is = Vp Ip (a transformer that is 100% efficient: power in = power out) - Combined Science and Physics, Higher tier
 // Levels: 1 Substitute, 2 Rearrange, 3 Traps, 4 Standard form and rounding, 5 Units. Substitute first, then rearrange.
 // Examiner mistakes built in (AQA 8463 examiner reports, reworded): thinking the current goes up when the p.d. goes up (the
 // fraction upside down); kV not changed to V; mA not changed to A; kW of power not changed to W.
@@ -442,7 +459,7 @@ const EQ={levels:[
   return {q:"A transformer is 100% efficient. The input is "+s.Vp+" V with a current of "+fmt(s.Ip)+" A. The output potential difference is "+fmt(s.Vs)+" V.<br>Calculate the output current.",ans:{type:"num",v:s.Is},unit:"A",
     traps:[{v:s.Ip*s.Vs/s.Vp,m:"Upside down - power in = power out, so when the p.d. goes "+(s.up?"<b>up<\/b> the current goes <b>down<\/b>":"<b>down<\/b> the current goes <b>up<\/b>")+". "+eqn("I<sub>s<\/sub> = V<sub>p<\/sub> I<sub>p<\/sub> ÷ V<sub>s<\/sub>")+"."},{v:s.Vp*s.Ip,m:"That's the power. Divide by V<sub>s<\/sub> to find the output current."}],
     method:["Write the equation: "+eqn(TP),"Substitute: "+eqn(fmt(s.Vs)+" × I<sub>s<\/sub> = "+s.Vp+" × "+fmt(s.Ip)),"Rearrange: "+eqn("I<sub>s<\/sub> = "+num(s.Vp*s.Ip)+" ÷ "+fmt(s.Vs)+" = "+num(s.Is)+" A")]}},
- function(R){const Is=R.pick([1,2,2.5,4,5,10]),Vs=R.pick([5,11.5,23,46]),Ip=Vs*Is/230;if(!tidy(Ip,3))return null;
+ function(R){const Is=R.pick([1,2,2.5,3,4,5]),Vs=R.pick([11.5,18.4,20.7,23]),Ip=Vs*Is/230;if(!tidy(Ip,3))return null;
   return {q:"A laptop charger contains a 100% efficient transformer connected to the 230 V mains. Its output is "+fmt(Vs)+" V with a current of "+Is+" A.<br>Calculate the current in the primary coil.",ans:{type:"num",v:Ip},unit:"A",
     traps:[{v:230*Is/Vs,m:"Upside down - the mains side has the bigger p.d., so it has the <b>smaller<\/b> current."},{v:Vs*Is,m:"That's the power - divide by 230 V."}],
     method:["Write the equation: "+eqn(TP),"Substitute: "+eqn(fmt(Vs)+" × "+Is+" = 230 × I<sub>p<\/sub>"),"Rearrange: "+eqn("I<sub>p<\/sub> = "+num(Vs*Is)+" ÷ 230 = "+num(Ip)+" A")]}}
@@ -466,7 +483,7 @@ const EQ={levels:[
   return {q:"A 100% efficient transformer is connected to the 230 V mains. The current in its primary coil is "+fmt(mA)+" mA. The output p.d. is "+fmt(Vs)+" V.<br>Calculate the output current.",ans:{type:"num",v:Is},unit:"A",skills:["trap","rearrange"],
     traps:[{v:230*mA/Vs,m:"Trap! The primary current is in <b>milliamps<\/b>. Cross out the m and write × 10⁻³: "+eqn(fmt(mA)+" mA = "+fmt(mA)+" × 10⁻³ A")+"."},{v:Vs*Ip/230,m:"Upside down - stepping the p.d. down makes the current go up."}],
     method:["Write the equation: "+eqn(TP),"Trap - milliamps: "+crossOut(mA,"m","A"),"Substitute: "+eqn(fmt(Vs)+" × I<sub>s<\/sub> = 230 × "+fmt(mA)+" × 10⁻³"),"Rearrange: "+eqn("I<sub>s<\/sub> = "+num(230*Ip)+" ÷ "+fmt(Vs)+" = "+num(Is)+" A")]}},
- function(R){const kW=R.pick([2.3,4.6,6.9,9.2,11.5,23]),I=kW*1000/230;
+ function(R){const kW=R.pick([1.15,2.3,3.45,4.6,5.75,6.9,8.05,9.2,11.5,13.8,16.1,18.4,23]),I=kW*1000/230;
   return {q:"A 100% efficient transformer delivers "+fmt(kW)+" kW of power. Its primary coil is connected to the 230 V mains.<br>Calculate the current in the primary coil.",ans:{type:"num",v:I},unit:"A",skills:["trap","rearrange"],
     traps:[{v:kW/230,m:"Trap! The power is in <b>kilowatts<\/b>. Cross out the k and write × 10³: "+eqn(fmt(kW)+" kW = "+fmt(kW)+" × 10³ W")+"."},{v:kW*1000*230,m:"Power = V × I, so I = P ÷ V. You multiplied."}],
     method:["Power in = power out: "+eqn("V<sub>p<\/sub> × I<sub>p<\/sub> = "+fmt(kW)+" kW"),"Trap - kilowatts: "+crossOut(kW,"k","W"),"Substitute: "+eqn("230 × I<sub>p<\/sub> = "+fmt(kW*1000)),"Rearrange: "+eqn("I<sub>p<\/sub> = "+fmt(kW*1000)+" ÷ 230 = "+num(I)+" A")]}}
@@ -1321,7 +1338,7 @@ window.ULGTools={init:init,toggle:toggle,open:k=>{if(!vis[k])toggle(k)},close:()
   _test:{strokes:()=>strokes,mode:()=>mode}};
 })();
 
-const META={"key": "free-flashcards-equationsladder-transformer-power", "eq": "V<sub>s<\/sub> × I<sub>s<\/sub> = V<sub>p<\/sub> × I<sub>p<\/sub>", "eq_text": "Vs Is = Vp Ip", "title": "Transformers - power in = power out", "symbols": [["V<sub>p<\/sub>, I<sub>p<\/sub>", "p.d. across and current in the primary coil", "volts, V and amps, A"], ["V<sub>s<\/sub>, I<sub>s<\/sub>", "p.d. across and current in the secondary coil", "volts, V and amps, A"]], "course": "GCSE Physics - AQA Physics 8463 only (not in Combined Science) - Higher tier only", "calc": true, "hub": "equations.html", "brand": {"name": "Underground Learning", "kicker": "equationLadders", "kicker_title": "equationLadders", "blurb": "Free GCSE Physics equations practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
+const META={"key": "free-flashcards-equationsladder-transformer-power", "eq": "V<sub>s<\/sub> × I<sub>s<\/sub> = V<sub>p<\/sub> × I<sub>p<\/sub>", "eq_text": "Vs Is = Vp Ip", "title": "Transformers - power in = power out", "symbols": [["V<sub>p<\/sub>, I<sub>p<\/sub>", "p.d. across and current in the primary coil", "volts, V and amps, A"], ["V<sub>s<\/sub>, I<sub>s<\/sub>", "p.d. across and current in the secondary coil", "volts, V and amps, A"]], "course": "GCSE Physics - AQA Combined Science 8464 and Physics 8463 - Higher tier only", "calc": true, "hub": "equations.html", "brand": {"name": "Underground Learning", "kicker": "equationLadders", "kicker_title": "equationLadders", "blurb": "Free GCSE Physics equations practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
 const PING=META.ping||"",BOARD=META.board||"";
 const $=id=>document.getElementById(id);
 const KEY="flashcards:"+META.key,PKEY="flashcards:player";
@@ -1408,8 +1425,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

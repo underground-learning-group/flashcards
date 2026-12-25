@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -429,23 +446,25 @@ function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i
 const UPOOL=["W","V","A","J","Ω","C"];
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
 function tidy(x,d){return Math.abs(rnd(x,d)-x)<1e-9}
-const APP=[["lamp",12],["heater",230],["kettle",230],["toaster",230],["motor",12],["fan",230],["torch bulb",6],["hairdryer",230],["games console",230]];
+// appliance, supply p.d. (V), sensible currents (A) (25 Dec 2026)
+const LOWI=[0.5,1,1.5,2,2.5,3,4,5];
+const APP=[["lamp",12,LOWI],["heater",230,[2,3,4,5,8,10]],["kettle",230,[8,9,10,12,13]],["toaster",230,[4,5,6]],["motor",12,LOWI],["fan",230,[0.2,0.25]],["torch bulb",6,[0.2,0.25,0.4,0.5]],["hairdryer",230,[4,5,8]],["games console",230,[0.4,0.5,0.8]]];
 function l5(R,opts){const k=R.int(0,opts.length-1),o=opts[k];
   return {q:o[0]+"<br>Calculate the "+o[1]+" and <b>give the unit<\/b>.",ans:{type:"num",v:o[2]},unit:o[3],uopts:unitOpts(R,o[3],UPOOL),skills:["unit"],traps:o[5],
     method:["Write the equation: "+eqn("P = V I"),eqn(o[4]+" = "+num(o[2])),"The unit: "+UNITS[o[3]][1]+" is measured in "+UNITS[o[3]][0]+" - "+eqn(num(o[2])+" "+o[3])]}}
 const EQ={levels:[
 // ---- level 1: substitute (P is the subject)
-[function(R){const A=R.pick(APP),V=A[1],I=R.pick(V>=230?[0.2,0.25,0.4,0.5,1,2,3,4,5,8,10,12]:[0.5,1,1.5,2,2.5,3,4,5]),P=V*I;if(!tidy(P,2))return null;
+[function(R){const A=R.pick(APP),V=A[1],I=R.pick(A[2]),P=V*I;if(!tidy(P,2))return null;
   return {q:aW(A[0])+" "+A[0]+" is connected to "+aN(V)+" "+V+" V supply. The current in it is "+fmt(I)+" A.<br>Calculate the power of the "+A[0]+".",ans:{type:"num",v:P},unit:"W",
     traps:[{v:V/I,m:eqn("P = V I")+" - multiply the potential difference by the current. You divided."},{v:I/V,m:eqn("P = V I")+" - multiply, don't divide."},{v:V+I,m:eqn("P = V I")+" means V × I."}],
     method:["Write the equation: "+eqn("P = V I"),"Substitute: "+eqn("P = "+V+" × "+fmt(I)),eqn("P = "+num(P)+" W")]}},
  function(R){const V=R.pick([1.5,3,4.5,6,9,12,24]),I=R.pick([0.1,0.2,0.25,0.4,0.5,0.8,1.2,1.5,2,3]),P=V*I;if(!tidy(P,3))return null;
-  return {q:"The potential difference across a resistor is "+fmt(V)+" V. The current in it is "+fmt(I)+" A.<br>Calculate the power transferred by the resistor.",ans:{type:"num",v:P},unit:"W",
+  return {q:"The potential difference across a resistor is "+fmt(V)+" V. The current in it is "+fmt(I)+" A.<br>Calculate the power of the resistor.",ans:{type:"num",v:P},unit:"W",
     traps:[{v:V/I,m:"Multiply: "+eqn("P = V × I")+"."},{v:I/V,m:"Multiply: "+eqn("P = V × I")+"."}],
     method:["Write the equation: "+eqn("P = V I"),"Substitute: "+eqn("P = "+fmt(V)+" × "+fmt(I)),eqn("P = "+num(P)+" W")]}}
 ],
 // ---- level 2: rearrange
-[function(R){const A=R.pick(APP),V=A[1],I=R.pick(V>=230?[0.2,0.4,0.5,1,2,3,4,5,8,10]:[0.5,1,1.5,2,2.5,3,4,5]),P=V*I;if(!tidy(P,2))return null;
+[function(R){const A=R.pick(APP),V=A[1],I=R.pick(A[2]),P=V*I;if(!tidy(P,2))return null;
   return {q:aW(fmt(P))+" "+fmt(P)+" W "+A[0]+" is connected to "+aN(V)+" "+V+" V supply.<br>Calculate the current in the "+A[0]+".",ans:{type:"num",v:I},unit:"A",skills:["rearrange"],
     traps:[{v:P*V,m:"Rearrange "+eqn("P = V I")+" to get I on its own: divide both sides by V. You multiplied."},{v:V/P,m:"Upside down - "+eqn("I = P ÷ V")+"."}],
     method:["Write the equation: "+eqn("P = V I"),"Substitute: "+eqn(fmt(P)+" = "+V+" × I"),"Rearrange (divide both sides by "+V+"): "+eqn("I = "+fmt(P)+" ÷ "+V+" = "+num(I)+" A")]}},
@@ -455,7 +474,7 @@ const EQ={levels:[
     method:["Write the equation: "+eqn("P = V I"),"Substitute: "+eqn(fmt(P)+" = V × "+fmt(I)),"Rearrange: "+eqn("V = "+fmt(P)+" ÷ "+fmt(I)+" = "+num(V)+" V")]}}
 ],
 // ---- level 3: traps (kW, mA, kV + GW)
-[function(R){const I=R.pick([20,25,30,32,35,36,40,45]),kW=I*230/1000;if(!tidy(kW,3))return null;
+[function(R){const I=R.int(30,47),kW=I*230/1000;if(!tidy(kW,3))return null;
   return {q:"An electric shower has a power of "+fmt(kW)+" kW. It runs on the 230 V mains.<br>Calculate the current in the shower.",ans:{type:"num",v:I},unit:"A",skills:["trap","rearrange"],
     traps:[{v:kW/230,m:"Trap! The power is in <b>kilowatts<\/b>. Cross out the k and write × 10³: "+eqn(fmt(kW)+" kW = "+fmt(kW)+" × 10³ W")+"."},{v:kW*1000*230,m:"Rearrange: "+eqn("I = P ÷ V")+". You multiplied."},{v:kW/1000/230,m:"k (kilo) means × 10³, not × 10⁻³."}],
     method:["Write the equation: "+eqn("P = V I"),"Trap - kilowatts: "+crossOut(kW,"k","W"),"Substitute: "+eqn(fmt(kW)+" × 10³ = 230 × I"),"Rearrange: "+eqn("I = "+fmt(kW*1000)+" ÷ 230 = "+num(I)+" A")]}},
@@ -463,7 +482,7 @@ const EQ={levels:[
   return {q:"An LED is connected to "+aN(fmt(V))+" "+fmt(V)+" V supply. The current in it is "+mA+" mA.<br>Calculate the power of the LED.",ans:{type:"num",v:P},unit:"W",skills:["trap"],
     traps:[{v:V*mA,m:"Trap! The current is in <b>milliamps<\/b>. Cross out the m and write × 10⁻³: "+eqn(mA+" mA = "+mA+" × 10⁻³ A")+"."},{v:V*mA/100,m:"m (milli) means × 10⁻³ - divide by 1000, not 100."},{v:V*mA*1000,m:"m (milli) means × 10⁻³, not × 10³."}],
     method:["Write the equation: "+eqn("P = V I"),"Trap - milliamps: "+crossOut(mA,"m","A"),"Substitute: "+eqn("P = "+fmt(V)+" × "+mA+" × 10⁻³"),eqn("P = "+num(P)+" W")]}},
- function(R){const kV=R.pick([132,275,400]),GW=R.pick([0.8,1.2,1.5,2,2.4,3]),I=GW*1e9/(kV*1e3);if(!tidy(I,2))return null;
+ function(R){const kV=R.pick([132,275,400]),GW=R.pick([0.33,0.4,0.55,0.6,0.66,0.8,1.1,1.2,1.32,1.6,1.65,2,2.2,2.4,2.64,3,3.3]),I=GW*1e9/(kV*1e3);if(!tidy(I,2))return null;
   return {q:"A power station sends "+fmt(GW)+" GW of power along the National Grid at "+kV+" kV.<br>Calculate the current in the cables.",ans:{type:"num",v:I},unit:"A",skills:["trap","rearrange"],
     traps:[{v:GW/kV,m:"Two traps! The power is in <b>gigawatts<\/b> and the p.d. is in <b>kilovolts<\/b>. G is × 10⁹ and k is × 10³."},
       {v:GW*1e9/kV,m:"Trap! The p.d. is in <b>kilovolts<\/b>. Cross out the k and write × 10³: "+eqn(kV+" kV = "+kV+" × 10³ V")+"."},
@@ -1408,8 +1427,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,11 +417,25 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
@@ -444,20 +461,20 @@ const EQ={levels:[
     traps:[{v:m.B*m.I,m:"Multiply by the length too: "+eqn("F = B × I × l")+"."},{v:m.B*m.I/m.l,m:eqn("F = B I l")+" - multiply all three."},{v:m.B+m.I+m.l,m:eqn("F = B I l")+" means B × I × l."}],
     method:["Write the equation: "+eqn("F = B I l"),"Substitute: "+eqn("F = "+fmt(m.B)+" × "+fmt(m.I)+" × "+fmt(m.l)),eqn("F = "+num(m.F)+" N")]}},
  function(R){const m=bil(R);if(!m)return null;
-  return {q:"In a motor, "+aN(fmt(m.l))+" "+fmt(m.l)+" m length of wire carries a current of "+fmt(m.I)+" A. The magnetic flux density is "+fmt(m.B)+" T.<br>Calculate the force on the wire.",ans:{type:"num",v:m.F},unit:"N",
+  return {q:"In a motor, "+aN(fmt(m.l))+" "+fmt(m.l)+" m length of wire carries a current of "+fmt(m.I)+" A at right angles to a magnetic field of flux density "+fmt(m.B)+" T.<br>Calculate the force on the wire.",ans:{type:"num",v:m.F},unit:"N",
     traps:[{v:m.B*m.l,m:"Multiply by the current too."},{v:m.I*m.l,m:"Multiply by the magnetic flux density too."}],
     method:["Write the equation: "+eqn("F = B I l"),"Substitute: "+eqn("F = "+fmt(m.B)+" × "+fmt(m.I)+" × "+fmt(m.l)),eqn("F = "+num(m.F)+" N")]}}
 ],
 // ---- level 2: rearrange
 [function(R){const m=bil(R);if(!m)return null;
-  return {q:aW(fmt(m.l))+" "+fmt(m.l)+" m wire carrying "+fmt(m.I)+" A feels a force of "+num(m.F)+" N in a magnetic field.<br>Calculate the magnetic flux density.",ans:{type:"num",v:m.B},unit:"T",skills:["rearrange"],
+  return {q:aW(fmt(m.l))+" "+fmt(m.l)+" m wire carrying "+fmt(m.I)+" A at right angles to a magnetic field feels a force of "+num(m.F)+" N.<br>Calculate the magnetic flux density.",ans:{type:"num",v:m.B},unit:"T",skills:["rearrange"],
     traps:[{v:m.F*m.I*m.l,m:"Rearrange: divide by I and by l - "+eqn("B = F ÷ (I × l)")+". You multiplied."},{v:m.F/m.I,m:"Divide by the length as well: "+eqn("B = F ÷ (I × l)")+"."},{v:m.F/m.l,m:"Divide by the current as well: "+eqn("B = F ÷ (I × l)")+"."}],
     method:["Write the equation: "+eqn("F = B I l"),"Substitute: "+eqn(num(m.F)+" = B × "+fmt(m.I)+" × "+fmt(m.l)),"Rearrange: "+eqn("B = "+num(m.F)+" ÷ ("+fmt(m.I)+" × "+fmt(m.l)+") = "+num(m.B)+" T")]}},
  function(R){const m=bil(R);if(!m)return null;const k=R.int(0,1);
-  if(k===0)return {q:"A wire of length "+fmt(m.l)+" m is in a magnetic field of flux density "+fmt(m.B)+" T. The force on it is "+num(m.F)+" N.<br>Calculate the current in the wire.",ans:{type:"num",v:m.I},unit:"A",skills:["rearrange"],
+  if(k===0)return {q:"A wire of length "+fmt(m.l)+" m is at right angles to a magnetic field of flux density "+fmt(m.B)+" T. The force on it is "+num(m.F)+" N.<br>Calculate the current in the wire.",ans:{type:"num",v:m.I},unit:"A",skills:["rearrange"],
     traps:[{v:m.F*m.B*m.l,m:"Rearrange: "+eqn("I = F ÷ (B × l)")+". You multiplied."},{v:m.F/m.B,m:"Divide by the length as well."}],
     method:["Write the equation: "+eqn("F = B I l"),"Substitute: "+eqn(num(m.F)+" = "+fmt(m.B)+" × I × "+fmt(m.l)),"Rearrange: "+eqn("I = "+num(m.F)+" ÷ ("+fmt(m.B)+" × "+fmt(m.l)+") = "+num(m.I)+" A")]};
-  return {q:"A wire carrying "+fmt(m.I)+" A is in a magnetic field of flux density "+fmt(m.B)+" T. The force on it is "+num(m.F)+" N.<br>Calculate the length of wire in the field.",ans:{type:"num",v:m.l},unit:"m",skills:["rearrange"],
+  return {q:"A wire carrying "+fmt(m.I)+" A is at right angles to a magnetic field of flux density "+fmt(m.B)+" T. The force on it is "+num(m.F)+" N.<br>Calculate the length of wire in the field.",ans:{type:"num",v:m.l},unit:"m",skills:["rearrange"],
     traps:[{v:m.F*m.B*m.I,m:"Rearrange: "+eqn("l = F ÷ (B × I)")+". You multiplied."},{v:m.F/m.B,m:"Divide by the current as well."}],
     method:["Write the equation: "+eqn("F = B I l"),"Substitute: "+eqn(num(m.F)+" = "+fmt(m.B)+" × "+fmt(m.I)+" × l"),"Rearrange: "+eqn("l = "+num(m.F)+" ÷ ("+fmt(m.B)+" × "+fmt(m.I)+") = "+num(m.l)+" m")]}}
 ],
@@ -480,12 +497,12 @@ const EQ={levels:[
 // ---- level 4: standard form and rounding
 [function(R){const F=R.pick([0.15,0.24,0.35,0.48,0.65,0.9]),I=R.pick([1.5,2.5,3,3.5,4.5,7]),l=R.pick([0.07,0.09,0.11,0.13,0.17]),B=F/(I*l),n=R.pick([2,3]);
   if(near(roundSF(B,n),B)||!sfOK(B,n)||B>5)return null;
-  return {q:aW(fmt(l))+" "+fmt(l)+" m wire carrying "+fmt(I)+" A feels a force of "+fmt(F)+" N in a magnetic field.<br>Calculate the magnetic flux density. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:B,n:n},unit:"T",skills:["sf"],
+  return {q:aW(fmt(l))+" "+fmt(l)+" m wire carrying "+fmt(I)+" A at right angles to a magnetic field feels a force of "+fmt(F)+" N.<br>Calculate the magnetic flux density. Give your answer to <b>"+n+" significant figures<\/b>.",ans:{type:"sf",v:B,n:n},unit:"T",skills:["sf"],
     traps:[{v:F*I*l,m:eqn("B = F ÷ (I × l)")+" - you multiplied."},{v:F/I,m:"Divide by the length as well."}],
     method:["Write the equation: "+eqn("F = B I l"),"Substitute: "+eqn(fmt(F)+" = B × "+fmt(I)+" × "+fmt(l)),"Rearrange: "+eqn("B = "+fmt(F)+" ÷ ("+fmt(I)+" × "+fmt(l)+") = "+lng(B)),"To "+n+" significant figures: "+eqn(fmtSF(B,n)+" T")]}},
  function(R){const F=R.pick([0.2,0.3,0.45,0.6,0.75]),B=R.pick([0.07,0.09,0.13,0.17,0.21]),l=R.pick([0.15,0.2,0.25,0.3]),I=F/(B*l),n=R.pick([1,2]);
   if(near(rnd(I,n),I)||I>100)return null;
-  return {q:aW(fmt(l))+" "+fmt(l)+" m wire is in a magnetic field of flux density "+fmt(B)+" T. The force on it is "+fmt(F)+" N.<br>Calculate the current. Give your answer to <b>"+n+" decimal place"+(n>1?"s":"")+"<\/b>.",ans:{type:"dp",v:I,n:n},unit:"A",skills:["dp"],
+  return {q:aW(fmt(l))+" "+fmt(l)+" m wire is at right angles to a magnetic field of flux density "+fmt(B)+" T. The force on it is "+fmt(F)+" N.<br>Calculate the current. Give your answer to <b>"+n+" decimal place"+(n>1?"s":"")+"<\/b>.",ans:{type:"dp",v:I,n:n},unit:"A",skills:["dp"],
     traps:[{v:F*B*l,m:eqn("I = F ÷ (B × l)")+" - you multiplied."},{v:F/B,m:"Divide by the length as well."}],
     method:["Write the equation: "+eqn("F = B I l"),"Substitute: "+eqn(fmt(F)+" = "+fmt(B)+" × I × "+fmt(l)),"Rearrange: "+eqn("I = "+fmt(F)+" ÷ ("+fmt(B)+" × "+fmt(l)+") = "+lng(I)),"To "+n+" decimal place"+(n>1?"s":"")+": "+eqn(fmtDP(I,n)+" A")]}},
  function(R){const B=R.pick([0.035,0.042,0.055,0.068]),I=R.pick([0.12,0.15,0.23,0.37]),l=R.pick([0.035,0.045,0.065]),F=B*I*l,n=R.pick([2,3]);
@@ -497,8 +514,8 @@ const EQ={levels:[
 // ---- level 5: units (pick the unit)
 [function(R){const m=bil(R);if(!m)return null;
   return l5(R,[[aW(fmt(m.l))+" "+fmt(m.l)+" m wire carrying "+fmt(m.I)+" A is at right angles to "+aN(fmt(m.B))+" "+fmt(m.B)+" T magnetic field.","force on the wire",m.F,"N","F = "+fmt(m.B)+" × "+fmt(m.I)+" × "+fmt(m.l),[{v:m.B*m.I,m:"Multiply by l too."}]],
-    [aW(fmt(m.l))+" "+fmt(m.l)+" m wire carrying "+fmt(m.I)+" A feels a force of "+num(m.F)+" N in a magnetic field.","magnetic flux density",m.B,"T","B = "+num(m.F)+" ÷ ("+fmt(m.I)+" × "+fmt(m.l)+")",[{v:m.F*m.I*m.l,m:"Divide by I × l."}]],
-    [aW(fmt(m.l))+" "+fmt(m.l)+" m wire in "+aN(fmt(m.B))+" "+fmt(m.B)+" T magnetic field feels a force of "+num(m.F)+" N.","current",m.I,"A","I = "+num(m.F)+" ÷ ("+fmt(m.B)+" × "+fmt(m.l)+")",[{v:m.F*m.B*m.l,m:"Divide by B × l."}]]])}]
+    [aW(fmt(m.l))+" "+fmt(m.l)+" m wire carrying "+fmt(m.I)+" A at right angles to a magnetic field feels a force of "+num(m.F)+" N.","magnetic flux density",m.B,"T","B = "+num(m.F)+" ÷ ("+fmt(m.I)+" × "+fmt(m.l)+")",[{v:m.F*m.I*m.l,m:"Divide by I × l."}]],
+    [aW(fmt(m.l))+" "+fmt(m.l)+" m wire at right angles to "+aN(fmt(m.B))+" "+fmt(m.B)+" T magnetic field feels a force of "+num(m.F)+" N.","current",m.I,"A","I = "+num(m.F)+" ÷ ("+fmt(m.B)+" × "+fmt(m.l)+")",[{v:m.F*m.B*m.l,m:"Divide by B × l."}]]])}]
 ]};
 
 /* ladders_calc.js - the pop-up scientific calculator for flashCards, mathsLadders and equationLadders (5 Dec 2026;
@@ -1414,8 +1431,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}

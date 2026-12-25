@@ -218,6 +218,7 @@ function rnd(x,dp){const p=Math.pow(10,dp||0),y=x*p;return Math.round(y+(y>=0?1e
 // numbers as printed in questions and answers: commas for thousands, no trailing zeros unless dp is forced
 function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.96 -> "51.0"); exact whole numbers stay whole
   if(dp>0&&Math.abs(x-Math.round(x))>1e-9)force=true;
+  if(dp==null)x=Number(Number(x).toPrecision(12));   // 246,960.0000000001 -> 246,960 (25 Dec 2026)
   let s=(dp==null?String(rnd(x,10)):(force?rnd(x,dp).toFixed(dp):String(rnd(x,dp))));
   if(/e/.test(s))s=Number(s).toFixed(dp||0);
   const neg=s[0]==="-";if(neg)s=s.slice(1);let [i,d]=s.split(".");
@@ -323,8 +324,10 @@ function fmtDP(x,n){return fmt(rnd(x,n),n,true)}
 // standard form to n s.f.: {m:"3.6", e:5}; stdHtml -> "3.6 × 10⁵"
 function stdParts(x,n){const r=roundSF(x,n),e=expo(r),m=r/Math.pow(10,e);return {m:(n>1?m.toFixed(n-1):String(Math.round(m))),e:e}}
 function stdText(x,n){const p=stdParts(x,n);return p.m+" × "+p10(p.e)}
-// a number for a worked line: up to 4 s.f., no long decimals ("0.019148..." -> "0.01915")
-function num(x){if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
+// digits needed to write x exactly (12 when it goes on and on) (25 Dec 2026)
+function digits(x){return Number(x).toPrecision(12).replace(/e.*$/,"").replace("-","").replace(".","").replace(/^0+/,"").replace(/0+$/,"").length}
+// a number for a worked line: exact if it is short, otherwise 4 s.f. ("25,235" stays; "0.019148..." -> "0.01915")
+function num(x){if(digits(x)<=9&&Math.abs(x)>=0.001)return fmt(x);if(Math.abs(x-rnd(x,6))<1e-12&&String(rnd(x,6)).replace(/[-.]/g,"").replace(/^0+/,"").length<=6)return fmt(rnd(x,6));return fmtSF(x,4)}
 // ---------------------------------------------------------------- what the student typed
 // typed: "3.6", "0.045", "3.6e-5" (the × 10ⁿ key writes the 'e'), "-2"
 function parseTyped(s){s=String(s).replace(/−/g,"-").replace(/,/g,"").trim();
@@ -414,17 +417,31 @@ const PFX={"T":12,"G":9,"M":6,"k":3,"c":-2,"m":-3,"μ":-6,"n":-9};   // all eigh
 function crossOut(val,pfx,unit){return eqn(fmt(val)+" <s>"+pfx+"<\/s>"+unit+" = "+fmt(val)+" × "+p10(PFX[pfx])+" "+unit)}
 if(typeof module!=="undefined")module.exports={};
 // level 5: the unit picker - the right unit and three tempting wrong ones, shuffled
-function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right)).slice(0,3);return R.shuffle([right].concat(others))}
+// N/kg and m/s² are the same unit, so one is never offered as a wrong answer when the other is right (25 Dec 2026)
+const SAMEU={"N/kg":"m/s²","m/s²":"N/kg"};
+function unitOpts(R,right,pool){const others=R.shuffle(pool.filter(u=>u!==right&&u!==SAMEU[right])).slice(0,3);return R.shuffle([right].concat(others))}
 // "a" or "an" before a number as it is said ("an 8 Ω resistor", "an 11 kW heater", "an 800 W microwave")
 function aN(x,cap){const s=String(x),a=/^(8|1[18](\D|$)|1[18],\d{3}(\D|$))/.test(s)?"an":"a";return cap?a.charAt(0).toUpperCase()+a.slice(1):a}
-// a long unrounded value in a worked line: 6 s.f. then "..."
-function lng(x){return fmtSF(x,6)+"..."}
+// an unrounded value in a worked line. Exact values are written in full; the rest are cut off after at least 6 s.f. and
+// followed by "...", as on a calculator (big ones in standard form) (25 Dec 2026)
+function lng(x){const e=expo(x);
+  if(digits(x)<=9){if(Math.abs(x)>=1e-4)return fmt(x);const [m,k]=Number(x).toPrecision(12).split("e-");return m?"0."+"0".repeat(+(k||e*-1)-1)+m.replace(".","").replace(/^0+/,"").replace(/0+$/,""):fmt(x)}
+  if(e>=7)return fmtSF(truncSF(x/Math.pow(10,e),6),6)+"... × "+p10(e);
+  const n=Math.max(6,e+2);return fmtSF(truncSF(x,n),n)+"..."}
+// "a 800 kg car" -> "an 800 kg car", "A airship" -> "An airship" (25 Dec 2026)
+function anFix(t){return t.replace(/(^|\. |>)A (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1An ").replace(/( |^)a (?=(8|1[18](?![\d])|[aeio](?!ne\b)[a-z]))/g,"$1an ")}
+// a fair question: no wrong method gives the right answer, and no two mistakes give the same value (25 Dec 2026)
+function eqFair(it){const T=(it.traps||[]).filter(t=>isFinite(t.v));
+  return T.every((t,i)=>!near(t.v,it.ans.v)&&T.every((u,j)=>j<=i||!near(t.v,u.v)))}
+// draw one question from a template: the first fair one
+function eqDraw(t,seed){let it=null;for(let k=0;k<600;k++){const x=t(makeR(seed+"|"+k));if(!x)continue;it=it||x;if(eqFair(x)){it=x;break}}
+  it.q=anFix(it.q);return it}
 // "A" or "An" at the start of a sentence, before a number or a word ("An 8 cm wire", "An electric motor", "An LED") (5 Dec 2026)
 function aW(x){const s=String(x);return /^\d/.test(s)?aN(s,1):(/^([aeiou]|LED)/i.test(s)?"An":"A")}
 
 // equationLadders - p = F / A (pressure, force normal to a surface, area) - Physics only (8463)
 // Levels: 1 Substitute, 2 Rearrange, 3 Traps, 4 Standard form and rounding, 5 Units. Substitute first, then rearrange.
-// Examiner mistakes built in (AQA 8463 examiner reports, reworded): cm² changed to m² by ÷ 100 instead of ÷ 10 000 (the prefix
+// Examiner mistakes built in (AQA 8463 examiner reports, reworded): cm² changed to m² by ÷ 100 instead of ÷ 10,000 (the prefix
 // must be squared); mm² likewise; kPa and kN not converted; F × A instead of F ÷ A; area upside down.
 const UPOOL=["Pa","N","m²","N/m","m³","kg"];
 function sfOK(x,n){const r=roundSF(x,n);return !(r>=Math.pow(10,n)||(r>=Math.pow(10,n-1)&&Math.abs(r%10)<1e-9))}
@@ -458,17 +475,17 @@ const EQ={levels:[
 // ---- level 3: traps (cm², mm², kPa, kN)
 [function(R){const F=R.pick([2,4,5,8,10,12,20,25,40,50]),cm2=R.pick([2,4,5,8,10,20,25,40,50,100]),A=cm2*1e-4,p=F/A;if(!tidy(p,2))return null;
   return {q:"A small weight of "+F+" N rests on a table. The area in contact is "+cm2+" cm².<br>Calculate the pressure in pascals.",ans:{type:"num",v:p},unit:"Pa",skills:["trap"],
-    traps:[{v:F/cm2,m:"Trap! The area is in <b>square centimetres<\/b>. Change it to m² first."},{v:F/(cm2*1e-2),m:"cm² means (10⁻²)² - <b>square<\/b> the power of ten: 1 cm² = 10⁻⁴ m² (÷ 10 000, not ÷ 100)."},{v:F*cm2*1e-4,m:"Divide: "+eqn("p = F ÷ A")+"."}],
+    traps:[{v:F/cm2,m:"Trap! The area is in <b>square centimetres<\/b>. Change it to m² first."},{v:F/(cm2*1e-2),m:"cm² means (10⁻²)² - <b>square<\/b> the power of ten: 1 cm² = 10⁻⁴ m² (÷ 10,000, not ÷ 100)."},{v:F*cm2*1e-4,m:"Divide: "+eqn("p = F ÷ A")+"."}],
     method:["Write the equation: "+eqn("p = F ÷ A"),"Trap - square centimetres: "+eqn(cm2+" cm² = "+cm2+" × (10⁻²)² m² = "+cm2+" × 10⁻⁴ m²"),"Substitute: "+eqn("p = "+F+" ÷ ("+cm2+" × 10⁻⁴)"),eqn("p = "+fmt(p)+" Pa")]}},
- function(R){const F=R.pick([1,2,4,5,8,10,20,25]),mm2=R.pick([1,2,4,5,10,20,25,40,50]),A=mm2*1e-6,p=F/A;if(!tidy(p,2))return null;
+ function(R){const F=R.pick([2,4,5,8,10,12,20,25]),mm2=R.pick([0.01,0.02,0.04,0.05,0.08,0.1,0.2]),A=mm2*1e-6,p=F/A;if(!tidy(p,2))return null;
   return {q:"A drawing pin is pushed with a force of "+F+" N. The area of its point is "+mm2+" mm².<br>Calculate the pressure under the point in pascals.",ans:{type:"num",v:p},unit:"Pa",skills:["trap"],
     traps:[{v:F/mm2,m:"Trap! The area is in <b>square millimetres<\/b>. Change it to m² first."},{v:F/(mm2*1e-3),m:"mm² means (10⁻³)² - <b>square<\/b> the power of ten: 1 mm² = 10⁻⁶ m²."}],
     method:["Write the equation: "+eqn("p = F ÷ A"),"Trap - square millimetres: "+eqn(mm2+" mm² = "+mm2+" × (10⁻³)² m² = "+mm2+" × 10⁻⁶ m²"),"Substitute: "+eqn("p = "+F+" ÷ ("+mm2+" × 10⁻⁶)"),eqn("p = "+fmt(p)+" Pa")]}},
- function(R){const kP=R.pick([1.5,2,2.5,4,5,8,10,12,20,25,40]),A=R.pick(AS),F=kP*1000*A;if(!tidy(F,2))return null;
-  return {q:"A tent peg is pushed into the ground. The ground can take a pressure of "+fmt(kP)+" kPa before it gives way under an area of "+fmt(A)+" m².<br>Calculate the force that makes the ground give way.",ans:{type:"num",v:F},unit:"N",skills:["trap","rearrange"],
+ function(R){const kP=R.pick([20,25,40,50,60,75,80,100]),A=R.pick([0.4,0.5,0.6,0.8,1.2,1.5,2]),F=kP*1000*A;if(!tidy(F,2))return null;
+  return {q:"The ground in a field gives way if the pressure on it is more than "+fmt(kP)+" kPa. The tyres of a tractor touch the ground over a total area of "+fmt(A)+" m².<br>Calculate the largest force the tyres can put on the ground without it giving way.",ans:{type:"num",v:F},unit:"N",skills:["trap","rearrange"],
     traps:[{v:kP*A,m:"Trap! The pressure is in <b>kilopascals<\/b>. Cross out the k and write × 10³: "+eqn(fmt(kP)+" kPa = "+fmt(kP)+" × 10³ Pa")+"."},{v:kP*1000/A,m:"Rearrange: "+eqn("F = p × A")+". You divided."}],
     method:["Write the equation: "+eqn("p = F ÷ A"),"Trap - kilopascals: "+crossOut(kP,"k","Pa"),"Substitute: "+eqn(fmt(kP)+" × 10³ = F ÷ "+fmt(A)),"Rearrange: "+eqn("F = "+fmt(kP*1000)+" × "+fmt(A)+" = "+num(F)+" N")]}},
- function(R){const kN=R.pick([4,5,8,10,12,15,20,24,30,40,50]),A=R.pick([0.2,0.25,0.4,0.5,0.8,1,1.2,1.5,2]),p=kN*1000/A;if(!tidy(p,2))return null;
+ function(R){const kN=R.pick([9,10,12,14,15,16,18,20,24]),A=R.pick([0.05,0.06,0.08,0.1,0.12]),p=kN*1000/A;if(!tidy(p,2))return null;
   return {q:"A car of weight "+kN+" kN rests on its four tyres. The total area of tyre touching the road is "+fmt(A)+" m².<br>Calculate the pressure on the road.",ans:{type:"num",v:p},unit:"Pa",skills:["trap"],
     traps:[{v:kN/A,m:"Trap! The weight is in <b>kilonewtons<\/b>. Cross out the k and write × 10³: "+eqn(kN+" kN = "+kN+" × 10³ N")+"."},{v:kN*1000/(A/4),m:"The area given is already the total for all four tyres."}],
     method:["Write the equation: "+eqn("p = F ÷ A"),"Trap - kilonewtons: "+crossOut(kN,"k","N"),"Substitute: "+eqn("p = "+kN+" × 10³ ÷ "+fmt(A)),eqn("p = "+fmt(p)+" Pa")]}}
@@ -1410,8 +1427,7 @@ function weekPlay(Pl,g,aw){const t=today(),w=weekOf(t);if(!Pl.wk||Pl.wk.w!==w)Pl
 
 function esc(t){const d=document.createElement("div");d.textContent=t;return d.innerHTML}
 // ------------------------------------------------------------------ questions
-function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];let it=null,k=0;
-  while(!it&&k<300){it=t(makeR(seed+"|"+k));k++}it.lv=lv;return it}
+function makeOne(lv,seed){const lev=EQ.levels[lv],R=makeR(seed);const t=lev[Math.floor(R.rand()*lev.length)];const it=eqDraw(t,seed);it.lv=lv;return it}
 function makeDaily(seed){return DAILY.map((lv,i)=>makeOne(lv,seed+"|"+i))}
 // ------------------------------------------------------------------ player, levels, streak, badges (shared with the other games)
 function level(x){let L=1;while(x>=50*(L+1)*L)L++;return L}
