@@ -198,6 +198,10 @@ function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.9
   if(i.length>4)i=i.replace(/\B(?=(\d{3})+(?!\d))/g,",");
   return (neg?"−":"")+i+(d?"."+d:"")}
 function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,true))}
+function cf(n,v){return n===1?v:n===-1?"−"+v:fmt(n)+v}               // a coefficient and its letter: cf(1,"x") = x, cf(-1,"x") = −x, cf(3,"x") = 3x
+function plus(n,v){v=v||"";const a=Math.abs(n);return a<1e-12?"":(n<0?" − ":" + ")+(v?cf(a,v):fmt(a))}   // the next term: plus(-3) = " − 3", plus(1,"x") = " + x", plus(0) = ""
+// a long decimal cut (not rounded) after k places with "…", so 7.5498 shows as 7.549…; exact values print whole
+function dots(x,k){const p=Math.pow(10,k);return Math.abs(rnd(x,k)-x)<1e-9?fmt(rnd(x,k)):(x<0?"−":"")+fmt(Math.floor(Math.abs(x)*p)/p,k,true)+"…"}
 function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation or worked line kept on one line
 // ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
 // sfr(top, bottom) = a fraction set as a proper stacked fraction (the hidden "/" keeps copied or stripped text readable).
@@ -207,8 +211,8 @@ function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation
 // stackItem() runs stackFracs over a question's text, options, worked method and mistake messages as it is made.
 function sfr(a,b){return '<span class="sf"><span class="sn">'+a+'<\/span><i>/<\/i><span class="sd">'+b+'<\/span><\/span>'}
 const SF_P="\\((?:[^()<>]|\\([^()<>]*\\))*\\)",
-  SF_A="(?:√?\\d+(?:\\.\\d+)?|√?[a-zA-Zπ])(?:√\\d+|\\d+|[a-zA-Zπ₀-₉])*[²³]?",
-  SF_RX=new RegExp("(^|[^\\w.)√²³π₀-₉/])((?:"+SF_A+")?"+SF_P+"|"+SF_A+")/("+SF_P+"|"+SF_A+")((?:<sup>[^<]*<\/sup>)?)(?![\\w√π]|\\.\\d)","g"),
+  SF_A="(?:√?\\d+(?:\\.\\d+)?|√?[a-zA-Zπ])(?:√\\d+|√[a-zA-Z]|\\d+|[a-zA-Zπ₀-₉])*[²³]?",
+  SF_RX=new RegExp("(^|[^\\w.)√²³π₀-₉/])((?:"+SF_A+")?"+SF_P+"|"+SF_A+")/("+SF_P+"|"+SF_A+")((?:[²³]|<sup>[^<]*<\/sup>)?)(?![\\w√π]|\\.\\d)","g"),
   SF_UNIT=/^(m|km|cm|mm|N|g|kg|J|W|p|£)\/(s|s²|h|hr|min|m|m²|m³|cm²|cm³|kg|l)$/;
 function stackFracs(h){if(h==null)return h;h=String(h);if(h.indexOf("/")<0)return h;
   const parts=h.split(/(<svg[\s\S]*?<\/svg>)/);
@@ -220,7 +224,7 @@ function stackFracs(h){if(h==null)return h;h=String(h);if(h.indexOf("/")<0)retur
     if(SF_UNIT.test(a+"/"+b))return m;
     if(/^[a-zA-Z]{2,}$/.test(a)&&/^[a-zA-Z]{2,}$/.test(b))return m;                                 // words (and/or)
     const un=x=>x[0]==="("&&x[x.length-1]===")"?x.slice(1,-1):x;
-    return pre+sfr(un(a),un(b)+sup)})).join("")}
+    return pre+sfr(un(a),(sup?b:un(b))+sup)})).join("")}
 function stackItem(it){if(!it)return it;it.q=stackFracs(it.q);
   if(it.method)it.method=it.method.map(stackFracs);
   if(it.traps)it.traps=it.traps.map(t=>Object.assign({},t,{m:stackFracs(t.m)}));
@@ -228,6 +232,7 @@ function stackItem(it){if(!it)return it;it.q=stackFracs(it.q);
   return it}
 // ---------------------------------------------------------------- answers
 // ans: {type:"num", v, dp}  correct to dp decimal places (more decimals accepted if they round right); no dp = exact
+//      {type:"num", v, dp, exact:true}  the answer is exactly v (rounding, truncating or converting questions); dp only sets how it is printed
 //      {type:"money", v}     pounds, to the penny
 //      {type:"ratio", v:[a,b(,c)], simplest:true}
 //      {type:"mc", v:index, options:[...]}
@@ -236,31 +241,39 @@ function parseNum(s){s=String(s).replace(/[£,\s]/g,"").replace(/−/g,"-");
   if(/^-?\d+\/\d+$/.test(s)){const [a,b]=s.split("/").map(Number);return b?a/b:NaN}
   if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return Number(s)}
 function parseRatio(s){s=String(s).replace(/\s/g,"");if(!/^\d+(\.\d+)?(:\d+(\.\d+)?)+$/.test(s))return null;return s.split(":").map(Number)}
-function tolOf(ans){return ans.type==="money"?0.005+1e-9:(ans.dp==null?1e-9:0.5*Math.pow(10,-ans.dp)+1e-9)}
+// near(): does the typed number x give v at the accuracy asked for? Both are rounded, so 7.94 is not accepted for 7.981 to 1 dp (25 Dec 2026)
+function near(ans,x,v){const dp=ans.type==="money"?2:ans.dp;
+  return dp==null||ans.exact?Math.abs(x-v)<=1e-9*Math.max(1,Math.abs(v)):Math.abs(rnd(x,dp)-rnd(v,dp))<1e-9}
+// trapHit(): a mistake's value typed with fewer decimals still gets its message (5.196... typed as 5.2)
+function trapHit(ans,typed,v){if(same(ans,typed,v)==="yes")return true;
+  if(ans.type!=="num"||ans.exact)return false;const s=String(typed).replace(/[£,\s]/g,""),d=(s.split(".")[1]||"").length,x=parseNum(s);
+  return d>0&&isFinite(x)&&isFinite(v)&&Math.abs(rnd(v,d)-x)<1e-9}
 // same(): does the typed answer match value v (a number or a ratio array)? 'equiv' = a ratio that is right but not simplest
 function same(ans,typed,v){
   if(ans.type==="mc")return typed===v?"yes":"no";
-  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x))return "bad";
+  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x)||s.indexOf(".")>=0)return "bad";
     const val=Array.isArray(v)?v[0]/v[1]:v;if(Math.abs(x-val)>1e-9)return "no";const m=/^(\d+)\/(\d+)$/.exec(s);
     return Array.isArray(v)&&m&&gcd(Number(m[1]),Number(m[2]))!==1?"equiv":"yes"}
-  if(ans.type==="ratio"){const p=parseRatio(typed);if(!p||p.length!==v.length)return "no";
+  if(ans.type==="ratio"){const p=parseRatio(typed);if(!p)return "bad";if(p.length!==v.length)return "no";
     if(p.every((x,i)=>Math.abs(x-v[i])<1e-9))return "yes";
     const k=p[0]/v[0];if(k>0&&p.every((x,i)=>Math.abs(x-k*v[i])<1e-9))return "equiv";return "no"}
   const x=parseNum(typed);if(!isFinite(x))return "bad";
-  return Math.abs(x-v)<=tolOf(ans)?"yes":"no"}
+  return near(ans,x,v)?"yes":"no"}
 // check(): {ok, kind: right|equiv|trap|wrong|bad, msg}
 function check(item,typed){const a=item.ans,r=same(a,typed,a.v);
   if(r==="yes")return {ok:true,kind:"right"};
-  if(r==="bad")return {ok:false,kind:"bad",msg:"Type a number"+(a.type==="ratio"?" ratio, like 2:3":"")+"."};
+  if(r==="bad")return {ok:false,kind:"bad",msg:a.type==="frac"?"Type your answer as a fraction, like 2/3.":a.type==="ratio"?"Type your answer as a ratio, like 2:3.":"Type a number."};
   if(r==="equiv")return {ok:false,kind:"equiv",msg:a.type==="frac"?"That's the right value, but it isn't in its simplest form - divide the top and the bottom by a common factor.":"That's an equivalent ratio, but it isn't in its simplest form - keep dividing until the parts have no common factor."};
-  for(const t of item.traps||[]){if(same(a,typed,t.v)==="yes")return {ok:false,kind:"trap",msg:t.m}}
+  for(const t of item.traps||[]){if(trapHit(a,typed,t.v))return {ok:false,kind:"trap",msg:t.m}}
   return {ok:false,kind:"wrong",msg:null}}
 function ansText(item){const a=item.ans;
   if(a.type==="mc")return a.options[a.v];
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
   if(a.type==="frac")return sfr(a.v[0],a.v[1]);
   if(a.type==="money")return money(a.v);
-  return (item.pre||"")+fmt(a.v,a.dp)+(item.unit?" "+item.unit:"")}
+  return (item.pre||"")+fmt(a.v,a.dp,keepZeros(item))+(item.unit?(item.unit==="°"?"":" ")+item.unit:"")}
+// a question that asks for decimal places or significant figures shows every place asked for: 16.0 cm, not 16 cm
+function keepZeros(item){const a=item.ans;return a.dp>0&&/decimal place|significant figure/.test(String(item.q))}
 // ---------------------------------------------------------------- diagrams (SVG, labelled; 'Not drawn accurately')
 const SV={ink:"#1f2937",fill:"#e8eef6",line:"#0D1B2A"};
 function svgWrap(w,h,body){return '<svg class="dg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="diagram">'+body+
@@ -274,16 +287,16 @@ function dgCircle(label,kind){ // kind: 'r' radius line, 'd' diameter line
 function dgSemi(label){const cx=125,cy=120,r=85;
   const b='<path d="M'+(cx-r)+' '+cy+' A'+r+' '+r+' 0 0 1 '+(cx+r)+' '+cy+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx,cy+20,label);
   return svgWrap(260,160,b)}
-function dgSector(angle,label){const cx=120,cy=110,r=85,a=angle*Math.PI/180;
+function dgSector(angle,label){const far=angle<75?46:22;const cx=120,cy=110,r=85,a=angle*Math.PI/180;
   // sector drawn from the right-hand radius, anticlockwise; capped so the drawing stays readable
   const show=Math.min(angle,300)*Math.PI/180,x2=cx+r*Math.cos(-show),y2=cy+r*Math.sin(-show),large=show>Math.PI?1:0;
   let b='<path d="M'+cx+' '+cy+' L'+(cx+r)+' '+cy+' A'+r+' '+r+' 0 '+large+' 0 '+x2.toFixed(1)+' '+y2.toFixed(1)+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
-  b+=txt(cx+r/2,cy+18,label)+txt(cx+22*Math.cos(-show/2),cy+22*Math.sin(-show/2)+5,angle+"°",{s:13});
+  b+=txt(cx+r/2,cy+18,label)+txt(cx+far*Math.cos(-show/2),cy+far*Math.sin(-show/2)+5,angle+"°",{s:13});
   return svgWrap(250,200,b)}
-function dgCylinder(rl,hl){const cx=110,top=40,h=105,rx=55,ry=14;
+function dgCylinder(rl,hl){const dia=/^\s*d\b/.test(rl);const cx=110,top=40,h=105,rx=55,ry=14;
   let b='<path d="M'+(cx-rx)+' '+top+' V'+(top+h)+' A'+rx+' '+ry+' 0 0 0 '+(cx+rx)+' '+(top+h)+' V'+top+'" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
   b+='<ellipse cx="'+cx+'" cy="'+top+'" rx="'+rx+'" ry="'+ry+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>';
-  b+='<line x1="'+cx+'" y1="'+top+'" x2="'+(cx+rx)+'" y2="'+top+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+rx/2,top-ry-6,rl,{s:13});
+  b+='<line x1="'+(dia?cx-rx:cx)+'" y1="'+top+'" x2="'+(cx+rx)+'" y2="'+top+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(dia?cx:cx+rx/2,top-ry-6,rl,{s:13});
   b+='<line x1="'+(cx+rx+14)+'" y1="'+top+'" x2="'+(cx+rx+14)+'" y2="'+(top+h)+'" stroke="'+SV.line+'" stroke-width="1.5"/>'+txt(cx+rx+20,top+h/2+5,hl,{a:"start",s:13});
   return svgWrap(250,175,b)}
 function dgCone(rl,sl){const cx=110,ap=20,base=150,rx=60,ry=14;
@@ -296,13 +309,13 @@ function dgHemi(label){const cx=125,cy=42,r=80,ry=16;
     '<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+r)+'" y2="'+cy+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+r/2,cy-ry-6,label,{s:13});
   return svgWrap(260,150,b)}
 function dgCuboid(a,b2,c){ // a = width (front), b2 = depth, c = height
-  const x=40,y=60,w=120,h=70,dx=40,dy=-30;
+  const x=56,y=60,w=120,h=70,dx=40,dy=-30;
   let s='<path d="M'+x+' '+y+' h'+w+' v'+h+' h-'+w+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
   s+='<path d="M'+x+' '+y+' l'+dx+' '+dy+' h'+w+' l-'+dx+' '+(-dy)+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>';
   s+='<path d="M'+(x+w)+' '+y+' l'+dx+' '+dy+' v'+h+' l-'+dx+' '+(-dy)+'" fill="#dde6f1" stroke="'+SV.line+'" stroke-width="2"/>';
   s+=txt(x+w/2,y+h+18,a,{s:13})+txt(x+w+dx/2+14,y+h+dy/2+12,b2,{a:"start",s:13})+txt(x-6,y+h/2+5,c,{a:"end",s:13});
-  return svgWrap(250,165,s)}
-if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,sfr,stackFracs,stackItem,parseNum,parseRatio,same,check,ansText,
+  return svgWrap(266,165,s)}
+if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,sfr,stackFracs,stackItem,parseNum,parseRatio,same,check,ansText,cf,plus,dots,
   dgCircle,dgSemi,dgSector,dgCylinder,dgCone,dgHemi,dgCuboid};
 
 // mathsLadders - Quadratic graphs: roots, intercepts and turning points (A11, A18)
@@ -327,16 +340,17 @@ const LT="&lt;";
 // giving the roots with the wrong signs; confusing the y-intercept with a root; getting the sign of p wrong in the
 // turning point of (x + p)² + q; thinking every quadratic has a minimum; giving only one region for an inequality.
 function tp(p,q){return pt(-p,q)}
+function fct(r,s){return r===0?"x"+br(1,-s):s===0?"x"+br(1,-r):br(1,-r)+br(1,-s)}   // (x − r)(x − s), or x(x − s) when a root is 0
 const TOPIC={rungs:[
 // ---- rung 1: Foundation early - values and the y-intercept
 [function(R){const b=R.int(-6,6),c=R.int(-9,9),x=-R.int(1,5),y=x*x+b*x+c;if(y<0)return null;
-  return {q:"Complete the table for "+eqn("y = "+quad(1,b,c))+".<br>What is the value of y when "+eqn("x = "+sn(x))+"?",ans:{type:"num",v:y},
-    traps:[{v:-x*x+b*x+c,m:"A negative number squared is positive: "+eqn("("+sn(x)+")² = "+(x*x))+"."},{v:x*x-b*x+c,m:"Watch the sign of the x term: "+eqn(sn(b)+" × ("+sn(x)+") = "+sn(b*x))+"."}],
-    method:["Substitute: "+eqn("("+sn(x)+")² + "+(b<0?"("+sn(b)+")":sn(b))+" × ("+sn(x)+") + "+(c<0?"("+sn(c)+")":sn(c))),eqn((x*x)+sg(b*x)+sg(c)+" = "+y)]}},
+  return {q:eqn("y = "+quad(1,b,c))+".<br>Work out the value of y when "+eqn("x = "+sn(x))+".",ans:{type:"num",v:y},
+    traps:[{v:-x*x+b*x+c,m:"A negative number squared is positive: "+eqn("("+sn(x)+")² = "+(x*x))+"."},{v:x*x-b*x+c,m:"Watch the sign of the x term: "+eqn((b===1?"x":b===-1?M+"("+sn(x)+")":sn(b)+" × ("+sn(x)+")")+" = "+sn(b*x))+"."}].filter(t=>t.v!==y),
+    method:["Substitute: "+eqn("("+sn(x)+")²"+(b?(b<0?" "+M+" ":" + ")+(Math.abs(b)===1?"":Math.abs(b)+" × ")+"("+sn(x)+")":"")+plus(c)),eqn((b||c?(x*x)+plus(b*x)+plus(c):"y")+" = "+y)]}},
  function(R){const b=R.int(-8,8),c=R.int(1,20);
   return {q:"The graph of "+eqn("y = "+quad(1,b,c))+" crosses the y-axis at "+eqn("(0, k)")+".<br>Find k.",ans:{type:"num",v:c},
-    traps:[{v:Math.abs(b),m:"On the y-axis x = 0, so every x term is 0 and y = "+c+"."},{v:1,m:"On the y-axis x = 0: "+eqn("y = 0 + 0 + "+c)+"."}],
-    method:["On the y-axis x = 0: "+eqn("y = 0² + "+sn(b)+" × 0 + "+c+" = "+c)]}}
+    traps:[{v:Math.abs(b),m:"On the y-axis x = 0, so every x term is 0 and y = "+c+"."},{v:1,m:"On the y-axis x = 0: "+eqn("y = 0 + "+(b?"0 + ":"")+c)+"."}],
+    method:["On the y-axis x = 0: "+eqn("y = 0²"+(b?(b<0?" "+M+" ":" + ")+(Math.abs(b)===1?"":Math.abs(b)+" × ")+"0":"")+" + "+c+" = "+c)]}}
 ],
 // ---- rung 2: Foundation late - roots and the line of symmetry
 [function(R){const a=R.int(1,8),b=R.int(1,8);if(a===b)return null;
@@ -350,7 +364,7 @@ const TOPIC={rungs:[
 // ---- rung 3: Crossover - turning points from completed square form
 [function(R){const p=R.int(-6,6),qq=R.int(-9,9);if(p===0)return null;
   return q("What are the coordinates of the turning point of "+eqn("y = (x"+sg(p)+")²"+(qq?sg(qq):""))+"?",mc(R,tp(p,qq),[[pt(p,qq),"The x-coordinate makes the bracket 0: "+eqn("x"+sg(p)+" = 0")+" gives "+eqn("x = "+sn(-p))+"."],[pt(-p,-qq),"The y-coordinate is the number added on: "+sn(qq)+"."],[pt(qq,-p),"The turning point is (x, y) - x from the bracket, y from the number added on."]]),
-    ["The smallest value of the bracket squared is 0, when "+eqn("x = "+sn(-p)),"Then "+eqn("y = "+sn(qq)),"Turning point: "+eqn(tp(p,qq))])},
+    ["The smallest value of the bracket squared is 0, when "+eqn("x = "+sn(-p)),"Then "+eqn("y = "+sn(qq)),"Turning point: "+eqn(tp(p,qq))],true)},
  function(R){const a=R.int(1,7),b=R.int(1,7),s=R.pick([1,-1]);
   const c=s>0?a*b:a*b;
   return {q:"The graph of "+eqn("y = (x "+(s>0?"+ ":M+" ")+a+")(x "+(s>0?"+ ":M+" ")+b+")")+" crosses the y-axis at "+eqn("(0, k)")+".<br>Find k.",ans:{type:"num",v:c},
@@ -359,17 +373,17 @@ const TOPIC={rungs:[
 ],
 // ---- rung 4: Higher early - complete the square to find the turning point; max or min
 [function(R){const p=R.int(-6,6),qq=R.int(-12,12);if(p===0)return null;const b=2*p,c=p*p+qq;
-  return q("Find the turning point of "+eqn("y = "+quad(1,b,c))+".",mc(R,tp(p,qq),[[pt(p,qq),"Complete the square: "+eqn("(x"+sg(p)+")²"+(qq?sg(qq):""))+". The x-coordinate is "+sn(-p)+" (it makes the bracket 0)."],[tp(p,c),"After completing the square, subtract "+eqn(sn(p)+"² = "+(p*p))+": the y-coordinate is "+sn(qq)+"."],[tp(b,qq),"Halve the x coefficient: "+eqn(sn(b)+" ÷ 2 = "+sn(p))+"."]]),
-    ["Complete the square: "+eqn(quad(1,b,c)+" = (x"+sg(p)+")² "+M+" "+(p*p)+sg(c)+" = (x"+sg(p)+")²"+(qq?sg(qq):"")),"Turning point: "+eqn(tp(p,qq))],true)},
+  return q("Find the turning point of "+eqn("y = "+quad(1,b,c))+".",mc(R,tp(p,qq),[[pt(p,qq),"Complete the square: "+eqn("(x"+sg(p)+")²"+(qq?sg(qq):""))+". The x-coordinate is "+sn(-p)+" (it makes the bracket 0)."],[tp(p,c),"After completing the square, subtract "+eqn((p<0?"("+sn(p)+")":p)+"² = "+(p*p))+": the y-coordinate is "+sn(qq)+"."],[tp(b,qq),"Halve the x coefficient: "+eqn(sn(b)+" ÷ 2 = "+sn(p))+"."]]),
+    ["Complete the square: "+eqn(quad(1,b,c)+" = (x"+sg(p)+")² "+M+" "+(p*p)+(c?sg(c)+" = (x"+sg(p)+")²"+(qq?sg(qq):""):"")),"Turning point: "+eqn(tp(p,qq))],true)},
  function(R){const a=R.pick([1,-1]),b=R.int(-6,6),c=R.int(-9,9),e=a>0?"minimum":"maximum",o=a>0?"maximum":"minimum";
   return q("Does the graph of "+eqn("y = "+quad(a,b,c))+" have a maximum or a minimum point?",mc(R,"A "+e+" point",[["A "+o+" point",a>0?"A positive x² term gives a U shape, which has a minimum.":"A negative x² term gives an upside-down U (∩), which has a maximum."],["Neither - it is a straight line","Any graph with an x² term (and no higher power) is a curve with one turning point."]]),
-    ["Look at the x² term: "+(a>0?"positive, so a U shape":"negative, so an upside-down U"),"So it has a "+eqn(e)+" point"],true)}
+    ["Look at the x² term: "+(a>0?"positive, so a U shape":"negative, so an upside-down U"),"So it has a "+eqn(e)+" point"])}
 ],
 // ---- rung 5: Higher late - quadratic inequalities
 [function(R){const r1=R.int(-7,3),r2=r1+R.int(2,8),b=-(r1+r2),c=r1*r2,s=R.pick([">","&lt;"]);
   const out="x "+LT+" "+sn(r1)+" or x > "+sn(r2),inn=sn(r1)+" "+LT+" x "+LT+" "+sn(r2),right=s===">"?out:inn,wrong=s===">"?inn:out;
-  return q("Solve "+eqn(quad(1,b,c)+" "+s+" 0")+".",mc(R,right,[[wrong,s===">"?"The graph is above the x-axis (y > 0) <b>outside<\/b> the roots.":"The graph is below the x-axis (y "+LT+" 0) <b>between<\/b> the roots."],[s===">"?"x > "+sn(r2):"x "+LT+" "+sn(r2),"There are two critical values, "+sn(r1)+" and "+sn(r2)+" - sketch the graph to see which region you need."],[s===">"?"x "+LT+" "+sn(-r2)+" or x > "+sn(-r1):sn(-r2)+" "+LT+" x "+LT+" "+sn(-r1),"Factorise: "+eqn(br(1,-r1)+br(1,-r2))+" - the roots are "+sn(r1)+" and "+sn(r2)+"."]]),
-    ["Factorise: "+eqn(br(1,-r1)+br(1,-r2)),"Roots: "+eqn(sn(r1))+" and "+eqn(sn(r2))+"; the graph is a U shape","Answer: "+eqn(right)],true)}
+  return q("Solve "+eqn(quad(1,b,c)+" "+s+" 0")+".",mc(R,right,[[wrong,s===">"?"The graph is above the x-axis (y > 0) <b>outside<\/b> the roots.":"The graph is below the x-axis (y "+LT+" 0) <b>between<\/b> the roots."],[s===">"?"x > "+sn(r2):"x "+LT+" "+sn(r2),"There are two critical values, "+sn(r1)+" and "+sn(r2)+" - sketch the graph to see which region you need."],[s===">"?"x "+LT+" "+sn(-r2)+" or x > "+sn(-r1):sn(-r2)+" "+LT+" x "+LT+" "+sn(-r1),"Factorise: "+eqn(fct(r1,r2))+" - the roots are "+sn(r1)+" and "+sn(r2)+"."]]),
+    ["Factorise: "+eqn(fct(r1,r2)),"Roots: "+eqn(sn(r1))+" and "+eqn(sn(r2))+"; the graph is a U shape","Answer: "+eqn(right)],true)}
 ]
 ]};
 
@@ -1362,7 +1376,7 @@ function weekPts(){const w=weekStart(today());let pts=0,q=0;Object.keys(store.da
 function rungClass(x){return !x?"":x.first?"ok":x.ok?"half":"no-"}
 function rungMark(x){return !x?"":x.first?"✓":x.ok?"½":"✗"}
 function ladderHtml(res,cur,set){return STEPS.map((s,i)=>{const x=res?res[i]:null,ht=set&&set[i]&&set[i].ht;
-  return '<div class="rung '+rungClass(x)+(i===cur?" now":"")+'"><span class="no">'+(i+1)+'</span><span class="lab">'+(i===4?"Top step":"Step "+(i+1))+' · '+s+(ht?' <span class="tag">HIGHER</span>':'')+'</span><span class="st">'+rungMark(x)+'</span></div>'}).join("")}
+  return '<div class="rung '+rungClass(x)+(i===cur?" now":"")+'"><span class="no">'+(i+1)+'</span><span class="lab">'+(i===4?"Top step":"Step "+(i+1))+' · '+(ht?"Higher":s)+(ht?' <span class="tag">HIGHER</span>':'')+'</span><span class="st">'+rungMark(x)+'</span></div>'}).join("")}
 function mastered(){return store.m.s>=2}
 function drawHome(){drawPlayer();drawClimb();const t=today(),r=dayRec(t),set=makeSet(META.key+"|"+t),n=r?r.res.filter(x=>x).length:0,done=r&&n>=5;
   $("ladder").innerHTML=ladderHtml(r?r.res:null,done?-1:n,set);
@@ -1391,7 +1405,7 @@ function keyHtml(it){const a=it.ans;if(a.type==="mc")return a.options.map((o,i)=
   const ks=["7","8","9","⌫","4","5","6",a.type==="ratio"?":":"/","1","2","3",".","0","−"];
   return ks.map(k=>'<button class="'+(/[0-9]/.test(k)?"":"op")+'" data-k="'+k+'">'+k+'</button>').join("")+'<button class="go" id="checkBtn">Check</button>'}
 function drawQ(){if(CALC_ON)ULGCalc.close();const it=set[pos];tries=0;typed="";answered=false;
-  $("qstep").textContent=(pos===4?"Top step":"Step "+(pos+1))+" of 5 · "+STEPS[pos]+(practice?" · practice":"");
+  $("qstep").textContent=(pos===4?"Top step":"Step "+(pos+1))+" of 5 · "+(it.ht?"Higher":STEPS[pos])+(practice?" · practice":"");
   $("qht").innerHTML=it.ht?'<span class="tag">HIGHER</span>':"";$("qnc").innerHTML=META.calc===false?NC_TAG:"";
   $("dots").innerHTML=res.map((x,i)=>'<i class="'+(x?(x.first?"ok":x.ok?"half":"x"):i===pos?"cur":"")+'"></i>').join("");
   $("qtext").innerHTML=it.q;$("qsvg").innerHTML=it.svg||"";$("pre").textContent=it.pre||(it.ans.type==="money"?"£":"");$("unit").textContent=it.unit||"";

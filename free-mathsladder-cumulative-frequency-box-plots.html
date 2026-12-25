@@ -133,7 +133,7 @@ header .nocalc{display:flex;width:max-content;margin:5px 0 0}
   </div></details>
   <details class="fold" id="help"><summary><span>How it works</span><span class="chev">&#9662;</span></summary><div>
     <h3>Today's ladder</h3>
-    <p>Every day there are <b>5 new questions</b> on this topic. Each step up the ladder is harder than the one before: the first steps are Foundation level, the middle one is where Foundation and Higher papers overlap, and the top steps are Higher level. Have a go at all five, whichever paper you are taking - the top steps are a good challenge.</p>
+    <p>Every day there are <b>5 new questions</b> on this topic. Each step up the ladder is harder than the one before. This topic is only on the Higher paper, so you do not need it if you are taking Foundation.</p>
     <p>A <span class="tag">HIGHER</span> label means the question uses content that is only on the Higher paper.</p>
     <h3>Answering</h3>
     <ul><li>Work it out on paper <span id="calcHelp">(you can use your own calculator, or the one on this page - press the calculator button next to the answer box)</span>, then type your answer with the keypad and press <b>Check</b>. The units are already there for you.</li><li>No paper? Press the pencil button next to the answer box to write your workings on the screen with a finger or an Apple Pencil. They stay there until you press <b>Clear</b>.</li>
@@ -198,6 +198,10 @@ function fmt(x,dp,force){// an answer rounded to dp places keeps its zeros (50.9
   if(i.length>4)i=i.replace(/\B(?=(\d{3})+(?!\d))/g,",");
   return (neg?"−":"")+i+(d?"."+d:"")}
 function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,true))}
+function cf(n,v){return n===1?v:n===-1?"−"+v:fmt(n)+v}               // a coefficient and its letter: cf(1,"x") = x, cf(-1,"x") = −x, cf(3,"x") = 3x
+function plus(n,v){v=v||"";const a=Math.abs(n);return a<1e-12?"":(n<0?" − ":" + ")+(v?cf(a,v):fmt(a))}   // the next term: plus(-3) = " − 3", plus(1,"x") = " + x", plus(0) = ""
+// a long decimal cut (not rounded) after k places with "…", so 7.5498 shows as 7.549…; exact values print whole
+function dots(x,k){const p=Math.pow(10,k);return Math.abs(rnd(x,k)-x)<1e-9?fmt(rnd(x,k)):(x<0?"−":"")+fmt(Math.floor(Math.abs(x)*p)/p,k,true)+"…"}
 function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation or worked line kept on one line
 // ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
 // sfr(top, bottom) = a fraction set as a proper stacked fraction (the hidden "/" keeps copied or stripped text readable).
@@ -207,8 +211,8 @@ function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation
 // stackItem() runs stackFracs over a question's text, options, worked method and mistake messages as it is made.
 function sfr(a,b){return '<span class="sf"><span class="sn">'+a+'<\/span><i>/<\/i><span class="sd">'+b+'<\/span><\/span>'}
 const SF_P="\\((?:[^()<>]|\\([^()<>]*\\))*\\)",
-  SF_A="(?:√?\\d+(?:\\.\\d+)?|√?[a-zA-Zπ])(?:√\\d+|\\d+|[a-zA-Zπ₀-₉])*[²³]?",
-  SF_RX=new RegExp("(^|[^\\w.)√²³π₀-₉/])((?:"+SF_A+")?"+SF_P+"|"+SF_A+")/("+SF_P+"|"+SF_A+")((?:<sup>[^<]*<\/sup>)?)(?![\\w√π]|\\.\\d)","g"),
+  SF_A="(?:√?\\d+(?:\\.\\d+)?|√?[a-zA-Zπ])(?:√\\d+|√[a-zA-Z]|\\d+|[a-zA-Zπ₀-₉])*[²³]?",
+  SF_RX=new RegExp("(^|[^\\w.)√²³π₀-₉/])((?:"+SF_A+")?"+SF_P+"|"+SF_A+")/("+SF_P+"|"+SF_A+")((?:[²³]|<sup>[^<]*<\/sup>)?)(?![\\w√π]|\\.\\d)","g"),
   SF_UNIT=/^(m|km|cm|mm|N|g|kg|J|W|p|£)\/(s|s²|h|hr|min|m|m²|m³|cm²|cm³|kg|l)$/;
 function stackFracs(h){if(h==null)return h;h=String(h);if(h.indexOf("/")<0)return h;
   const parts=h.split(/(<svg[\s\S]*?<\/svg>)/);
@@ -220,7 +224,7 @@ function stackFracs(h){if(h==null)return h;h=String(h);if(h.indexOf("/")<0)retur
     if(SF_UNIT.test(a+"/"+b))return m;
     if(/^[a-zA-Z]{2,}$/.test(a)&&/^[a-zA-Z]{2,}$/.test(b))return m;                                 // words (and/or)
     const un=x=>x[0]==="("&&x[x.length-1]===")"?x.slice(1,-1):x;
-    return pre+sfr(un(a),un(b)+sup)})).join("")}
+    return pre+sfr(un(a),(sup?b:un(b))+sup)})).join("")}
 function stackItem(it){if(!it)return it;it.q=stackFracs(it.q);
   if(it.method)it.method=it.method.map(stackFracs);
   if(it.traps)it.traps=it.traps.map(t=>Object.assign({},t,{m:stackFracs(t.m)}));
@@ -228,6 +232,7 @@ function stackItem(it){if(!it)return it;it.q=stackFracs(it.q);
   return it}
 // ---------------------------------------------------------------- answers
 // ans: {type:"num", v, dp}  correct to dp decimal places (more decimals accepted if they round right); no dp = exact
+//      {type:"num", v, dp, exact:true}  the answer is exactly v (rounding, truncating or converting questions); dp only sets how it is printed
 //      {type:"money", v}     pounds, to the penny
 //      {type:"ratio", v:[a,b(,c)], simplest:true}
 //      {type:"mc", v:index, options:[...]}
@@ -236,31 +241,39 @@ function parseNum(s){s=String(s).replace(/[£,\s]/g,"").replace(/−/g,"-");
   if(/^-?\d+\/\d+$/.test(s)){const [a,b]=s.split("/").map(Number);return b?a/b:NaN}
   if(!/^-?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;return Number(s)}
 function parseRatio(s){s=String(s).replace(/\s/g,"");if(!/^\d+(\.\d+)?(:\d+(\.\d+)?)+$/.test(s))return null;return s.split(":").map(Number)}
-function tolOf(ans){return ans.type==="money"?0.005+1e-9:(ans.dp==null?1e-9:0.5*Math.pow(10,-ans.dp)+1e-9)}
+// near(): does the typed number x give v at the accuracy asked for? Both are rounded, so 7.94 is not accepted for 7.981 to 1 dp (25 Dec 2026)
+function near(ans,x,v){const dp=ans.type==="money"?2:ans.dp;
+  return dp==null||ans.exact?Math.abs(x-v)<=1e-9*Math.max(1,Math.abs(v)):Math.abs(rnd(x,dp)-rnd(v,dp))<1e-9}
+// trapHit(): a mistake's value typed with fewer decimals still gets its message (5.196... typed as 5.2)
+function trapHit(ans,typed,v){if(same(ans,typed,v)==="yes")return true;
+  if(ans.type!=="num"||ans.exact)return false;const s=String(typed).replace(/[£,\s]/g,""),d=(s.split(".")[1]||"").length,x=parseNum(s);
+  return d>0&&isFinite(x)&&isFinite(v)&&Math.abs(rnd(v,d)-x)<1e-9}
 // same(): does the typed answer match value v (a number or a ratio array)? 'equiv' = a ratio that is right but not simplest
 function same(ans,typed,v){
   if(ans.type==="mc")return typed===v?"yes":"no";
-  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x))return "bad";
+  if(ans.type==="frac"){const s=String(typed).replace(/\s/g,"").replace(/−/g,"-"),x=parseNum(s);if(!isFinite(x)||s.indexOf(".")>=0)return "bad";
     const val=Array.isArray(v)?v[0]/v[1]:v;if(Math.abs(x-val)>1e-9)return "no";const m=/^(\d+)\/(\d+)$/.exec(s);
     return Array.isArray(v)&&m&&gcd(Number(m[1]),Number(m[2]))!==1?"equiv":"yes"}
-  if(ans.type==="ratio"){const p=parseRatio(typed);if(!p||p.length!==v.length)return "no";
+  if(ans.type==="ratio"){const p=parseRatio(typed);if(!p)return "bad";if(p.length!==v.length)return "no";
     if(p.every((x,i)=>Math.abs(x-v[i])<1e-9))return "yes";
     const k=p[0]/v[0];if(k>0&&p.every((x,i)=>Math.abs(x-k*v[i])<1e-9))return "equiv";return "no"}
   const x=parseNum(typed);if(!isFinite(x))return "bad";
-  return Math.abs(x-v)<=tolOf(ans)?"yes":"no"}
+  return near(ans,x,v)?"yes":"no"}
 // check(): {ok, kind: right|equiv|trap|wrong|bad, msg}
 function check(item,typed){const a=item.ans,r=same(a,typed,a.v);
   if(r==="yes")return {ok:true,kind:"right"};
-  if(r==="bad")return {ok:false,kind:"bad",msg:"Type a number"+(a.type==="ratio"?" ratio, like 2:3":"")+"."};
+  if(r==="bad")return {ok:false,kind:"bad",msg:a.type==="frac"?"Type your answer as a fraction, like 2/3.":a.type==="ratio"?"Type your answer as a ratio, like 2:3.":"Type a number."};
   if(r==="equiv")return {ok:false,kind:"equiv",msg:a.type==="frac"?"That's the right value, but it isn't in its simplest form - divide the top and the bottom by a common factor.":"That's an equivalent ratio, but it isn't in its simplest form - keep dividing until the parts have no common factor."};
-  for(const t of item.traps||[]){if(same(a,typed,t.v)==="yes")return {ok:false,kind:"trap",msg:t.m}}
+  for(const t of item.traps||[]){if(trapHit(a,typed,t.v))return {ok:false,kind:"trap",msg:t.m}}
   return {ok:false,kind:"wrong",msg:null}}
 function ansText(item){const a=item.ans;
   if(a.type==="mc")return a.options[a.v];
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
   if(a.type==="frac")return sfr(a.v[0],a.v[1]);
   if(a.type==="money")return money(a.v);
-  return (item.pre||"")+fmt(a.v,a.dp)+(item.unit?" "+item.unit:"")}
+  return (item.pre||"")+fmt(a.v,a.dp,keepZeros(item))+(item.unit?(item.unit==="°"?"":" ")+item.unit:"")}
+// a question that asks for decimal places or significant figures shows every place asked for: 16.0 cm, not 16 cm
+function keepZeros(item){const a=item.ans;return a.dp>0&&/decimal place|significant figure/.test(String(item.q))}
 // ---------------------------------------------------------------- diagrams (SVG, labelled; 'Not drawn accurately')
 const SV={ink:"#1f2937",fill:"#e8eef6",line:"#0D1B2A"};
 function svgWrap(w,h,body){return '<svg class="dg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="diagram">'+body+
@@ -274,16 +287,16 @@ function dgCircle(label,kind){ // kind: 'r' radius line, 'd' diameter line
 function dgSemi(label){const cx=125,cy=120,r=85;
   const b='<path d="M'+(cx-r)+' '+cy+' A'+r+' '+r+' 0 0 1 '+(cx+r)+' '+cy+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx,cy+20,label);
   return svgWrap(260,160,b)}
-function dgSector(angle,label){const cx=120,cy=110,r=85,a=angle*Math.PI/180;
+function dgSector(angle,label){const far=angle<75?46:22;const cx=120,cy=110,r=85,a=angle*Math.PI/180;
   // sector drawn from the right-hand radius, anticlockwise; capped so the drawing stays readable
   const show=Math.min(angle,300)*Math.PI/180,x2=cx+r*Math.cos(-show),y2=cy+r*Math.sin(-show),large=show>Math.PI?1:0;
   let b='<path d="M'+cx+' '+cy+' L'+(cx+r)+' '+cy+' A'+r+' '+r+' 0 '+large+' 0 '+x2.toFixed(1)+' '+y2.toFixed(1)+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
-  b+=txt(cx+r/2,cy+18,label)+txt(cx+22*Math.cos(-show/2),cy+22*Math.sin(-show/2)+5,angle+"°",{s:13});
+  b+=txt(cx+r/2,cy+18,label)+txt(cx+far*Math.cos(-show/2),cy+far*Math.sin(-show/2)+5,angle+"°",{s:13});
   return svgWrap(250,200,b)}
-function dgCylinder(rl,hl){const cx=110,top=40,h=105,rx=55,ry=14;
+function dgCylinder(rl,hl){const dia=/^\s*d\b/.test(rl);const cx=110,top=40,h=105,rx=55,ry=14;
   let b='<path d="M'+(cx-rx)+' '+top+' V'+(top+h)+' A'+rx+' '+ry+' 0 0 0 '+(cx+rx)+' '+(top+h)+' V'+top+'" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
   b+='<ellipse cx="'+cx+'" cy="'+top+'" rx="'+rx+'" ry="'+ry+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>';
-  b+='<line x1="'+cx+'" y1="'+top+'" x2="'+(cx+rx)+'" y2="'+top+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+rx/2,top-ry-6,rl,{s:13});
+  b+='<line x1="'+(dia?cx-rx:cx)+'" y1="'+top+'" x2="'+(cx+rx)+'" y2="'+top+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(dia?cx:cx+rx/2,top-ry-6,rl,{s:13});
   b+='<line x1="'+(cx+rx+14)+'" y1="'+top+'" x2="'+(cx+rx+14)+'" y2="'+(top+h)+'" stroke="'+SV.line+'" stroke-width="1.5"/>'+txt(cx+rx+20,top+h/2+5,hl,{a:"start",s:13});
   return svgWrap(250,175,b)}
 function dgCone(rl,sl){const cx=110,ap=20,base=150,rx=60,ry=14;
@@ -296,13 +309,13 @@ function dgHemi(label){const cx=125,cy=42,r=80,ry=16;
     '<line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+r)+'" y2="'+cy+'" stroke="'+SV.line+'" stroke-width="2"/>'+txt(cx+r/2,cy-ry-6,label,{s:13});
   return svgWrap(260,150,b)}
 function dgCuboid(a,b2,c){ // a = width (front), b2 = depth, c = height
-  const x=40,y=60,w=120,h=70,dx=40,dy=-30;
+  const x=56,y=60,w=120,h=70,dx=40,dy=-30;
   let s='<path d="M'+x+' '+y+' h'+w+' v'+h+' h-'+w+' Z" fill="'+SV.fill+'" stroke="'+SV.line+'" stroke-width="2"/>';
   s+='<path d="M'+x+' '+y+' l'+dx+' '+dy+' h'+w+' l-'+dx+' '+(-dy)+'" fill="#f4f7fb" stroke="'+SV.line+'" stroke-width="2"/>';
   s+='<path d="M'+(x+w)+' '+y+' l'+dx+' '+dy+' v'+h+' l-'+dx+' '+(-dy)+'" fill="#dde6f1" stroke="'+SV.line+'" stroke-width="2"/>';
   s+=txt(x+w/2,y+h+18,a,{s:13})+txt(x+w+dx/2+14,y+h+dy/2+12,b2,{a:"start",s:13})+txt(x-6,y+h/2+5,c,{a:"end",s:13});
-  return svgWrap(250,165,s)}
-if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,sfr,stackFracs,stackItem,parseNum,parseRatio,same,check,ansText,
+  return svgWrap(266,165,s)}
+if(typeof module!=="undefined")module.exports={makeR,gcd,rnd,fmt,money,eqn,sfr,stackFracs,stackItem,parseNum,parseRatio,same,check,ansText,cf,plus,dots,
   dgCircle,dgSemi,dgSector,dgCylinder,dgCone,dgHemi,dgCuboid};
 
 // mathsLadders - Cumulative frequency and box plots (S3, S4)
@@ -336,8 +349,9 @@ function tbl(head,rows){return '<table style="border-collapse:collapse;margin:8p
 function ln(x1,y1,x2,y2,o){o=o||{};return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(o.c||SV.line)+'" stroke-width="'+(o.w||1)+'"/>'}
 // axes with a light grid: x from x0 to x1 (step sx), y from y0 to y1 (step sy); draw(X,Y) returns the plotted marks
 function svgPlain(w,h,body){return '<svg class="dg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="chart">'+body+'<\/svg>'}
-function plot(x0,x1,sx,y0,y1,sy,xl,yl,draw,W,H){W=W||420;H=H||260;const L=48,B=H-40,T=18,Rr=W-14;
+function plot(x0,x1,sx,y0,y1,sy,xl,yl,draw,W,H,my){W=W||420;H=H||260;const L=48,B=H-40,T=18,Rr=W-14;
   const X=x=>L+(x-x0)/(x1-x0)*(Rr-L),Y=y=>B-(y-y0)/(y1-y0)*(B-T);let g="";
+  if(my)for(let y=y0;y<=y1+1e-9;y+=my)g+=ln(L,Y(y),Rr,Y(y),{c:"#e2e6eb"});   // light lines between the numbered ones
   for(let x=x0;x<=x1+1e-9;x+=sx)g+=ln(X(x),T,X(x),B,{c:"#d1d5db"})+(xl?txt(X(x),B+15,fmt(rnd(x,4)),{s:11}):"");
   for(let y=y0;y<=y1+1e-9;y+=sy)g+=ln(L,Y(y),Rr,Y(y),{c:"#d1d5db"})+txt(L-5,Y(y)+4,fmt(rnd(y,4)),{s:11,a:"end"});
   g+=ln(L,B,Rr,B,{w:1.5})+ln(L,T,L,B,{w:1.5})+txt((L+Rr)/2,H-6,xl,{s:12})+'<text x="12" y="'+((T+B)/2)+'" font-size="12" text-anchor="middle" fill="'+SV.ink+'" transform="rotate(-90 12 '+((T+B)/2)+')">'+yl+'<\/text>';
@@ -348,7 +362,9 @@ function cfTable(G,fs){let c=0;return G.map((g,i)=>{c+=fs[i];return c})}
 // cumulative frequency graph through (start,0) and the group ends, as a polyline
 function dgCF(G,cf,xl){const top=cf[cf.length-1],ys=top<=40?5:top<=80?10:20,ymax=Math.ceil(top/ys)*ys,w=G[0][1]-G[0][0];
   return plot(G[0][0],G[G.length-1][1],w,0,ymax,ys,xl,"Cumulative frequency",(X,Y)=>{const p=[[G[0][0],0]].concat(G.map((g,i)=>[g[1],cf[i]]));
-    return '<polyline fill="none" stroke="'+SV.line+'" stroke-width="2" points="'+p.map(q=>X(q[0])+","+Y(q[1])).join(" ")+'"/>'+p.map(q=>'<circle cx="'+X(q[0])+'" cy="'+Y(q[1])+'" r="3" fill="'+SV.line+'"/>').join("")},440,280)}
+    return '<polyline fill="none" stroke="'+SV.line+'" stroke-width="2" points="'+p.map(q=>X(q[0])+","+Y(q[1])).join(" ")+'"/>'+p.map(q=>'<circle cx="'+X(q[0])+'" cy="'+Y(q[1])+'" r="3" fill="'+SV.line+'"/>').join("")},440,320,ys/5)}
+// can this height be read exactly off dgCF? Its light lines are every 1 (total up to 40) or every 2 (total up to 80)
+function onLine(y,top){return y%(top<=40?1:top<=80?2:4)===0}
 function dgBox(v,x0,x1,sx,xl,v2,names){const W=440,L=60,Rr=W-14,X=x=>L+(x-x0)/(x1-x0)*(Rr-L),rows=v2?[v,v2]:[v],H=rows.length*70+50;let g="";
   for(let x=x0;x<=x1+1e-9;x+=sx/2)g+=ln(X(x),10,X(x),H-40,{c:Math.abs(((x-x0)/sx)%1)<1e-9?"#d1d5db":"#eef0f3"})+(Math.abs(((x-x0)/sx)%1)<1e-9?txt(X(x),H-24,fmt(x),{s:11}):"");
   g+=ln(L,H-40,Rr,H-40,{w:1.5})+txt((L+Rr)/2,H-6,xl,{s:12});
@@ -360,42 +376,42 @@ function split(R,t,n){if(t<n)return null;const c=[];for(let i=0;i<n-1;i++)c.push
 const TOPIC={rungs:[
 // ---- rung 1: Foundation early - reading a box plot
 [function(R){const v=five(R,10,90,5);if(!v)return null;
-  return {q:"The box plot shows the marks some students got in a test.<br>What is the median mark?",svg:dgBox(v,0,100,10,"Mark"),ans:{type:"num",v:v[2]},
+  return {q:"The box plot shows the marks some students got in a test.<br>What is the median mark?",svg:dgBox(v,0,100,10,"Mark"),ans:{type:"num",v:v[2]},ht:true,
     traps:[{v:(v[0]+v[4])/2,m:"The median is the line inside the box, not halfway between the ends."},{v:v[3],m:"That's the upper quartile, the right end of the box."}],
     method:["The median is the line inside the box: "+v[2]]}},
  function(R){const v=five(R,10,90,5);if(!v)return null;
-  return {q:"The box plot shows the marks some students got in a test.<br>Work out the range.",svg:dgBox(v,0,100,10,"Mark"),ans:{type:"num",v:v[4]-v[0]},
+  return {q:"The box plot shows the marks some students got in a test.<br>Work out the range.",svg:dgBox(v,0,100,10,"Mark"),ans:{type:"num",v:v[4]-v[0]},ht:true,
     traps:[{v:v[3]-v[1],m:"That's the interquartile range (the box). The range uses the ends of the whiskers."},{v:v[4],m:"Range = highest "+M+" lowest."}],
     method:["Highest: "+v[4]+", lowest: "+v[0],"Range: "+eqn(v[4]+" "+M+" "+v[0]+" = "+(v[4]-v[0]))]}}
 ],
 // ---- rung 2: Foundation late - quartiles from a list
 [function(R){const n=R.pick([7,11,15]),a=nums(R,n,10,60),s=sorted(a);if(new Set(a).size<n)return null;const q1=s[(n+1)/4-1],q3=s[3*(n+1)/4-1];
-  return {q:"Here are "+n+" numbers:<br>"+list(a)+"<br>Work out the interquartile range.",ans:{type:"num",v:q3-q1},
+  return {q:"Here are "+n+" numbers:<br>"+list(a)+"<br>Work out the interquartile range.",ans:{type:"num",v:q3-q1},ht:true,
     traps:[{v:s[n-1]-s[0],m:"That's the range. IQR = upper quartile "+M+" lower quartile."},{v:a[3*(n+1)/4-1]-a[(n+1)/4-1],m:"Put the numbers in order first."}],
     method:["In order: "+list(s),"Lower quartile: value "+((n+1)/4)+" = "+q1+"; upper quartile: value "+(3*(n+1)/4)+" = "+q3,"IQR: "+eqn(q3+" "+M+" "+q1+" = "+(q3-q1))]}},
  function(R){const v=five(R,10,90,5);if(!v)return null;
-  return {q:"The box plot shows the times, in seconds, some people took to solve a puzzle.<br>Work out the interquartile range.",svg:dgBox(v,0,100,10,"Time (seconds)"),ans:{type:"num",v:v[3]-v[1]},
+  return {q:"The box plot shows the times, in seconds, some people took to solve a puzzle.<br>Work out the interquartile range.",svg:dgBox(v,0,100,10,"Time (seconds)"),ans:{type:"num",v:v[3]-v[1]},ht:true,
     traps:[{v:v[4]-v[0],m:"That's the range. The IQR is the width of the box."},{v:v[3],m:"IQR = upper quartile "+M+" lower quartile."}],
     method:["Upper quartile "+v[3]+", lower quartile "+v[1],"IQR: "+eqn(v[3]+" "+M+" "+v[1]+" = "+(v[3]-v[1]))]}}
 ],
 // ---- rung 3: Crossover - cumulative frequency table
 [function(R){const w=R.pick([10,20]),G=[0,1,2,3,4].map(i=>[i*w,(i+1)*w]),fs=G.map(()=>R.int(2,15)),cf=cfTable(G,fs),k=R.int(1,3);
-  return {q:"The table shows the times, t minutes, some people spent in a shop."+tbl(["Time (t min)","Frequency"],G.map((g,i)=>[g[0]+" < t ≤ "+g[1],fs[i]]))+"How many people spent "+G[k][1]+" minutes or less?",ans:{type:"num",v:cf[k]},
-    traps:[{v:fs[k],m:"That's just one group. Add all the groups up to "+G[k][1]+" minutes."},{v:cf[k-1],m:"Include the "+G[k][0]+" < t ≤ "+G[k][1]+" group too."}],
+  return {q:"The table shows the times, t minutes, some people spent in a shop."+tbl(["Time (t min)","Frequency"],G.map((g,i)=>[g[0]+" "+LT+" t ≤ "+g[1],fs[i]]))+"How many people spent "+G[k][1]+" minutes or less?",ans:{type:"num",v:cf[k]},ht:true,
+    traps:[{v:fs[k],m:"That's just one group. Add all the groups up to "+G[k][1]+" minutes."},{v:cf[k-1],m:"Include the "+G[k][0]+" "+LT+" t ≤ "+G[k][1]+" group too."}],
     method:["Running total up to "+G[k][1]+": "+eqn(fs.slice(0,k+1).join(" + ")+" = "+cf[k])]}},
  function(R){const w=10,G=[0,1,2,3,4].map(i=>[i*w+20,(i+1)*w+20]),fs=G.map(()=>R.int(2,12)),cf=cfTable(G,fs),k=R.int(0,4);
   const right="("+G[k][1]+", "+cf[k]+")";
-  return q("The table shows the masses, m kg, of some parcels."+tbl(["Mass (m kg)","Frequency"],G.map((g,i)=>[g[0]+" < m ≤ "+g[1],fs[i]]))+"You draw a cumulative frequency graph. Which point do you plot for the "+G[k][0]+" < m ≤ "+G[k][1]+" group?",
+  return q("The table shows the masses, m kg, of some parcels."+tbl(["Mass (m kg)","Frequency"],G.map((g,i)=>[g[0]+" "+LT+" m ≤ "+g[1],fs[i]]))+"You draw a cumulative frequency graph. Which point do you plot for the "+G[k][0]+" "+LT+" m ≤ "+G[k][1]+" group?",
     mc(R,right,[["("+((G[k][0]+G[k][1])/2)+", "+cf[k]+")","Plot cumulative frequency at the <b>end<\/b> of each group, not the midpoint."],["("+G[k][1]+", "+fs[k]+")","Use the cumulative (running total) frequency, "+cf[k]+", not the group's own frequency."],["("+G[k][0]+", "+cf[k]+")","Plot at the upper end of the group, "+G[k][1]+"."]].filter(o=>o[0]!==right)),
-    ["Running total up to "+G[k][1]+": "+cf[k],"Plot at the end of the group: "+right])}
+    ["Running total up to "+G[k][1]+": "+cf[k],"Plot at the end of the group: "+right],true)}
 ],
 // ---- rung 4: Higher early - reading a cumulative frequency graph
 [function(R){const k=R.int(1,3),left=split(R,R.int(14,30),k+1);if(!left)return null;const h=sum(left),right=split(R,h,4-k);if(!right)return null;
-  const G=[0,1,2,3,4].map(i=>[i*10,(i+1)*10]),fs=left.concat(right),cf=cfTable(G,fs),N=cf[4],x=G[k][1];
+  const G=[0,1,2,3,4].map(i=>[i*10,(i+1)*10]),fs=left.concat(right),cf=cfTable(G,fs),N=cf[4],x=G[k][1];if(!onLine(h,N))return null;
   return {q:"The cumulative frequency graph shows the times, in minutes, that "+N+" people took to get to work.<br>Use the graph to find the median time.",svg:dgCF(G,cf,"Time (minutes)"),ans:{type:"num",v:x},unit:"minutes",ht:true,
     traps:[{v:h,m:"That's the cumulative frequency for the median. Read down to the time axis."}].concat(x!==25?[{v:25,m:"Read across from half the total ("+h+") on the cumulative frequency axis, then down - not halfway along the time axis."}]:[]),
     method:["Half of "+N+" is "+h,"Read across from "+h+" to the curve, then down","Median = "+x+" minutes"]}},
- function(R){const G=[0,1,2,3,4].map(i=>[i*10,(i+1)*10]),fs=G.map(()=>R.int(3,16)),cf=cfTable(G,fs),N=cf[4],k=R.int(1,3);
+ function(R){const G=[0,1,2,3,4].map(i=>[i*10,(i+1)*10]),fs=G.map(()=>R.int(3,16)),cf=cfTable(G,fs),N=cf[4],k=R.int(1,3);if(!onLine(cf[k],N))return null;
   return {q:"The cumulative frequency graph shows the times, in minutes, that "+N+" people waited for a bus.<br>How many people waited <b>more than<\/b> "+G[k][1]+" minutes?",svg:dgCF(G,cf,"Time (minutes)"),ans:{type:"num",v:N-cf[k]},ht:true,
     traps:[{v:cf[k],m:"That's how many waited "+G[k][1]+" minutes or less. Take it away from "+N+"."}],
     method:["At "+G[k][1]+" minutes the curve reads "+cf[k],"More than "+G[k][1]+": "+eqn(N+" "+M+" "+cf[k]+" = "+(N-cf[k]))]}}
@@ -404,10 +420,10 @@ const TOPIC={rungs:[
 [function(R){const a=five(R,20,80,5),b=five(R,20,80,5);if(!a||!b||a[2]===b[2]||(a[3]-a[1])===(b[3]-b[1]))return null;
   const hi=a[2]>b[2]?"Class A":"Class B",cons=(a[3]-a[1])<(b[3]-b[1])?"Class A":"Class B";
   const right="On average "+hi+" did better (higher median); "+cons+" were more consistent (smaller IQR)";
-  return q("The box plots show the test marks of two classes.",mc(R,right,[["On average "+(hi==="Class A"?"Class B":"Class A")+" did better (higher median); "+cons+" were more consistent (smaller IQR)","Compare the medians: the line in the box."],["On average "+hi+" did better (higher median); "+(cons==="Class A"?"Class B":"Class A")+" were more consistent (smaller IQR)","A smaller interquartile range (narrower box) means more consistent."],["You can't compare them without the ranges","Compare an average (median) and a spread (IQR)."]]),
+  return q("The box plots show the test marks of two classes.<br>Which statement compares the two classes correctly?",mc(R,right,[["On average "+(hi==="Class A"?"Class B":"Class A")+" did better (higher median); "+cons+" were more consistent (smaller IQR)","Compare the medians: the line in the box."],["On average "+hi+" did better (higher median); "+(cons==="Class A"?"Class B":"Class A")+" were more consistent (smaller IQR)","A smaller interquartile range (narrower box) means more consistent."],["You can't compare them without the ranges","Compare an average (median) and a spread (IQR)."]]),
     ["Medians: A "+a[2]+", B "+b[2],"IQRs: A "+(a[3]-a[1])+", B "+(b[3]-b[1]),"Higher median: "+hi+"; smaller IQR: "+cons],true,{svg:dgBox(a,0,100,10,"Mark",b,["A","B"])})},
  function(R){const Q=R.int(6,14),A=R.int(1,2),B=R.int(1,2),C=6-A-B-2;if(C<1)return null;const p1=split(R,Q,A),p2=split(R,2*Q,B+1),p3=split(R,Q,C+1);if(!p1||!p2||!p3)return null;
-  const fs=p1.concat(p2,p3),G=[0,1,2,3,4,5].map(i=>[i*10,(i+1)*10]),cf=cfTable(G,fs),N=cf[5],q1=G[A-1][1],q3=G[A+B][1],v=q3-q1;
+  const fs=p1.concat(p2,p3),G=[0,1,2,3,4,5].map(i=>[i*10,(i+1)*10]),cf=cfTable(G,fs),N=cf[5],q1=G[A-1][1],q3=G[A+B][1],v=q3-q1;if(!onLine(N/4,N)||!onLine(3*N/4,N))return null;
   return {q:"The cumulative frequency graph shows the lengths, in cm, of "+N+" leaves.<br>Use the graph to find the interquartile range.",svg:dgCF(G,cf,"Length (cm)"),ans:{type:"num",v:v},unit:"cm",ht:true,
     traps:[{v:q3,m:"That's the upper quartile. IQR = upper quartile "+M+" lower quartile."}].concat(v!==60?[{v:60,m:"That's the range of the lengths. Read the quartiles at "+(N/4)+" and "+(3*N/4)+"."}]:[]),
     method:["Quarter of "+N+" is "+(N/4)+"; three quarters is "+(3*N/4),"Lower quartile = "+q1+", upper quartile = "+q3,"IQR = "+eqn(q3+" "+M+" "+q1+" = "+v)]}}
@@ -1240,7 +1256,7 @@ window.ULGTools={init:init,toggle:toggle,open:k=>{if(!vis[k])toggle(k)},close:()
   _test:{strokes:()=>strokes,mode:()=>mode}};
 })();
 
-const META={"key": "free-flashcards-mathsladder-cumulative-frequency-and-box-plots", "title": "Cumulative frequency and box plots", "course": "GCSE Maths - Foundation and Higher", "codes": "S3, S4", "calc": true, "hub": "mathsladder.html", "brand": {"name": "Underground Learning", "kicker": "mathsLadders", "kicker_title": "mathsLadders", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
+const META={"key": "free-flashcards-mathsladder-cumulative-frequency-and-box-plots", "title": "Cumulative frequency and box plots", "course": "GCSE Maths - Higher", "codes": "S3, S4", "calc": true, "hub": "mathsladder.html", "brand": {"name": "Underground Learning", "kicker": "mathsLadders", "kicker_title": "mathsLadders", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
 const PING=META.ping||"",BOARD=META.board||"";
 const $=id=>document.getElementById(id);
 const KEY="flashcards:"+META.key,PKEY="flashcards:player";
@@ -1403,7 +1419,7 @@ function weekPts(){const w=weekStart(today());let pts=0,q=0;Object.keys(store.da
 function rungClass(x){return !x?"":x.first?"ok":x.ok?"half":"no-"}
 function rungMark(x){return !x?"":x.first?"✓":x.ok?"½":"✗"}
 function ladderHtml(res,cur,set){return STEPS.map((s,i)=>{const x=res?res[i]:null,ht=set&&set[i]&&set[i].ht;
-  return '<div class="rung '+rungClass(x)+(i===cur?" now":"")+'"><span class="no">'+(i+1)+'</span><span class="lab">'+(i===4?"Top step":"Step "+(i+1))+' · '+s+(ht?' <span class="tag">HIGHER</span>':'')+'</span><span class="st">'+rungMark(x)+'</span></div>'}).join("")}
+  return '<div class="rung '+rungClass(x)+(i===cur?" now":"")+'"><span class="no">'+(i+1)+'</span><span class="lab">'+(i===4?"Top step":"Step "+(i+1))+' · '+(ht?"Higher":s)+(ht?' <span class="tag">HIGHER</span>':'')+'</span><span class="st">'+rungMark(x)+'</span></div>'}).join("")}
 function mastered(){return store.m.s>=2}
 function drawHome(){drawPlayer();drawClimb();const t=today(),r=dayRec(t),set=makeSet(META.key+"|"+t),n=r?r.res.filter(x=>x).length:0,done=r&&n>=5;
   $("ladder").innerHTML=ladderHtml(r?r.res:null,done?-1:n,set);
@@ -1432,7 +1448,7 @@ function keyHtml(it){const a=it.ans;if(a.type==="mc")return a.options.map((o,i)=
   const ks=["7","8","9","⌫","4","5","6",a.type==="ratio"?":":"/","1","2","3",".","0","−"];
   return ks.map(k=>'<button class="'+(/[0-9]/.test(k)?"":"op")+'" data-k="'+k+'">'+k+'</button>').join("")+'<button class="go" id="checkBtn">Check</button>'}
 function drawQ(){if(CALC_ON)ULGCalc.close();const it=set[pos];tries=0;typed="";answered=false;
-  $("qstep").textContent=(pos===4?"Top step":"Step "+(pos+1))+" of 5 · "+STEPS[pos]+(practice?" · practice":"");
+  $("qstep").textContent=(pos===4?"Top step":"Step "+(pos+1))+" of 5 · "+(it.ht?"Higher":STEPS[pos])+(practice?" · practice":"");
   $("qht").innerHTML=it.ht?'<span class="tag">HIGHER</span>':"";$("qnc").innerHTML=META.calc===false?NC_TAG:"";
   $("dots").innerHTML=res.map((x,i)=>'<i class="'+(x?(x.first?"ok":x.ok?"half":"x"):i===pos?"cur":"")+'"></i>').join("");
   $("qtext").innerHTML=it.q;$("qsvg").innerHTML=it.svg||"";$("pre").textContent=it.pre||(it.ans.type==="money"?"£":"");$("unit").textContent=it.unit||"";
