@@ -172,7 +172,14 @@ footer{border-top:1px solid var(--line);margin-top:30px}
 const API='https://script.google.com/macros/s/AKfycbw2Gg2beVec6MOxPi5zUZQkeXaWUMc1a9ABPMwepEXTpGhhmGZzjScAeXui_Q69Fv4/exec';
 const L='ABCD',C={S:'Sure',U:'Unsure',G:'Guess'};
 const $=id=>document.getElementById(id);
-const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}};
+const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}fit(el);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fit(el))};
+// Long equations never break, so on a narrow phone they ran off the edge of the screen. Shrink only those that do not fit.
+function fit(el){el.querySelectorAll('.katex').forEach(k=>{k.style.fontSize='';
+ let b=k.parentElement;while(b&&b!==el&&getComputedStyle(b).display.startsWith('inline'))b=b.parentElement;
+ const parts=[...k.querySelectorAll('.katex-html>.base')].map(x=>x.getBoundingClientRect());if(!b||!parts.length)return;
+ const s=getComputedStyle(b),room=b.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),need=k.closest('.katex-display')?parts[parts.length-1].right-parts[0].left:Math.max(...parts.map(r=>r.width));
+ if(room>0&&need>room+1.5)k.style.fontSize=parseFloat(getComputedStyle(k).fontSize)*room/need*.98+'px'})}
+let fitW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==fitW){fitW=innerWidth;['q','lists','review'].forEach(x=>fit($(x)))}});
 
 const said=(a,c,g)=>g===false?`You answered ${a}. `:c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
