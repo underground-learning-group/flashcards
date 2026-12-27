@@ -48,6 +48,7 @@ var css=`
 #wsite-content .ulg-shop a.sp-btn,.ulg-shop a.sp-btn{display:inline-block;background:#d4af37;color:#0d1b2a!important;font-weight:700;font-size:14px;padding:11px 18px;border-radius:999px;text-decoration:none!important;white-space:nowrap;box-shadow:0 8px 18px rgba(212,175,55,.3)}
 .ulg-shop .sp-btn.off{background:#e4e7e9;color:#6b6b6b!important;box-shadow:none;pointer-events:none}
 .ulg-shop .sp-note{font-size:13px;color:#6b6b6b;text-align:center;margin:-18px 0 30px}
+.ulg-shop .sp-note.sp-codes{font-size:14px;color:#484848;text-align:left;margin:-6px 0 14px}
 @media(max-width:1000px){.ulg-shop .sp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.ulg-shop .sp-cards{grid-template-columns:1fr}.ulg-shop .sp-two{grid-template-columns:1fr}}`;
 var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -102,16 +103,14 @@ function render(){
  if(S.subject!=='science'||S.board!=='EdexcelIG')h+='<div class="sp-step"><div class="sp-lab">Tier</div>'+chips('tier',tiers())+'</div>';
  if(S.subject==='maths'){
   var mb=(CAT.mathsBundles||[]).filter(function(b){return b.tier===S.tier});
-  if(mb.length){h+='<h3 class="sp-group">Save with a bundle</h3><div class="sp-bundles">'+mb.map(function(b){return bundle(b,true)}).join('')+'</div>';
-   h+='<p class="sp-note">Bundles are already discounted, so discount codes work on single tests only.</p>';}
+  if(mb.length){h+='<h3 class="sp-group">Save with a bundle</h3><p class="sp-note sp-codes">Bundles are already discounted, so discount codes work on single tests only.</p><div class="sp-bundles">'+mb.map(function(b){return bundle(b,true)}).join('')+'</div>';}
   h+='<h3 class="sp-group">GCSE Maths '+E(S.tier)+'</h3><div class="sp-cards">'+CAT.maths.filter(function(t){return t.tier===S.tier}).map(function(t){return card(t,'Maths '+t.tier)}).join('')+'</div>';
  }else{
   var ts=sci.tests.filter(function(t){return BD(t)===S.board&&t.course===S.course&&t.tier===S.tier});
   var bs=sci.bundles.filter(function(b){return BD(b)===S.board&&b.tier===S.tier&&(S.course==='Combined'||S.course==='Double'?b.course===S.course:(b.course===S.course||b.course==='Separate'))});
   bs.sort(function(a,b){return b.count-a.count});
   if(S.course!=='Combined')bs.sort(function(a,b){return a.course==='Separate'?1:-1});
-  if(bs.length)h+='<h3 class="sp-group">Save with a bundle</h3><div class="sp-bundles">'+bs.map(function(b,k){return bundle(b,S.course==='Combined'||S.course==='Double'?k===0:b.course==='Separate')}).join('')+'</div>';
-  if(bs.length)h+='<p class="sp-note">Bundles are already discounted, so discount codes work on single tests only.</p>';
+  if(bs.length)h+='<h3 class="sp-group">Save with a bundle</h3><p class="sp-note sp-codes">Bundles are already discounted, so discount codes work on single tests only.</p><div class="sp-bundles">'+bs.map(function(b,k){return bundle(b,S.course==='Combined'||S.course==='Double'?k===0:b.course==='Separate')}).join('')+'</div>';
   // Edexcel Combined numbers its six papers 1-6 (Biology 1+2, Chemistry 3+4, Physics 5+6): group the first and second paper of each science
   var half=function(t){return S.board==='Edexcel'&&S.course==='Combined'?(+t.paper%2?'1':'2'):t.paper};
   var GH=S.board==='Edexcel'&&S.course==='Combined'?{'1':'Papers 1, 3 and 5 topics','2':'Papers 2, 4 and 6 topics'}:{'1':'Paper 1 topics','2':'Paper 2 topics'};
