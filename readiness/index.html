@@ -42,8 +42,8 @@ header .note{color:var(--onf);opacity:.75}
 .qn{font-family:Outfit,sans-serif;font-size:15px;color:var(--mute)}
 .qt{font-size:19px;margin:.3em 0 .8em}
 .qfig{margin:.4em 0 .8em;padding:12px;background:#fff;border:1px solid var(--line);border-radius:10px;text-align:center}.qfig img{display:block;margin:0 auto;max-width:100%;height:auto}
-.qt table.dt{border-collapse:collapse;margin:.6em 0;font-size:17px}.qt .dt td,.qt .dt th{border:1px solid var(--line);padding:5px 12px;text-align:center}.qt .dt th{background:rgba(127,127,127,.1);font-weight:600}
-@media(max-width:520px){.qt table.dt{display:block;overflow-x:auto;max-width:100%}.qt .dt td,.qt .dt th{padding:4px 6px;font-size:15px}}
+.qt table.dt{border-collapse:collapse;margin:.6em 0;font-size:17px}.qt .dt td,.qt .dt th{border:1px solid var(--line);padding:5px 12px;text-align:center}.qt .dt th{background:rgba(127,127,127,.1);font-weight:600}@media(min-width:351px){.qt .dt th .katex{white-space:nowrap}}.fm{font-family:Georgia,"Times New Roman",serif}
+@media(max-width:520px){.qt table.dt{display:block;overflow-x:auto;max-width:100%}.qt .dt td,.qt .dt th{padding:4px 6px;font-size:15px}.qt .dt th .katex{font-size:1em}.qt .dt th .mrel+.mspace{margin-right:.1em!important}.qt .dt:has(th .katex) td,.qt .dt:has(th .katex) th{padding:4px}}
 .part{margin-top:18px}
 .plab{font-weight:600;margin-bottom:6px}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
@@ -193,6 +193,8 @@ let fitW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==fitW){fitW=in
 
 const said=(a,c,g)=>g===false?`You answered ${a}. `:c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// skill headings are plain text: raise the 3 in dm3, and set F = BIl in serif italics so the I and the l look different
+const sk=t=>esc(t).replace(/\bdm3\b/g,'dm&sup3;').replace(/F = BIl\b/g,'<i class="fm">F = BIl</i>');
 // Typed answers: the server's own Num.gs is embedded below (R12B-05), so the page and the server can never
 // disagree about what is readable. numMsg returns '' for blank or readable, else a message.
 const NUMRX=null; // v3 kept a copy of the grammar here; v3.1 uses Num.gs itself
@@ -493,7 +495,7 @@ $('rev').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
 function fig(q){return q&&q.g&&typeof q.g.svg==='string'?`<figure class="qfig"><img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(q.g.svg)}" alt="${esc(q.g.alt||'Diagram')}"></figure>`:''}
 function render(){
  const q=T.Q[i],a=A[i],N=T.Q.length;
- let h=`<div class="qn">Question ${i+1} &middot; ${esc(T.U[q.u])}</div>${fig(q)}<div class="qt">${q.t}</div>`;
+ let h=`<div class="qn">Question ${i+1} &middot; ${sk(T.U[q.u])}</div>${fig(q)}<div class="qt">${q.t}</div>`;
  q.p.forEach((p,j)=>{
   h+=`<div class="part">${p.l?`<div class="plab">${p.l}</div>`:''}`;
   if(p.k=='m')h+=`<div class="opts">${p.o.map((o,k)=>`<button class="opt" data-j="${j}" data-k="${k}" aria-pressed="${a.v[j]===k}"><span class="l">${L[k]}</span><span>${o}</span></button>`).join('')}</div>`;
@@ -541,16 +543,16 @@ function show(r,dl){
  $('verdict').textContent=r.verdict;$('vline').textContent=r.line;
  $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].concat(r.omitted?[[r.omitted,'not answered']]:[]).map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
  const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
- $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${esc(s.name)}</h3><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}${s.note?`<br>${esc(s.note)}`:''}</p></div>`).join('');
- const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${esc(x.skill)}<small>${x.ans!==null&&x.ans!==undefined?said(esc(x.ans)+(x.ansText?' ('+x.ansText+')':''),x.conf,x.given):''}${x.why}</small></li>`;
+ $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${sk(s.name)}</h3><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}${s.note?`<br>${esc(s.note)}`:''}</p></div>`).join('');
+ const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${sk(x.skill)}<small>${x.ans!==null&&x.ans!==undefined?said(esc(x.ans)+(x.ansText?' ('+x.ansText+')':''),x.conf,x.given):''}${x.why}</small></li>`;
  let h='<h2>Fix these first</h2><p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p><ul class="fix">'+(r.fixFirst.map(li).join('')||'<li>None. Every answer you were sure of was right.</li>')+'</ul>';
  h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
  if(r.notAnswered&&r.notAnswered.length){const by={};r.notAnswered.forEach(x=>{(by[x.skill]=by[x.skill]||[]).push(x.q+(x.step?' (step '+x.step+')':''))});h+='<h2>Not answered</h2><p>These were left blank. They score 0 but are not counted as mistakes.</p><ul class="fix u">'+Object.keys(by).map(k=>`<li><b>${esc(k)}</b><small>Question${by[k].length>1?'s':''} ${by[k].join(', ')}</small></li>`).join('')+'</ul>'}
- h+='<h2>Right, but not secure</h2><p>You got these right but didn\'t mark them sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${esc(x.skill)}<small>Right, but ${x.given===false?`you didn't say how sure you were`:`you marked it as ${x.conf==='Guess'?'a guess':x.conf.toLowerCase()}`}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
+ h+='<h2>Right, but not secure</h2><p>You got these right but didn\'t mark them sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${sk(x.skill)}<small>Right, but ${x.given===false?`you didn't say how sure you were`:`you marked it as ${x.conf==='Guess'?'a guess':x.conf.toLowerCase()}`}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
  $('lists').innerHTML=h;math($('lists'));
- $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${esc(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>${dl&&dl.student==='SENT'?`Your ${esc(p.sheet)} for this skill is attached to your report email.`:`Recommended: the ${esc(p.sheet)} for this skill.`}</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${esc(s)}</li>`).join('');
- $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${esc(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
- $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${esc(x.skill)}${T&&T.Q&&T.Q[x.q-1]?fig(T.Q[x.q-1]):''}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}${p.expl?'<br>How to do it: '+p.expl:(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
+ $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${sk(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>${dl&&dl.student==='SENT'?`Your ${sk(p.sheet)} for this skill is attached to your report email.`:`Recommended: the ${sk(p.sheet)} for this skill.`}</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${sk(s)}</li>`).join('');
+ $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${sk(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
+ $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${sk(x.skill)}${T&&T.Q&&T.Q[x.q-1]?fig(T.Q[x.q-1]):''}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}${p.expl?'<br>How to do it: '+p.expl:(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
  $('rback').innerHTML=backLink();
  $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
