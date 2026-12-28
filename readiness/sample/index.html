@@ -12,7 +12,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
-.katex{font-size:1.08em}.opt .katex{font-size:1.12em}.qt .katex-display{margin:.5em 0;text-align:left}.qt .katex-display>.katex{text-align:left}
+.katex.one{white-space:nowrap}.katex.one wbr{display:none}.katex{font-size:1.08em}.opt .katex{font-size:1.12em}.qt .katex-display{margin:.5em 0;text-align:left}.qt .katex-display>.katex{text-align:left}
 
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0b1520);--ink:light-dark(#0D1B2A,#e9eef4);--mute:light-dark(#51627a,#9fb0c2);
@@ -177,7 +177,11 @@ footer{border-top:1px solid var(--line);margin-top:30px}
 const API='https://script.google.com/macros/s/AKfycbw2Gg2beVec6MOxPi5zUZQkeXaWUMc1a9ABPMwepEXTpGhhmGZzjScAeXui_Q69Fv4/exec';
 const L='ABCD',C={S:'Sure',U:'Unsure',G:'Guess'};
 const $=id=>document.getElementById(id);
-const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}};
+const math=el=>{try{window.renderMathInElement&&renderMathInElement(el,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}catch(e){}el.querySelectorAll('.katex').forEach(k=>{let b=k.parentElement;while(b!==el&&getComputedStyle(b).display.startsWith('inline'))b=b.parentElement;const s=getComputedStyle(b);whole(k,b.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),12)})};
+addEventListener('resize',()=>math($('lists')));
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>math($('lists')));
+// An equation that fits on one line is kept whole. A longer one can still break at an equals or plus sign.
+function whole(k,room,tail){const w=[...k.querySelectorAll('.katex-html>.base')].reduce((t,x)=>t+x.getBoundingClientRect().width,0);k.classList.toggle('one',!k.closest('.katex-display')&&w>0&&w+tail<=room)}
 
 const said=(a,c)=>c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 // The note about a slip already works out the right answer, so the worked method is left out. Same rule as the report email.
@@ -579,6 +583,6 @@ $('title').textContent='Higher Algebra 1 Readiness Test';$('sub').textContent='S
 show(SAMPLE,{student:'SENT',message:'Your report has been emailed to the address used at checkout.'});
 }
 </script>
-<script>window.addEventListener('load',()=>{const q=document.getElementById('q');if(q&&window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})})</script>
+<script>window.addEventListener('load',()=>{const q=document.getElementById('q');if(q&&window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:'\\[',right:'\\]',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false});dispatchEvent(new Event('resize'))})</script>
 </body>
 </html>

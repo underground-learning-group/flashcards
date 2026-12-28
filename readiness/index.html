@@ -11,7 +11,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <style>
-.katex{font-size:1.08em}.opt .katex{font-size:1.12em}.qt .katex-display{margin:.5em 0;text-align:left}.qt .katex-display>.katex{text-align:left}.nb{white-space:nowrap}
+.katex{font-size:1.08em}.opt .katex{font-size:1.12em}.qt .katex-display{margin:.5em 0;text-align:left}.qt .katex-display>.katex{text-align:left}.nb{white-space:nowrap}.katex.one{white-space:nowrap}.katex.one wbr{display:none}
 
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0b1520);--ink:light-dark(#0D1B2A,#e9eef4);--mute:light-dark(#51627a,#9fb0c2);
@@ -199,14 +199,19 @@ function keep(el){const w=document.createTreeWalker(el,4),T=[];while(w.nextNode(
   const p=n.previousSibling,k=p&&p.nodeType===1&&(p.matches('.katex')?p:p.querySelector('.katex')),x=k&&k.textContent===p.textContent&&!k.closest('.katex-display')&&TAIL.exec(t)[0];
   if(x){const s=document.createElement('span');s.className='nb';if(x.length<t.length)n.splitText(x.length);n.data=x.replace(/^ /,'\u00a0');p.replaceWith(s);s.append(p,n);
    s.querySelectorAll('.katex-html>.base+.base').forEach(b=>b.before(document.createElement('wbr')))}})}
+// An equation that fits on one line is kept whole. A longer one can still break at an equals or plus sign.
+function whole(k,room,tail){const w=[...k.querySelectorAll('.katex-html>.base')].reduce((t,x)=>t+x.getBoundingClientRect().width,0);k.classList.toggle('one',!k.closest('.katex-display')&&w>0&&w+tail<=room)}
 // Long equations never break, so on a narrow phone they ran off the edge of the screen. Shrink only those that do not fit.
 function fit(el){el.querySelectorAll('.katex').forEach(k=>{k.style.fontSize='';
  let b=k.parentElement;while(b&&b!==el&&getComputedStyle(b).display.startsWith('inline'))b=b.parentElement;
  const parts=[...k.querySelectorAll('.katex-html>.base')].map(x=>x.getBoundingClientRect());if(!b||!parts.length)return;
  const s=getComputedStyle(b),room=b.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),nb=k.closest('.nb'),g=document.createRange();let tail=0;if(nb){g.selectNode(nb.lastChild);tail=g.getBoundingClientRect().width}
+ whole(k,room,tail);
  const need=k.closest('.katex-display')?parts[parts.length-1].right-parts[0].left:Math.max(...parts.map((r,i)=>r.width+(i==parts.length-1?tail:0)));
  if(room>0&&need>room+1.5)k.style.fontSize=parseFloat(getComputedStyle(k).fontSize)*room/need*.98+'px'})}
 let fitW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==fitW){fitW=innerWidth;['q','lists'].forEach(x=>fit($(x)))}});
+// The equation font can arrive after the first measure, and it changes the widths.
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>['q','lists'].forEach(x=>fit($(x))));
 
 const said=(a,c,g)=>g===false?`You answered ${a}. `:c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -589,7 +594,7 @@ function show(r,dl){
  $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${sk(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>${dl&&dl.student==='SENT'?`Your ${sk(p.sheet)} for this skill is attached to your report email.`:`Recommended: the ${sk(p.sheet)} for this skill.`}</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${sk(s)}</li>`).join('');
  $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${sk(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
  $('rback').innerHTML=backLink();
- document.body.classList.remove('taking','slim');$('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
+ document.body.classList.remove('taking','slim');$('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';fit($('lists'));window.scrollTo(0,0);
 }
 // The marking service sometimes never answers a request. Ask up to 3 times (after 15 and 30 seconds, or 2 seconds after
 // one fails) and use the first good answer; opening a test twice is safe, the server keeps one copy. Stop at 50 seconds.
