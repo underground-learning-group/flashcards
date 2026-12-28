@@ -546,8 +546,9 @@ async function submit(){
  if(bad.length){i=bad[0];review=true;save();render();window.scrollTo(0,0);alertBox(`We can't read your answer to question${bad.length>1?'s':''} ${bad.map(k=>k+1).join(', ')}. Please fix ${bad.length>1?'them':'it'} (or clear ${bad.length>1?'them':'it'}) before finishing.`);return}
  $('rev').innerHTML='';b.disabled=true;b.textContent='Marking...';
  try{
-  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,test,answers:A,r:R})});
-  const d=await r.json();
+  const c=new AbortController(),tm=setTimeout(()=>c.abort(),90000); // no answer in 90 seconds: offer "Try again" (a finished test is never marked twice)
+  const r=await fetch(API,{method:'POST',signal:c.signal,headers:{'Content-Type':'text/plain'},body:JSON.stringify({order,test,answers:A,r:R})});
+  const d=await r.json();clearTimeout(tm);
   if(d.bundle)inBundle=true;
   if(d.report){show(d.report,d.delivery);try{localStorage.removeItem(KEY)}catch(e){}return}
   if(d.code==='STALE_COPY')return stale(d.error);
@@ -574,10 +575,20 @@ function show(r,dl){
  $('rback').innerHTML=backLink();
  document.body.classList.remove('taking','slim');$('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
+// The marking service sometimes never answers a request. Ask up to 3 times (after 15 and 30 seconds, or 2 seconds after
+// one fails) and use the first good answer; opening a test twice is safe, the server keeps one copy. Stop at 50 seconds.
+function getTest(url){return new Promise((ok,no)=>{
+ const ctl=[],ts=[];let asked=0,open=0,over=false,busy=null;
+ const end=(f,v)=>{if(over)return;over=true;ts.forEach(clearTimeout);f(v);ctl.forEach(c=>c.abort())};
+ const failed=e=>{open--;if(over)return;if(asked<3)ts.push(setTimeout(ask,2000));else if(!open)busy?end(ok,busy):end(no,e)};
+ const ask=()=>{if(over||asked>=3)return;asked++;open++;const c=new AbortController();ctl.push(c);
+  fetch(url,{signal:c.signal}).then(x=>x.json()).then(d=>{if(d&&d.code==='SERVER'){busy=d;throw new Error('SERVER')}end(ok,d)}).catch(failed)};
+ ts.push(setTimeout(()=>{$('msg').textContent='Still loading. This is taking longer than usual...'},10000),setTimeout(ask,15000),setTimeout(ask,30000),
+  setTimeout(()=>end(no,new Error('timeout')),50000));ask()})}
 async function start(){
  if(!/^cs_(test|live)_[A-Za-z0-9]+$/.test(order))return fail('Please open this test from the link in your order confirmation.');
  try{
-  const r=await fetch(API+'?order='+encodeURIComponent(order)+(test?'&test='+encodeURIComponent(test):''));const d=await r.json();
+  const d=await getTest(API+'?order='+encodeURIComponent(order)+(test?'&test='+encodeURIComponent(test):''));
   if(d.bundle)inBundle=true;
   if(d.done&&d.report){$('title').textContent=d.report.title+' Readiness Test';$('sub').textContent='You have finished this test. Here is your report.';return show(d.report,d.delivery)}
   if(d.error)return fail(d.error);
@@ -590,7 +601,7 @@ async function start(){
   R=d.progress&&d.progress.r||null;
   A=s&&s.A&&s.A.length==T.Q.length?s.A:T.Q.map(q=>({v:q.p.map(()=>null),c:null}));i=s?Math.min(s.i||0,T.Q.length-1):0;
   $('loading').style.display='none';$('test').style.display='block';render();
- }catch(e){fail('We could not load your test. Check your connection and refresh the page.')}
+ }catch(e){fail('We could not load your test. Your order and any saved answers are safe. Check your connection, then try again.');$('msg').insertAdjacentHTML('afterend','<button class="btn go" id="again">Try again</button>');$('again').onclick=()=>location.reload()}
 }
 start();
 }
