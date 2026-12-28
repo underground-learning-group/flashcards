@@ -122,6 +122,23 @@ footer{border-top:1px solid var(--line);margin-top:30px}
 .mt .pp{font-size:13px;color:var(--mute);font-weight:600;margin:12px 0 6px}
 .backl{display:inline-block;margin-top:14px;padding:10px 18px;min-height:44px;border-radius:22px;border:2px solid var(--ink);font-weight:600;color:inherit;text-decoration:none;background:var(--bg)}.backl:hover,.backl:focus-visible{background:var(--ink);color:var(--bg)}
 .msg{font-size:18px}
+/* phones: a compact header on question 1, then one slim line, so the Sure / Unsure / Guess buttons stay in view */
+@media(max-width:640px),(max-height:500px){
+body.taking header{padding-block:12px}
+body.taking .brand{margin-bottom:8px;font-size:12px}body.taking .brand svg{width:24px;height:24px}
+body.taking header h1{font-size:22px;line-height:1.15}
+body.taking header p{font-size:14px;line-height:1.4;margin-top:.4em}
+body.taking #test{padding-top:12px}
+body.taking .card{margin-top:10px;padding:14px 16px}
+body.taking .qt{font-size:18px}body.taking .opts{gap:8px}body.taking .opt{min-height:46px;padding:7px 12px}body.taking .nav{padding-top:7px;padding-bottom:calc(7px + env(safe-area-inset-bottom))}
+body.taking .conf{margin-top:14px;padding-top:10px}body.taking .conf span{flex:1 0 100%;margin:0;line-height:1.3}body.taking .conf button{flex:1;padding-inline:8px}
+body.slim header{padding-block:8px;border-bottom-width:3px}
+body.slim header .wrap{display:flex;align-items:center;gap:10px}
+body.slim .brand{margin:0;gap:0;font-size:0;letter-spacing:0}
+body.slim header h1{flex:1;font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.slim #title .rt,body.slim #sub{display:none}
+body.slim #topback .backl{margin:0;padding:4px 0;min-height:0;border:0;background:none;color:inherit;font-size:13px;text-decoration:underline;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -505,6 +522,7 @@ function render(){
  if(q.p.some(p=>p.k!='m'&&!formLine(p)))h+='<p class="form">Type a number. Decimals, negatives and fractions like 3/4 or 1 1/2 are fine.</p>';
  h+=`<div class="conf"><span>How sure are you?</span>${Object.keys(C).map(c=>`<button data-c="${c}" aria-pressed="${a.c===c}">${C[c]}</button>`).join('')}</div>`;
  $('q').innerHTML=h;math($('q'));$('pos').textContent=`Question ${i+1} of ${N}`;counts();
+ document.body.classList.add('taking');document.body.classList.toggle('slim',i>0);
  $('back').disabled=i==0;updNext();
 }
 $('q').addEventListener('click',e=>{const o=e.target.closest('.opt'),c=e.target.closest('[data-c]');if(o){A[i].v[+o.dataset.j]=+o.dataset.k;save();render()}if(c){A[i].c=c.dataset.c;save();render();autoNext()}});
@@ -554,7 +572,7 @@ function show(r,dl){
  $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${sk(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
  $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${sk(x.skill)}${T&&T.Q&&T.Q[x.q-1]?fig(T.Q[x.q-1]):''}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}${p.expl?'<br>How to do it: '+p.expl:(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
  $('rback').innerHTML=backLink();
- $('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
+ document.body.classList.remove('taking','slim');$('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
 async function start(){
  if(!/^cs_(test|live)_[A-Za-z0-9]+$/.test(order))return fail('Please open this test from the link in your order confirmation.');
@@ -564,7 +582,7 @@ async function start(){
   if(d.done&&d.report){$('title').textContent=d.report.title+' Readiness Test';$('sub').textContent='You have finished this test. Here is your report.';return show(d.report,d.delivery)}
   if(d.error)return fail(d.error);
   if(d.bundle&&d.bundle.tests)return myTests(d.bundle);
-  T=d.test;$('title').textContent=T.title+' Readiness Test';$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(d.closesText&&!inBundle?` Please finish by ${d.closesText}.`:'');if(inBundle){const o=document.getElementById('topback');if(o)o.remove();$('sub').insertAdjacentHTML('afterend','<div id="topback">'+backLink()+'</div>')}
+  T=d.test;$('title').textContent=T.title;$('title').insertAdjacentHTML('beforeend','<span class="rt"> Readiness Test</span>');$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(d.closesText&&!inBundle?` Please finish by ${d.closesText}.`:'');if(inBundle){const o=document.getElementById('topback');if(o)o.remove();$('sub').insertAdjacentHTML('afterend','<div id="topback">'+backLink()+'</div>')}
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   const n=x=>x&&x.A?x.A.filter(a=>a&&a.v&&a.v.some(v=>v!==null&&v!=='')).length:-1;
   if(d.progress&&d.progress.r&&(!s||s.r!==d.progress.r))s=d.progress; // v3.7.5: reopened by the owner, the server's answers win
