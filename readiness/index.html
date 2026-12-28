@@ -61,6 +61,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bad{font-size:14px;color:var(--r);margin:4px 0 0;font-weight:600}
 .num input[aria-invalid=true]{border-color:var(--r)}
 .rv{background:var(--card);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+.rv.rvf{border-left:4px solid var(--r)}.rv.rvo{border-left:4px solid var(--a)}.rv.rvf,.rv.rvo{border-radius:0 10px 10px 0}
 .rv .qt{font-size:16px;margin:4px 0 8px}
 .rv p{margin:4px 0;font-size:15px}
 .dl{border-left:4px solid var(--a);padding:8px 12px;background:var(--card);border-radius:0 10px 10px 0}
@@ -178,7 +179,6 @@ body.slim #topback .backl{margin:0;padding:4px 0;min-height:0;border:0;backgroun
     <h2>Next steps</h2>
     <ol class="steps" id="steps"></ol>
     <div class="good" id="close"></div>
-    <div id="review"></div>
     <p class="note" id="dlv"></p>
     <p id="rback"></p>
   </div>
@@ -206,11 +206,16 @@ function fit(el){el.querySelectorAll('.katex').forEach(k=>{k.style.fontSize='';
  const s=getComputedStyle(b),room=b.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),nb=k.closest('.nb'),g=document.createRange();let tail=0;if(nb){g.selectNode(nb.lastChild);tail=g.getBoundingClientRect().width}
  const need=k.closest('.katex-display')?parts[parts.length-1].right-parts[0].left:Math.max(...parts.map((r,i)=>r.width+(i==parts.length-1?tail:0)));
  if(room>0&&need>room+1.5)k.style.fontSize=parseFloat(getComputedStyle(k).fontSize)*room/need*.98+'px'})}
-let fitW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==fitW){fitW=innerWidth;['q','lists','review'].forEach(x=>fit($(x)))}});
+let fitW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==fitW){fitW=innerWidth;['q','lists'].forEach(x=>fit($(x)))}});
 
 const said=(a,c,g)=>g===false?`You answered ${a}. `:c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // skill headings are plain text: raise the 3 in dm3, and set F = BIl in serif italics so the I and the l look different
+// The note about a slip already works out the right answer, so the worked method is left out. Same rule as the report email.
+function saysAnswer(why, right) {
+    var v = String(right).split(' ')[0], t = String(why).replace(/<[^>]+>/g, '').replace(/&[^;\s]{1,8};/g, ' ').replace(/(\d) (?=\d{3}(?!\d))/g, '$1');
+    return /\d/.test(v) && new RegExp('=\\s*' + v.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '(?![\\d\\/]|\\.\\d)[^=]*$').test(t);
+  }
 const sk=t=>esc(t).replace(/\bdm3\b/g,'dm&sup3;').replace(/F = BIl\b/g,'<i class="fm">F = BIl</i>');
 // Typed answers: the server's own Num.gs is embedded below (R12B-05), so the page and the server can never
 // disagree about what is readable. numMsg returns '' for blank or readable, else a message.
@@ -564,14 +569,25 @@ function show(r,dl){
  const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
  $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${sk(s.name)}</h3><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}${s.note?`<br>${esc(s.note)}`:''}</p></div>`).join('');
  const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${sk(x.skill)}<small>${x.ans!==null&&x.ans!==undefined?said(esc(x.ans)+(x.ansText?' ('+x.ansText+')':''),x.conf,x.given):''}${x.why}</small></li>`;
- let h='<h2>Fix these first</h2><p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p><ul class="fix">'+(r.fixFirst.map(li).join('')||'<li>None. Every answer you were sure of was right.</li>')+'</ul>';
+ // Each wrong or blank answer is explained once, beside its question (same layout and rules as the report email).
+ const full=!!(r.review&&r.review.length),by1={},first={};r.fixFirst.concat(r.other).forEach(x=>{by1[x.q+'.'+(x.step||1)]=x});r.fixFirst.forEach(x=>{first[x.q]=1});
+ const part=(x,p,j)=>{const k=by1[x.q+'.'+(j+1)],yours=p.yours===null?'':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):'"'+p.yours+'"');
+  return `<p>${p.label?p.label+'<br>':''}${p.yours===null?'Not answered.':p.st==='correct'?`You answered ${yours} &#10003; right.`:said(yours,k&&k.conf,k?k.given:false)}${p.st==='correct'?'':`<br>Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>${/\.$/.test(p.correct)?'':'.'}${p.why?'<br>'+p.why:''}${p.expl?(p.why&&saysAnswer(p.why,p.correct)?'':'<br>How to do it: '+p.expl):(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`};
+ const card=(x,c)=>`<div class="rv ${c}"><b>Question ${x.q}</b> &middot; ${sk(x.skill)}${T&&T.Q&&T.Q[x.q-1]?fig(T.Q[x.q-1]):''}<div class="qt">${x.stem}</div>${x.parts.map((p,j)=>part(x,p,j)).join('')}</div>`;
+ let h='<h2>Fix these first</h2>';
+ if(!r.fixFirst.length)h+='<ul class="fix u"><li>None. Every answer you were sure of was right.</li></ul>';
+ else h+='<p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p>'+(full?r.review.filter(x=>first[x.q]).map(x=>card(x,'rvf')).join(''):'<ul class="fix">'+r.fixFirst.map(li).join('')+'</ul>');
+ if(full){const wrong=x=>x.parts.some(p=>p.st==='wrong'),oth=r.review.filter(x=>!first[x.q]&&wrong(x)),blank=r.review.filter(x=>!first[x.q]&&!wrong(x));
+  if(oth.length)h+='<h2>Other answers to go over</h2>'+oth.map(x=>card(x,'rvo')).join('');
+  if(blank.length)h+='<h2>Not answered</h2><p>These were left blank. They score 0 but are not counted as mistakes.</p>'+blank.map(x=>card(x,'')).join('')}
+ else{
  h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
  if(r.notAnswered&&r.notAnswered.length){const by={};r.notAnswered.forEach(x=>{(by[x.skill]=by[x.skill]||[]).push(x.q+(x.step?' (step '+x.step+')':''))});h+='<h2>Not answered</h2><p>These were left blank. They score 0 but are not counted as mistakes.</p><ul class="fix u">'+Object.keys(by).map(k=>`<li><b>${esc(k)}</b><small>Question${by[k].length>1?'s':''} ${by[k].join(', ')}</small></li>`).join('')+'</ul>'}
+ }
  h+='<h2>Right, but not secure</h2><p>You got these right but didn\'t mark them sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${sk(x.skill)}<small>Right, but ${x.given===false?`you didn't say how sure you were`:`you marked it as ${x.conf==='Guess'?'a guess':x.conf.toLowerCase()}`}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
  $('lists').innerHTML=h;math($('lists'));
  $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${sk(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>${dl&&dl.student==='SENT'?`Your ${sk(p.sheet)} for this skill is attached to your report email.`:`Recommended: the ${sk(p.sheet)} for this skill.`}</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${sk(s)}</li>`).join('');
  $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${sk(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
- $('review').innerHTML=r.review&&r.review.length?'<h2>Question by question</h2><p>Every question you did not get fully right, with the right answer.</p>'+r.review.map(x=>`<div class="rv"><b>Question ${x.q}</b> &middot; ${sk(x.skill)}${T&&T.Q&&T.Q[x.q-1]?fig(T.Q[x.q-1]):''}<div class="qt">${x.stem}</div>${x.parts.map(p=>`<p>${p.label?p.label+' ':''}Your answer: ${p.yours===null?'<i>not answered</i>':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):p.yours)}${p.st==='correct'?' &#10003; right.':`. Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>.${p.why?' '+p.why:''}${p.expl?'<br>How to do it: '+p.expl:(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`).join('')}</div>`).join(''):'';math($('review'));
  $('rback').innerHTML=backLink();
  document.body.classList.remove('taking','slim');$('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
