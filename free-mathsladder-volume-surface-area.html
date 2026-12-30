@@ -202,6 +202,7 @@ function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,tru
 function cf(n,v){return n===1?v:n===-1?"−"+v:fmt(n)+v}               // a coefficient and its letter: cf(1,"x") = x, cf(-1,"x") = −x, cf(3,"x") = 3x
 function plus(n,v){v=v||"";const a=Math.abs(n);return a<1e-12?"":(n<0?" − ":" + ")+(v?cf(a,v):fmt(a))}   // the next term: plus(-3) = " − 3", plus(1,"x") = " + x", plus(0) = ""
 // a long decimal cut (not rounded) after k places with "…", so 7.5498 shows as 7.549…; exact values print whole
+function ap(x,dp){return Math.abs(rnd(x,dp)-x)<1e-9?" = ":" ≈ "}   // = for an exact value, ≈ for a rounded one (30 Dec 2026)
 function dots(x,k){const p=Math.pow(10,k);return Math.abs(rnd(x,k)-x)<1e-9?fmt(rnd(x,k)):(x<0?"−":"")+fmt(Math.floor(Math.abs(x)*p)/p,k,true)+"…"}
 function eqn(t){return '<span class="eq'+(String(t).replace(/<[^>]+>/g,"").replace(/&\w+;/g,"x").length>34?' lg':'')+'">'+t+'<\/span>'}          // an equation or worked line kept on one line
 // ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
@@ -375,13 +376,13 @@ const TOPIC={rungs:[
  function(R){const d=2*R.int(2,8),h=R.int(3,15),r=d/2,V=PI*r*r*h;
   return {q:"A tin is a cylinder with diameter "+d+" cm and height "+h+" cm.<br>Work out its volume. Give your answer to 1 decimal place.",svg:dgCylinder("d = "+d+" cm",h+" cm"),ans:{type:"num",v:V,dp:1},unit:"cm³",
     traps:[{v:PI*d*d*h,m:"Halve the diameter to get the radius: "+eqn("r = "+r+" cm")+"."},{v:PI*d*h,m:"Use πr²h with r = "+r+"."}],
-    method:["Radius: "+eqn(d+" ÷ 2 = "+r+" cm"),"Volume: "+eqn("π × "+r+"² × "+h+" = "+fmt(V,1)+" cm³")]}}
+    method:["Radius: "+eqn(d+" ÷ 2 = "+r+" cm"),"Volume: "+eqn("π × "+r+"² × "+h+""+ap(V,1)+fmt(V,1)+" cm³")]}}
 ],
 // ---- rung 4: Higher early - surface area of cylinders, spheres
 [function(R){const r=R.int(2,9),h=R.int(3,15),S=2*PI*r*r+2*PI*r*h;
   return {q:"A closed cylinder has radius "+r+" cm and height "+h+" cm.<br>Work out its total surface area. Give your answer to 1 decimal place.",svg:dgCylinder(r+" cm",h+" cm"),ans:{type:"num",v:S,dp:1},unit:"cm²",
     traps:[{v:2*PI*r*h,m:"That's only the curved surface. Add the two circles: "+eqn("2πr²")+"."},{v:PI*r*r+2*PI*r*h,m:"A closed cylinder has <b>two<\/b> circular ends."},{v:PI*r*r*h,m:"That's the volume."}],
-    method:["Curved surface: "+eqn("2π × "+r+" × "+h+" = "+fmt(2*PI*r*h,2)),"Two ends: "+eqn("2 × π × "+r+"² = "+fmt(2*PI*r*r,2)),"Total: "+eqn(fmt(S,1)+" cm²")]}},
+    method:["Curved surface: "+eqn("2π × "+r+" × "+h+""+ap(2*PI*r*h,2)+fmt(2*PI*r*h,2)),"Two ends: "+eqn("2 × π × "+r+"²"+ap(2*PI*r*r,2)+fmt(2*PI*r*r,2)),"Total: "+eqn(fmt(S,1)+" cm²")]}},
  function(R){const r=R.int(2,12),V=4/3*PI*r*r*r;
   return {q:"A sphere has radius "+r+" cm.<br>Work out its volume. Give your answer to 1 decimal place. (Volume of a sphere = "+eqn("⁴⁄₃πr³")+")",ans:{type:"num",v:V,dp:1},unit:"cm³",
     traps:[{v:4*PI*r*r,m:"That's the surface area (4πr²)."},{v:4/3*PI*r*r,m:"Cube the radius: r³."},{v:4*PI*r*r*r,m:"Multiply by ⁴⁄₃, not by 4."}],
@@ -391,11 +392,11 @@ const TOPIC={rungs:[
 [function(R){const t=R.pick([[3,4,5],[5,12,13],[6,8,10],[8,15,17],[9,12,15]]),r=t[0],h=t[1],l=t[2],V=PI*r*r*h/3;
   return {q:"A cone has base radius "+r+" cm and slant height "+l+" cm.<br>Work out its volume. Give your answer to 1 decimal place. (Volume of a cone = "+eqn("⅓πr²h")+")",svg:dgCone(r+" cm",l+" cm"),ans:{type:"num",v:V,dp:1},unit:"cm³",ht:true,
     traps:[{v:PI*r*r*l/3,m:"Use the <b>vertical<\/b> height, not the slant height. Pythagoras: "+eqn("h = √("+l+"² "+M+" "+r+"²) = "+h)+"."},{v:PI*r*r*h,m:"Don't forget the ⅓."},{v:PI*r*l,m:"That's the curved surface area."}],
-    method:["Height: "+eqn("√("+l+"² "+M+" "+r+"²) = "+h+" cm"),"Volume: "+eqn("⅓ × π × "+r+"² × "+h+" = "+fmt(V,1)+" cm³")]}},
+    method:["Height: "+eqn("√("+l+"² "+M+" "+r+"²) = "+h+" cm"),"Volume: "+eqn("⅓ × π × "+r+"² × "+h+""+ap(V,1)+fmt(V,1)+" cm³")]}},
  function(R){const r=R.int(2,8),h=R.int(4,15),V=PI*r*r*h+2/3*PI*r*r*r;
   return {q:"A solid is a cylinder (radius "+r+" cm, height "+h+" cm) with a hemisphere of the same radius on top.<br>Work out its total volume. Give your answer to 1 decimal place. (Volume of a sphere = "+eqn("⁴⁄₃πr³")+")",ans:{type:"num",v:V,dp:1},unit:"cm³",
     traps:[{v:PI*r*r*h+4/3*PI*r*r*r,m:"A hemisphere is half a sphere: "+eqn("⅔πr³")+"."},{v:PI*r*r*h,m:"Add the hemisphere as well."}],
-    method:["Cylinder: "+eqn("π × "+r+"² × "+h+" = "+fmt(PI*r*r*h,2)),"Hemisphere: "+eqn("⅔ × π × "+r+"³ = "+fmt(2/3*PI*r*r*r,2)),"Total: "+eqn(fmt(V,1)+" cm³")]}}
+    method:["Cylinder: "+eqn("π × "+r+"² × "+h+""+ap(PI*r*r*h,2)+fmt(PI*r*r*h,2)),"Hemisphere: "+eqn("⅔ × π × "+r+"³"+ap(2/3*PI*r*r*r,2)+fmt(2/3*PI*r*r*r,2)),"Total: "+eqn(fmt(V,1)+" cm³")]}}
 ]
 ]};
 
@@ -1425,8 +1426,8 @@ function drawQ(){if(CALC_ON)ULGCalc.close();const it=set[pos];tries=0;typed="";a
   document.querySelectorAll("#keys [data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));
   document.querySelectorAll("#keys [data-mc]").forEach(b=>b.onclick=()=>{typed=Number(b.dataset.mc);submit()});
   const c=$("checkBtn");if(c)c.onclick=submit;$("hud").classList.remove("hidden");window.scrollTo(0,0);frameMsg({top:1})}
-function drawBox(cls){const b=$("ansbox");b.className="ansbox"+(typed===""?" ph":"")+(cls?" "+cls:"");b.textContent=typed===""?"type your answer":typed}
-function press(k){if(answered)return;if(k==="⌫")typed=String(typed).slice(0,-1);else if(String(typed).length<14){if(k==="−"){if(typed==="")typed="-";else return}else typed+=k}
+function drawBox(cls){const b=$("ansbox"),a=set[pos].ans,mc=a.type==="mc";b.className="ansbox"+(typed===""?" ph":"")+(mc&&typed===""?" hidden":"")+(cls?" "+cls:"");b.style.fontSize=mc?"18px":"";if(mc)b.innerHTML=typed===""?"":a.options[typed];else b.textContent=typed===""?"type your answer":typed}
+function press(k){if(answered||set[pos].ans.type==="mc")return;if(k==="⌫")typed=String(typed).slice(0,-1);else if(String(typed).length<14){if(k==="−"){if(typed==="")typed="-";else return}else typed+=k}
   drawBox();const c=$("checkBtn");if(c)c.disabled=typed===""||typed==="-"}
 document.addEventListener("keydown",e=>{if($("quiz").classList.contains("hidden"))return;
   if(answered){if(e.key==="Enter"){e.preventDefault();$("next").click()}return}

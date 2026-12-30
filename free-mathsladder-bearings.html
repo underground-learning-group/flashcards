@@ -202,6 +202,7 @@ function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,tru
 function cf(n,v){return n===1?v:n===-1?"−"+v:fmt(n)+v}               // a coefficient and its letter: cf(1,"x") = x, cf(-1,"x") = −x, cf(3,"x") = 3x
 function plus(n,v){v=v||"";const a=Math.abs(n);return a<1e-12?"":(n<0?" − ":" + ")+(v?cf(a,v):fmt(a))}   // the next term: plus(-3) = " − 3", plus(1,"x") = " + x", plus(0) = ""
 // a long decimal cut (not rounded) after k places with "…", so 7.5498 shows as 7.549…; exact values print whole
+function ap(x,dp){return Math.abs(rnd(x,dp)-x)<1e-9?" = ":" ≈ "}   // = for an exact value, ≈ for a rounded one (30 Dec 2026)
 function dots(x,k){const p=Math.pow(10,k);return Math.abs(rnd(x,k)-x)<1e-9?fmt(rnd(x,k)):(x<0?"−":"")+fmt(Math.floor(Math.abs(x)*p)/p,k,true)+"…"}
 function eqn(t){return '<span class="eq'+(String(t).replace(/<[^>]+>/g,"").replace(/&\w+;/g,"x").length>34?' lg':'')+'">'+t+'<\/span>'}          // an equation or worked line kept on one line
 // ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
@@ -378,7 +379,7 @@ const TOPIC={rungs:[
 [function(R){const e=R.int(3,20),n=R.int(3,20),ang=Math.atan2(e,n)*180/Math.PI;
   return {q:"B is "+e+" km east and "+n+" km north of A.<br>Work out the bearing of B from A, to the nearest degree.",ans:{type:"num",v:Math.round(ang),bearing:true},unit:"°",
     traps:[{v:Math.round(90-ang),m:"The bearing is measured from north: "+eqn("tan θ = east ÷ north = "+e+"/"+n)+"."},{v:Math.round(360-ang),m:"East of north is clockwise, so the bearing is less than 090°."}],
-    method:["Angle from north: "+eqn("tan θ = "+e+" ÷ "+n),eqn("θ = "+fmt(ang,2)+"°"),"Bearing: "+eqn(b3(ang))]}},
+    method:["Angle from north: "+eqn("tan θ = "+e+" ÷ "+n),eqn("θ"+ap(ang,2)+fmt(ang,2)+"°"),"Bearing: "+eqn(b3(ang))]}},
  function(R){const d=R.int(5,30),a=R.int(20,70),e=d*Math.sin(a*Math.PI/180);if(close(e,Math.round(e)))return null;
   return {q:"A walker goes "+d+" km on a bearing of "+b3(a)+".<br>How far east have they travelled? Give your answer to 1 decimal place.",ans:{type:"num",v:e,dp:1},unit:"km",
     traps:[{v:d*Math.cos(a*Math.PI/180),m:"That's how far north. East is opposite the angle at north: "+eqn(d+" × sin "+a+"°")+"."},{v:d*Math.tan(a*Math.PI/180),m:"The "+d+" km is the hypotenuse: use sin."}],
@@ -388,11 +389,11 @@ const TOPIC={rungs:[
 [function(R){const e=R.int(3,20),s=R.int(3,20),t=Math.atan2(e,s)*180/Math.PI,brg=180-t;
   return {q:"B is "+e+" km east and "+s+" km south of A.<br>Work out the bearing of B from A, to the nearest degree.",ans:{type:"num",v:Math.round(brg),bearing:true},unit:"°",
     traps:[{v:Math.round(t),m:"That's the angle from south. The bearing is measured clockwise from north: "+eqn("180 "+M+" "+fmt(t,1))+"."},{v:Math.round(180+t),m:"B is south-<b>east<\/b>, so the bearing is between 090° and 180°."}],
-    method:["Angle from south: "+eqn("tan θ = "+e+" ÷ "+s)+", so "+eqn("θ = "+fmt(t,2)+"°"),"Bearing: "+eqn("180 "+M+" "+fmt(t,2)+" = "+fmt(brg,2)+"°"),"Nearest degree: "+eqn(b3(brg))]}},
+    method:["Angle from south: "+eqn("tan θ = "+e+" ÷ "+s)+", so "+eqn("θ"+ap(t,2)+fmt(t,2)+"°"),"Bearing: "+eqn("180 "+M+" "+fmt(t,2)+" = "+fmt(brg,2)+"°"),"Nearest degree: "+eqn(b3(brg))]}},
  function(R){const w=R.int(3,20),n=R.int(3,20),t=Math.atan2(w,n)*180/Math.PI,brg=360-t;
   return {q:"B is "+w+" km west and "+n+" km north of A.<br>Work out the bearing of B from A, to the nearest degree.",ans:{type:"num",v:Math.round(brg),bearing:true},unit:"°",
     traps:[{v:Math.round(t),m:"That's the angle west of north. The bearing goes clockwise all the way round: "+eqn("360 "+M+" "+fmt(t,1))+"."},{v:Math.round(270+t),m:"Measure the angle from north: "+eqn("tan θ = "+w+" ÷ "+n)+", then 360° "+M+" θ."}],
-    method:["Angle west of north: "+eqn("tan θ = "+w+" ÷ "+n)+", so "+eqn("θ = "+fmt(t,2)+"°"),"Bearing: "+eqn("360 "+M+" "+fmt(t,2)+" = "+fmt(brg,2)+"°"),"Nearest degree: "+eqn(b3(brg))]}}
+    method:["Angle west of north: "+eqn("tan θ = "+w+" ÷ "+n)+", so "+eqn("θ"+ap(t,2)+fmt(t,2)+"°"),"Bearing: "+eqn("360 "+M+" "+fmt(t,2)+" = "+fmt(brg,2)+"°"),"Nearest degree: "+eqn(b3(brg))]}}
 ]
 ]};
 
@@ -1422,8 +1423,8 @@ function drawQ(){if(CALC_ON)ULGCalc.close();const it=set[pos];tries=0;typed="";a
   document.querySelectorAll("#keys [data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));
   document.querySelectorAll("#keys [data-mc]").forEach(b=>b.onclick=()=>{typed=Number(b.dataset.mc);submit()});
   const c=$("checkBtn");if(c)c.onclick=submit;$("hud").classList.remove("hidden");window.scrollTo(0,0);frameMsg({top:1})}
-function drawBox(cls){const b=$("ansbox");b.className="ansbox"+(typed===""?" ph":"")+(cls?" "+cls:"");b.textContent=typed===""?"type your answer":typed}
-function press(k){if(answered)return;if(k==="⌫")typed=String(typed).slice(0,-1);else if(String(typed).length<14){if(k==="−"){if(typed==="")typed="-";else return}else typed+=k}
+function drawBox(cls){const b=$("ansbox"),a=set[pos].ans,mc=a.type==="mc";b.className="ansbox"+(typed===""?" ph":"")+(mc&&typed===""?" hidden":"")+(cls?" "+cls:"");b.style.fontSize=mc?"18px":"";if(mc)b.innerHTML=typed===""?"":a.options[typed];else b.textContent=typed===""?"type your answer":typed}
+function press(k){if(answered||set[pos].ans.type==="mc")return;if(k==="⌫")typed=String(typed).slice(0,-1);else if(String(typed).length<14){if(k==="−"){if(typed==="")typed="-";else return}else typed+=k}
   drawBox();const c=$("checkBtn");if(c)c.disabled=typed===""||typed==="-"}
 document.addEventListener("keydown",e=>{if($("quiz").classList.contains("hidden"))return;
   if(answered){if(e.key==="Enter"){e.preventDefault();$("next").click()}return}

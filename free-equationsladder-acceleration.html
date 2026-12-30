@@ -496,7 +496,7 @@ const EQ={levels:[
     traps:[{v:dv*a,m:eqn("t = Δv ÷ a")+" - you multiplied."},{v:a/dv,m:"Upside down - "+eqn("t = Δv ÷ a")+"."}],
     method:["Write the equation: "+eqn("a = Δv ÷ t"),"Substitute: "+eqn(fmt(a)+" = "+dv+" ÷ t"),"Rearrange: "+eqn("t = "+dv+" ÷ "+fmt(a)+" = "+lng(t)),"To "+n+" decimal place"+(n>1?"s":"")+": "+eqn(fmtDP(t,n)+" s")]}},
  function(R){const dv=R.int(31,69),tm=R.pick([3.6,4.2,4.8,5.5,6.2]),e=-4,t=tm*Math.pow(10,e),a=dv/t,n=R.pick([2,3]);if(near(roundSF(a,n),a))return null;
-  return {q:"A golf ball is hit from rest. It reaches "+dv+" m/s while the club is in contact with it for "+tm+" × "+p10(e)+" s.<br>Calculate the acceleration of the ball. Give your answer in <b>standard form<\/b> to <b>"+n+" significant figures<\/b>.",ans:{type:"std",v:a,n:n},unit:"m/s²",skills:["std"],
+  return {q:"A golf ball is hit from rest. It reaches "+dv+" m/s while the club is in contact with it for "+tm+" × "+p10(e)+" s.<br>Calculate the average acceleration of the ball. Give your answer in <b>standard form<\/b> to <b>"+n+" significant figures<\/b>.",ans:{type:"std",v:a,n:n},unit:"m/s²",skills:["std"],
     traps:[{v:dv*t,m:eqn("a = Δv ÷ t")+" - divide, don't multiply."}],
     method:["Write the equation: "+eqn("a = Δv ÷ t"),"Substitute: "+eqn("a = "+dv+" ÷ ("+tm+" × "+p10(e)+") = "+lng(a)),"Write it in standard form to "+n+" s.f.: "+eqn(stdText(a,n)+" m/s²")]}}
 ],

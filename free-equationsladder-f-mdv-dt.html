@@ -496,7 +496,7 @@ const EQ={levels:[
     traps:[{v:m*Math.abs(u-v)/dt,m:"Trap! The ball <b>changes direction<\/b>. Take the direction of the bounce as positive: its velocity goes from −"+u+" m/s to +"+v+" m/s, so "+eqn("Δv = "+v+" − (−"+u+") = "+dv+" m/s")+"."},{v:m*u/dt,m:"Trap! The ball bounces back, so the change in velocity is "+u+" + "+v+" = "+dv+" m/s."},{v:m*dv,m:"Divide by the time too."}],
     method:["Write the equation: "+eqn(EQF),"Trap - change of direction: "+eqn("Δv = "+v+" − (−"+u+") = "+dv+" m/s"),"Substitute: "+eqn("F = "+fmt(m)+" × "+dv+" ÷ "+fmt(dt)),eqn("F = "+num(F)+" N")]}},
  function(R){const O=R.pick(OBJ),m=R.pick(O[1]),u=R.pick([2,4,5,6,8,10]),dv=R.pick([2,4,5,6,8,10]),v=u+dv,dt=R.pick([1,2,2.5,4,5,8]),F=m*dv/dt;if(!tidy(F,2)||!ok(O,dv,dt)||(O[0]==="runner"&&v>9))return null;
-  return {q:"A "+fmt(m)+" kg "+O[0]+" speeds up from "+u+" m/s to "+v+" m/s in "+fmt(dt)+" s.<br>Calculate the resultant force.",ans:{type:"num",v:F},unit:"N",skills:["trap"],
+  return {q:"A "+fmt(m)+" kg "+O[0]+" speeds up steadily from "+u+" m/s to "+v+" m/s in "+fmt(dt)+" s.<br>Calculate the resultant force.",ans:{type:"num",v:F},unit:"N",skills:["trap"],
     traps:[{v:m*v/dt,m:"Trap! Use the <b>change<\/b> in velocity: "+eqn("Δv = "+v+" − "+u+" = "+dv+" m/s")+", not the final velocity."},{v:m*(u+v)/dt,m:"Δv is the change - subtract, don't add."}],
     method:["Write the equation: "+eqn(EQF),"Trap - change in velocity: "+eqn("Δv = "+v+" − "+u+" = "+dv+" m/s"),"Substitute: "+eqn("F = "+fmt(m)+" × "+dv+" ÷ "+fmt(dt)),eqn("F = "+num(F)+" N")]}}
 ],
