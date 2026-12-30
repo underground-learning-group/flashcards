@@ -49,12 +49,13 @@ button:disabled{background:#e5e7eb!important;border-color:#d1d5db!important;colo
 .mast{font-size:14px;margin:8px 0 0}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;color:#fff;background:var(--ht);letter-spacing:.03em}
 /* question */
-.qtop{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.qtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}
 .dots{display:flex;gap:5px;margin-left:auto}
 .dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block}
 .dots i.ok{background:var(--good)}.dots i.half{background:#d97706}.dots i.x{background:var(--bad)}.dots i.cur{background:var(--gold)}
 .qtext{font-size:19px;margin:6px 0 10px}
 .qtext .eq,.method .eq,.fb .eq{white-space:nowrap}
+.qtext .eq.lg,.method .eq.lg,.fb .eq.lg{white-space:normal}   /* too long for a phone: let it wrap (30 Dec 2026) */
 .sf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;font-size:.9em;line-height:1.15;text-align:center;white-space:nowrap}
 .sf>span{display:block;padding:0 .18em}.sf>.sd{border-top:1.5px solid currentColor;align-self:stretch}
 .sf>i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -202,7 +203,7 @@ function cf(n,v){return n===1?v:n===-1?"−"+v:fmt(n)+v}               // a coef
 function plus(n,v){v=v||"";const a=Math.abs(n);return a<1e-12?"":(n<0?" − ":" + ")+(v?cf(a,v):fmt(a))}   // the next term: plus(-3) = " − 3", plus(1,"x") = " + x", plus(0) = ""
 // a long decimal cut (not rounded) after k places with "…", so 7.5498 shows as 7.549…; exact values print whole
 function dots(x,k){const p=Math.pow(10,k);return Math.abs(rnd(x,k)-x)<1e-9?fmt(rnd(x,k)):(x<0?"−":"")+fmt(Math.floor(Math.abs(x)*p)/p,k,true)+"…"}
-function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation or worked line kept on one line
+function eqn(t){return '<span class="eq'+(String(t).replace(/<[^>]+>/g,"").replace(/&\w+;/g,"x").length>34?' lg':'')+'">'+t+'<\/span>'}          // an equation or worked line kept on one line
 // ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
 // sfr(top, bottom) = a fraction set as a proper stacked fraction (the hidden "/" keeps copied or stripped text readable).
 // stackFracs(html) turns every typed-style fraction in question text into a stacked one: 3/4, √3/2, 9√3/3, 1/6², k/x, S/4π,
@@ -271,6 +272,7 @@ function ansText(item){const a=item.ans;
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
   if(a.type==="frac")return sfr(a.v[0],a.v[1]);
   if(a.type==="money")return money(a.v);
+  if(a.bearing)return String(Math.round(a.v)).padStart(3,"0")+"°";   // three-figure bearings (30 Dec 2026)
   return (item.pre||"")+fmt(a.v,a.dp,keepZeros(item))+(item.unit?(item.unit==="°"?"":" ")+item.unit:"")}
 // a question that asks for decimal places or significant figures shows every place asked for: 16.0 cm, not 16 cm
 function keepZeros(item){const a=item.ans;return a.dp>0&&/decimal place|significant figure/.test(String(item.q))}
@@ -379,7 +381,7 @@ const TOPIC={rungs:[
     traps:[{v:rnd(a*(1-b),4),m:"There are two ways: A wins and B doesn't, <b>or<\/b> B wins and A doesn't. Add both."},{v:rnd(a*b,4),m:"That's both winning."}],
     method:["A wins, B doesn't: "+eqn(fmt(a)+" × "+fmt(rnd(1-b,2))+" = "+fmt(rnd(a*(1-b),4))),"B wins, A doesn't: "+eqn(fmt(rnd(1-a,2))+" × "+fmt(b)+" = "+fmt(rnd((1-a)*b,4))),"Add: "+eqn(fmt(v))]}},
  function(R){const r=R.int(2,7),b=R.int(2,7),t=r+b;
-  return {q:"A bag has "+r+" red and "+b+" blue beads. A bead is taken, its colour noted, and it is put back. Then a second bead is taken.<br>Work out the probability of getting one of each colour. Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(2*r*b,t*t)},
+  return {q:"A bag has "+r+" red and "+b+" blue beads. A bead is taken at random, its colour noted, and it is put back. Then a second bead is taken at random.<br>Work out the probability of getting one of each colour. Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(2*r*b,t*t)},
     traps:[{v:r*b/(t*t),m:"Red then blue <b>or<\/b> blue then red: there are two orders, so double it."},{v:2*r*b/(t*(t-1)),m:"The bead is put back, so the total stays at "+t+"."}],
     method:["Red then blue: "+eqn(r+"/"+t+" × "+b+"/"+t+" = "+(r*b)+"/"+(t*t)),"Blue then red: the same, "+eqn((r*b)+"/"+(t*t)),"Add: "+eqn((2*r*b)+"/"+(t*t)+(F(2*r*b,t*t)[1]!==t*t?" = "+fs(2*r*b,t*t):""))]}}
 ],
@@ -389,7 +391,7 @@ const TOPIC={rungs:[
     traps:[{v:rnd(pa+pb,2),m:"A and B can happen together, so take off the overlap: "+eqn("P(A) + P(B) "+M+" P(A and B)")+"."},{v:rnd(pa*pb,4),m:"OR means add (then take off the overlap), not multiply."}],
     method:["P(A or B) = P(A) + P(B) "+M+" P(A and B)",eqn(fmt(pa)+" + "+fmt(pb)+" "+M+" "+fmt(pab)+" = "+fmt(v))]}},
  function(R){const p=R.pick([0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9]);const v=rnd(p*p,4);
-  return {q:"A biased coin is thrown twice. The probability it lands on heads both times is "+fmt(v)+".<br>Work out the probability that it lands on heads on one throw.",ans:{type:"num",v:p},
+  return {q:"A biased coin is thrown twice. The probability it lands on heads both times is "+fmt(v)+".<br>Work out the probability that it lands on heads on a single throw of this coin.",ans:{type:"num",v:p},
     traps:[{v:rnd(v/2,4),m:"P(heads twice) = p × p = p², so p = "+eqn("√"+fmt(v))+"."},{v:rnd(1-v,4),m:"That's the probability of not getting two heads. Square root the given value."}],
     method:["P(H and H) = "+eqn("p × p = p² = "+fmt(v)),"So "+eqn("p = √"+fmt(v)+" = "+fmt(p))]}}
 ]
@@ -1292,9 +1294,9 @@ function pingVisit(deck,known){if(!PING||noCount())return;try{const k="flashcard
 // shared badges (6 Dec 2026): flashCards collection (natural phenomena) + cross-game (All-rounder, Week Warrior)
 const FCOLL=[[10, "fcm10", "💧", "Dewdrop"], [25, "fcm25", "🌈", "Rainbow"], [50, "fcm50", "❄️", "Snowstorm"], [100, "fcm100", "⛈️", "Thunderstorm"], [200, "fcm200", "🌪️", "Tornado"], [350, "fcm350", "🌌", "Northern Lights"], [500, "fcm500", "🌑", "Total Eclipse"], [700, "fcm700", "🌋", "Volcano"], [900, "fcm900", "💥", "Supernova"]],XGAME=[["allround", "🌟", "All-rounder", "play all three games in the same week"], ["weekwar", "🛡️", "Week Warrior", "play on 5 different days in the same week"]];
 // cards mastered across every flashCards pack saved on this device (deck records have a 'cards' map; ladder records don't).
-// Only the current packs count: their keys end in the spec code 8461 / 8462 / 8463. The 10 old 8464 packs replaced on
+// Only the current packs count: their keys end in the spec code (GCSE 8461 / 8462 / 8463, A-level 7402 / 7405 / 7408 / h420 / h432 / h556). The 10 old 8464 packs replaced on
 // 6 Dec keep their records on the device but are no longer played, so they are left out (add a code here for a new spec).
-function fcMastered(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf("flashcards:free-flashcards-")!==0||!/-846[123]$/.test(k))continue;
+function fcMastered(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf("flashcards:free-flashcards-")!==0||!/-(846[123]|740[258]|h420|h432|h556)$/.test(k))continue;
   let o=null;try{o=JSON.parse(localStorage.getItem(k)||"null")}catch(e){continue}
   if(o&&o.cards&&typeof o.cards==="object")Object.keys(o.cards).forEach(c=>{if(o.cards[c]&&(o.cards[c].s||0)>=2)n++})}}catch(e){}return n}
 function fcCollAward(aw){const n=fcMastered();FCOLL.forEach(c=>{if(n>=c[0])aw(c[1])});return n}
