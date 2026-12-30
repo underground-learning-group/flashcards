@@ -49,12 +49,13 @@ button:disabled{background:#e5e7eb!important;border-color:#d1d5db!important;colo
 .mast{font-size:14px;margin:8px 0 0}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;color:#fff;background:var(--ht);letter-spacing:.03em}
 /* question */
-.qtop{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.qtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}
 .dots{display:flex;gap:5px;margin-left:auto}
 .dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block}
 .dots i.ok{background:var(--good)}.dots i.half{background:#d97706}.dots i.x{background:var(--bad)}.dots i.cur{background:var(--gold)}
 .qtext{font-size:19px;margin:6px 0 10px}
 .qtext .eq,.method .eq,.fb .eq{white-space:nowrap}
+.qtext .eq.lg,.method .eq.lg,.fb .eq.lg{white-space:normal}   /* too long for a phone: let it wrap (30 Dec 2026) */
 .sf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;font-size:.9em;line-height:1.15;text-align:center;white-space:nowrap}
 .sf>span{display:block;padding:0 .18em}.sf>.sd{border-top:1.5px solid currentColor;align-self:stretch}
 .sf>i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -201,8 +202,9 @@ function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,tru
 function cf(n,v){return n===1?v:n===-1?"−"+v:fmt(n)+v}               // a coefficient and its letter: cf(1,"x") = x, cf(-1,"x") = −x, cf(3,"x") = 3x
 function plus(n,v){v=v||"";const a=Math.abs(n);return a<1e-12?"":(n<0?" − ":" + ")+(v?cf(a,v):fmt(a))}   // the next term: plus(-3) = " − 3", plus(1,"x") = " + x", plus(0) = ""
 // a long decimal cut (not rounded) after k places with "…", so 7.5498 shows as 7.549…; exact values print whole
+function ap(x,dp){return Math.abs(rnd(x,dp)-x)<1e-9?" = ":" ≈ "}   // = for an exact value, ≈ for a rounded one (30 Dec 2026)
 function dots(x,k){const p=Math.pow(10,k);return Math.abs(rnd(x,k)-x)<1e-9?fmt(rnd(x,k)):(x<0?"−":"")+fmt(Math.floor(Math.abs(x)*p)/p,k,true)+"…"}
-function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation or worked line kept on one line
+function eqn(t){return '<span class="eq'+(String(t).replace(/<[^>]+>/g,"").replace(/&\w+;/g,"x").length>34?' lg':'')+'">'+t+'<\/span>'}          // an equation or worked line kept on one line
 // ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
 // sfr(top, bottom) = a fraction set as a proper stacked fraction (the hidden "/" keeps copied or stripped text readable).
 // stackFracs(html) turns every typed-style fraction in question text into a stacked one: 3/4, √3/2, 9√3/3, 1/6², k/x, S/4π,
@@ -271,6 +273,7 @@ function ansText(item){const a=item.ans;
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
   if(a.type==="frac")return sfr(a.v[0],a.v[1]);
   if(a.type==="money")return money(a.v);
+  if(a.bearing)return String(Math.round(a.v)).padStart(3,"0")+"°";   // three-figure bearings (30 Dec 2026)
   return (item.pre||"")+fmt(a.v,a.dp,keepZeros(item))+(item.unit?(item.unit==="°"?"":" ")+item.unit:"")}
 // a question that asks for decimal places or significant figures shows every place asked for: 16.0 cm, not 16 cm
 function keepZeros(item){const a=item.ans;return a.dp>0&&/decimal place|significant figure/.test(String(item.q))}
@@ -358,7 +361,7 @@ const TOPIC={rungs:[
     method:["Faces: "+eqn(a+"×"+b+" = "+(a*b))+", "+eqn(b+"×"+c+" = "+(b*c))+", "+eqn(a+"×"+c+" = "+(a*c))+", each twice","Total: "+eqn("2 × ("+(a*b)+" + "+(b*c)+" + "+(a*c)+") = "+S+" cm²")]}},
  function(R){const A=R.int(6,40),l=R.int(3,15);
   return {q:"A prism has a cross-section of area "+A+" cm² and a length of "+l+" cm.<br>Work out its volume.",ans:{type:"num",v:A*l},unit:"cm³",
-    traps:[{v:A+l,m:"Volume of a prism = area of cross-section × length."},{v:A*l/2,m:"Don't halve - that's only for a triangle's area."}],
+    traps:[{v:A+l,m:"Volume of a prism = area of cross-section × length."},{v:A*l/2,m:"Don't halve - you already have the area of the cross-section."}],
     method:["Volume: "+eqn(A+" × "+l+" = "+(A*l)+" cm³")]}},
  function(R){const b=2*R.int(2,6),h=R.int(2,8),l=R.int(3,12),V=b*h/2*l;
   return {q:"A triangular prism has a triangle cross-section with base "+b+" cm and height "+h+" cm. The prism is "+l+" cm long.<br>Work out its volume.",ans:{type:"num",v:V},unit:"cm³",
@@ -373,13 +376,13 @@ const TOPIC={rungs:[
  function(R){const d=2*R.int(2,8),h=R.int(3,15),r=d/2,V=PI*r*r*h;
   return {q:"A tin is a cylinder with diameter "+d+" cm and height "+h+" cm.<br>Work out its volume. Give your answer to 1 decimal place.",svg:dgCylinder("d = "+d+" cm",h+" cm"),ans:{type:"num",v:V,dp:1},unit:"cm³",
     traps:[{v:PI*d*d*h,m:"Halve the diameter to get the radius: "+eqn("r = "+r+" cm")+"."},{v:PI*d*h,m:"Use πr²h with r = "+r+"."}],
-    method:["Radius: "+eqn(d+" ÷ 2 = "+r+" cm"),"Volume: "+eqn("π × "+r+"² × "+h+" = "+fmt(V,1)+" cm³")]}}
+    method:["Radius: "+eqn(d+" ÷ 2 = "+r+" cm"),"Volume: "+eqn("π × "+r+"² × "+h+""+ap(V,1)+fmt(V,1)+" cm³")]}}
 ],
 // ---- rung 4: Higher early - surface area of cylinders, spheres
 [function(R){const r=R.int(2,9),h=R.int(3,15),S=2*PI*r*r+2*PI*r*h;
   return {q:"A closed cylinder has radius "+r+" cm and height "+h+" cm.<br>Work out its total surface area. Give your answer to 1 decimal place.",svg:dgCylinder(r+" cm",h+" cm"),ans:{type:"num",v:S,dp:1},unit:"cm²",
     traps:[{v:2*PI*r*h,m:"That's only the curved surface. Add the two circles: "+eqn("2πr²")+"."},{v:PI*r*r+2*PI*r*h,m:"A closed cylinder has <b>two<\/b> circular ends."},{v:PI*r*r*h,m:"That's the volume."}],
-    method:["Curved surface: "+eqn("2π × "+r+" × "+h+" = "+fmt(2*PI*r*h,2)),"Two ends: "+eqn("2 × π × "+r+"² = "+fmt(2*PI*r*r,2)),"Total: "+eqn(fmt(S,1)+" cm²")]}},
+    method:["Curved surface: "+eqn("2π × "+r+" × "+h+""+ap(2*PI*r*h,2)+fmt(2*PI*r*h,2)),"Two ends: "+eqn("2 × π × "+r+"²"+ap(2*PI*r*r,2)+fmt(2*PI*r*r,2)),"Total: "+eqn(fmt(S,1)+" cm²")]}},
  function(R){const r=R.int(2,12),V=4/3*PI*r*r*r;
   return {q:"A sphere has radius "+r+" cm.<br>Work out its volume. Give your answer to 1 decimal place. (Volume of a sphere = "+eqn("⁴⁄₃πr³")+")",ans:{type:"num",v:V,dp:1},unit:"cm³",
     traps:[{v:4*PI*r*r,m:"That's the surface area (4πr²)."},{v:4/3*PI*r*r,m:"Cube the radius: r³."},{v:4*PI*r*r*r,m:"Multiply by ⁴⁄₃, not by 4."}],
@@ -389,11 +392,11 @@ const TOPIC={rungs:[
 [function(R){const t=R.pick([[3,4,5],[5,12,13],[6,8,10],[8,15,17],[9,12,15]]),r=t[0],h=t[1],l=t[2],V=PI*r*r*h/3;
   return {q:"A cone has base radius "+r+" cm and slant height "+l+" cm.<br>Work out its volume. Give your answer to 1 decimal place. (Volume of a cone = "+eqn("⅓πr²h")+")",svg:dgCone(r+" cm",l+" cm"),ans:{type:"num",v:V,dp:1},unit:"cm³",ht:true,
     traps:[{v:PI*r*r*l/3,m:"Use the <b>vertical<\/b> height, not the slant height. Pythagoras: "+eqn("h = √("+l+"² "+M+" "+r+"²) = "+h)+"."},{v:PI*r*r*h,m:"Don't forget the ⅓."},{v:PI*r*l,m:"That's the curved surface area."}],
-    method:["Height: "+eqn("√("+l+"² "+M+" "+r+"²) = "+h+" cm"),"Volume: "+eqn("⅓ × π × "+r+"² × "+h+" = "+fmt(V,1)+" cm³")]}},
+    method:["Height: "+eqn("√("+l+"² "+M+" "+r+"²) = "+h+" cm"),"Volume: "+eqn("⅓ × π × "+r+"² × "+h+""+ap(V,1)+fmt(V,1)+" cm³")]}},
  function(R){const r=R.int(2,8),h=R.int(4,15),V=PI*r*r*h+2/3*PI*r*r*r;
   return {q:"A solid is a cylinder (radius "+r+" cm, height "+h+" cm) with a hemisphere of the same radius on top.<br>Work out its total volume. Give your answer to 1 decimal place. (Volume of a sphere = "+eqn("⁴⁄₃πr³")+")",ans:{type:"num",v:V,dp:1},unit:"cm³",
     traps:[{v:PI*r*r*h+4/3*PI*r*r*r,m:"A hemisphere is half a sphere: "+eqn("⅔πr³")+"."},{v:PI*r*r*h,m:"Add the hemisphere as well."}],
-    method:["Cylinder: "+eqn("π × "+r+"² × "+h+" = "+fmt(PI*r*r*h,2)),"Hemisphere: "+eqn("⅔ × π × "+r+"³ = "+fmt(2/3*PI*r*r*r,2)),"Total: "+eqn(fmt(V,1)+" cm³")]}}
+    method:["Cylinder: "+eqn("π × "+r+"² × "+h+""+ap(PI*r*r*h,2)+fmt(PI*r*r*h,2)),"Hemisphere: "+eqn("⅔ × π × "+r+"³"+ap(2/3*PI*r*r*r,2)+fmt(2/3*PI*r*r*r,2)),"Total: "+eqn(fmt(V,1)+" cm³")]}}
 ]
 ]};
 
@@ -1294,9 +1297,9 @@ function pingVisit(deck,known){if(!PING||noCount())return;try{const k="flashcard
 // shared badges (6 Dec 2026): flashCards collection (natural phenomena) + cross-game (All-rounder, Week Warrior)
 const FCOLL=[[10, "fcm10", "💧", "Dewdrop"], [25, "fcm25", "🌈", "Rainbow"], [50, "fcm50", "❄️", "Snowstorm"], [100, "fcm100", "⛈️", "Thunderstorm"], [200, "fcm200", "🌪️", "Tornado"], [350, "fcm350", "🌌", "Northern Lights"], [500, "fcm500", "🌑", "Total Eclipse"], [700, "fcm700", "🌋", "Volcano"], [900, "fcm900", "💥", "Supernova"]],XGAME=[["allround", "🌟", "All-rounder", "play all three games in the same week"], ["weekwar", "🛡️", "Week Warrior", "play on 5 different days in the same week"]];
 // cards mastered across every flashCards pack saved on this device (deck records have a 'cards' map; ladder records don't).
-// Only the current packs count: their keys end in the spec code 8461 / 8462 / 8463. The 10 old 8464 packs replaced on
+// Only the current packs count: their keys end in the spec code (GCSE 8461 / 8462 / 8463, A-level 7402 / 7405 / 7408 / h420 / h432 / h556). The 10 old 8464 packs replaced on
 // 6 Dec keep their records on the device but are no longer played, so they are left out (add a code here for a new spec).
-function fcMastered(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf("flashcards:free-flashcards-")!==0||!/-846[123]$/.test(k))continue;
+function fcMastered(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf("flashcards:free-flashcards-")!==0||!/-(846[123]|740[258]|h420|h432|h556)$/.test(k))continue;
   let o=null;try{o=JSON.parse(localStorage.getItem(k)||"null")}catch(e){continue}
   if(o&&o.cards&&typeof o.cards==="object")Object.keys(o.cards).forEach(c=>{if(o.cards[c]&&(o.cards[c].s||0)>=2)n++})}}catch(e){}return n}
 function fcCollAward(aw){const n=fcMastered();FCOLL.forEach(c=>{if(n>=c[0])aw(c[1])});return n}
@@ -1423,8 +1426,8 @@ function drawQ(){if(CALC_ON)ULGCalc.close();const it=set[pos];tries=0;typed="";a
   document.querySelectorAll("#keys [data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));
   document.querySelectorAll("#keys [data-mc]").forEach(b=>b.onclick=()=>{typed=Number(b.dataset.mc);submit()});
   const c=$("checkBtn");if(c)c.onclick=submit;$("hud").classList.remove("hidden");window.scrollTo(0,0);frameMsg({top:1})}
-function drawBox(cls){const b=$("ansbox");b.className="ansbox"+(typed===""?" ph":"")+(cls?" "+cls:"");b.textContent=typed===""?"type your answer":typed}
-function press(k){if(answered)return;if(k==="⌫")typed=String(typed).slice(0,-1);else if(String(typed).length<14){if(k==="−"){if(typed==="")typed="-";else return}else typed+=k}
+function drawBox(cls){const b=$("ansbox"),a=set[pos].ans,mc=a.type==="mc";b.className="ansbox"+(typed===""?" ph":"")+(mc&&typed===""?" hidden":"")+(cls?" "+cls:"");b.style.fontSize=mc?"18px":"";if(mc)b.innerHTML=typed===""?"":a.options[typed];else b.textContent=typed===""?"type your answer":typed}
+function press(k){if(answered||set[pos].ans.type==="mc")return;if(k==="⌫")typed=String(typed).slice(0,-1);else if(String(typed).length<14){if(k==="−"){if(typed==="")typed="-";else return}else typed+=k}
   drawBox();const c=$("checkBtn");if(c)c.disabled=typed===""||typed==="-"}
 document.addEventListener("keydown",e=>{if($("quiz").classList.contains("hidden"))return;
   if(answered){if(e.key==="Enter"){e.preventDefault();$("next").click()}return}

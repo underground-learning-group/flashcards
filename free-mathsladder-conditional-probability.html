@@ -49,12 +49,13 @@ button:disabled{background:#e5e7eb!important;border-color:#d1d5db!important;colo
 .mast{font-size:14px;margin:8px 0 0}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;color:#fff;background:var(--ht);letter-spacing:.03em}
 /* question */
-.qtop{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.qtop{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}
 .dots{display:flex;gap:5px;margin-left:auto}
 .dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block}
 .dots i.ok{background:var(--good)}.dots i.half{background:#d97706}.dots i.x{background:var(--bad)}.dots i.cur{background:var(--gold)}
 .qtext{font-size:19px;margin:6px 0 10px}
 .qtext .eq,.method .eq,.fb .eq{white-space:nowrap}
+.qtext .eq.lg,.method .eq.lg,.fb .eq.lg{white-space:normal}   /* too long for a phone: let it wrap (30 Dec 2026) */
 .sf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;font-size:.9em;line-height:1.15;text-align:center;white-space:nowrap}
 .sf>span{display:block;padding:0 .18em}.sf>.sd{border-top:1.5px solid currentColor;align-self:stretch}
 .sf>i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -201,8 +202,9 @@ function money(x){return "£"+(Math.abs(x-Math.round(x))<1e-9?fmt(x):fmt(x,2,tru
 function cf(n,v){return n===1?v:n===-1?"−"+v:fmt(n)+v}               // a coefficient and its letter: cf(1,"x") = x, cf(-1,"x") = −x, cf(3,"x") = 3x
 function plus(n,v){v=v||"";const a=Math.abs(n);return a<1e-12?"":(n<0?" − ":" + ")+(v?cf(a,v):fmt(a))}   // the next term: plus(-3) = " − 3", plus(1,"x") = " + x", plus(0) = ""
 // a long decimal cut (not rounded) after k places with "…", so 7.5498 shows as 7.549…; exact values print whole
+function ap(x,dp){return Math.abs(rnd(x,dp)-x)<1e-9?" = ":" ≈ "}   // = for an exact value, ≈ for a rounded one (30 Dec 2026)
 function dots(x,k){const p=Math.pow(10,k);return Math.abs(rnd(x,k)-x)<1e-9?fmt(rnd(x,k)):(x<0?"−":"")+fmt(Math.floor(Math.abs(x)*p)/p,k,true)+"…"}
-function eqn(t){return '<span class="eq">'+t+'<\/span>'}          // an equation or worked line kept on one line
+function eqn(t){return '<span class="eq'+(String(t).replace(/<[^>]+>/g,"").replace(/&\w+;/g,"x").length>34?' lg':'')+'">'+t+'<\/span>'}          // an equation or worked line kept on one line
 // ---------------------------------------------------------------- stacked fractions (13 Dec 2026)
 // sfr(top, bottom) = a fraction set as a proper stacked fraction (the hidden "/" keeps copied or stripped text readable).
 // stackFracs(html) turns every typed-style fraction in question text into a stacked one: 3/4, √3/2, 9√3/3, 1/6², k/x, S/4π,
@@ -271,6 +273,7 @@ function ansText(item){const a=item.ans;
   if(a.type==="ratio")return a.v.map(x=>fmt(x)).join(" : ");
   if(a.type==="frac")return sfr(a.v[0],a.v[1]);
   if(a.type==="money")return money(a.v);
+  if(a.bearing)return String(Math.round(a.v)).padStart(3,"0")+"°";   // three-figure bearings (30 Dec 2026)
   return (item.pre||"")+fmt(a.v,a.dp,keepZeros(item))+(item.unit?(item.unit==="°"?"":" ")+item.unit:"")}
 // a question that asks for decimal places or significant figures shows every place asked for: 16.0 cm, not 16 cm
 function keepZeros(item){const a=item.ans;return a.dp>0&&/decimal place|significant figure/.test(String(item.q))}
@@ -359,17 +362,17 @@ const TOPIC={rungs:[
 ],
 // ---- rung 2: Foundation late - second pick without replacement
 [function(R){const r=R.int(3,9),b=R.int(3,9),t=r+b;
-  return {q:"A bag has "+r+" red and "+b+" blue counters. Ella takes a red counter and keeps it.<br>She takes another counter. What is the probability it is red? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(r-1,t-1)},
+  return {q:"A bag has "+r+" red and "+b+" blue counters. Ella takes a red counter and keeps it.<br>She takes another counter at random. What is the probability it is red? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(r-1,t-1)},
     traps:[{v:r/t,m:"One red counter has gone, so there are "+(r-1)+" red out of "+(t-1)+"."},{v:(r-1)/t,m:"The total has gone down by 1 as well: "+(t-1)+"."}],
     method:["Left in the bag: "+(r-1)+" red, "+b+" blue, "+(t-1)+" in total","P(red) = "+eqn((r-1)+"/"+(t-1)+(F(r-1,t-1)[1]!==t-1?" = "+fs(r-1,t-1):""))]}},
  function(R){const n=R.pick([10,12,15,20]),k=R.int(3,n-3);
-  return {q:"There are "+n+" cards: "+k+" are picture cards. Two cards are taken without replacement. The first is a picture card.<br>What is the probability the second is <b>not<\/b> a picture card? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(n-k,n-1)},
+  return {q:"There are "+n+" cards: "+k+" are picture cards. Two cards are taken at random without replacement. The first is a picture card.<br>What is the probability the second is <b>not<\/b> a picture card? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(n-k,n-1)},
     traps:[{v:(n-k)/n,m:"A card has been taken, so there are "+(n-1)+" left."},{v:(k-1)/(n-1),m:"That's the second card being a picture card."}],
     method:["Left: "+(k-1)+" picture, "+(n-k)+" not, "+(n-1)+" total","P = "+eqn((n-k)+"/"+(n-1)+(F(n-k,n-1)[1]!==n-1?" = "+fs(n-k,n-1):""))]}}
 ],
 // ---- rung 3: Crossover - two-way tables, the right way round
 [function(R){const d=two(R);
-  return {q:"The table shows the results of a survey."+tbl(["","Likes maths","Doesn't like maths"],[["Boy",d[0],d[1]],["Girl",d[2],d[3]]])+"A student who likes maths is picked at random. What is the probability it is a girl? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(d[2],d[0]+d[2])},ht:true,
+  return {q:"The table shows the results of a survey."+tbl(["","Likes maths","Doesn't like maths"],[["Boy",d[0],d[1]],["Girl",d[2],d[3]]])+"A student who likes maths is picked at random. What is the probability it is a girl? Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(d[2],d[0]+d[2])},
     traps:[{v:d[2]/(d[2]+d[3]),m:"That's P(likes maths, given girl). You are choosing from the students who like maths: "+eqn(d[0]+" + "+d[2])+"."},{v:d[2]/(d[0]+d[1]+d[2]+d[3]),m:"Choose only from the "+(d[0]+d[2])+" who like maths."}],
     method:["Like maths: "+eqn(d[0]+" + "+d[2]+" = "+(d[0]+d[2])),"Girls among them: "+d[2],"P = "+eqn(d[2]+"/"+(d[0]+d[2])+(F(d[2],d[0]+d[2])[1]!==d[0]+d[2]?" = "+fs(d[2],d[0]+d[2]):""))]}},
  function(R){const t=R.pick([40,50,60,80,100]),A=R.int(10,t/2),B=R.int(10,t/2),AB=R.int(2,Math.min(A,B)-1);
@@ -383,7 +386,7 @@ const TOPIC={rungs:[
     traps:[{v:rnd(pab*pb,4),m:"Divide: "+eqn("P(A | B) = P(A and B) ÷ P(B)")+"."},{v:rnd(pb-pab,2),m:"P(A | B) = P(A and B) ÷ P(B), not a subtraction."}],
     method:["P(A | B) = P(A and B) ÷ P(B)",eqn(fmt(pab)+" ÷ "+fmt(pb)+" = "+fmt(v))]}},
  function(R){const r=R.int(3,8),b=R.int(3,8),t=r+b;
-  return {q:"A bag has "+r+" red and "+b+" blue sweets. Two sweets are taken without replacement.<br>Work out the probability that the second sweet is blue. Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(b,t)},
+  return {q:"A bag has "+r+" red and "+b+" blue sweets. Two sweets are taken at random without replacement.<br>Work out the probability that the second sweet is blue. Give your answer as a fraction in its simplest form.",ans:{type:"frac",v:F(b,t)},
     traps:[{v:(b-1)/(t-1),m:"The first sweet could be red or blue. Add both routes: "+eqn(r+"/"+t+" × "+b+"/"+(t-1)+" + "+b+"/"+t+" × "+(b-1)+"/"+(t-1))+"."},{v:b/(t-1),m:"Add both routes: red then blue, and blue then blue."}],
     method:["R then B: "+eqn(r+"/"+t+" × "+b+"/"+(t-1)+" = "+(r*b)+"/"+(t*(t-1))),"B then B: "+eqn(b+"/"+t+" × "+(b-1)+"/"+(t-1)+" = "+(b*(b-1))+"/"+(t*(t-1))),"Add: "+eqn((b*(t-1))+"/"+(t*(t-1))+" = "+fs(b,t))]}}
 ],
@@ -1225,7 +1228,7 @@ window.ULGTools={init:init,toggle:toggle,open:k=>{if(!vis[k])toggle(k)},close:()
   _test:{strokes:()=>strokes,mode:()=>mode}};
 })();
 
-const META={"key": "free-flashcards-mathsladder-conditional-probability", "title": "Conditional probability", "course": "GCSE Maths - Foundation and Higher", "codes": "P9", "calc": true, "hub": "mathsladder.html", "brand": {"name": "Underground Learning", "kicker": "mathsLadders", "kicker_title": "mathsLadders", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
+const META={"key": "free-flashcards-mathsladder-conditional-probability", "title": "Conditional probability", "course": "GCSE Maths - Higher", "codes": "P9", "calc": true, "hub": "mathsladder.html", "brand": {"name": "Underground Learning", "kicker": "mathsLadders", "kicker_title": "mathsLadders", "blurb": "Free GCSE maths practice from Underground Learning - expert GCSE and A-level Maths and Physics tuition, in Dronfield and online.", "url": "www.undergroundlearning.com", "href": "https://www.undergroundlearning.com", "privacy": "privacy.html", "logo": "<svg viewBox=\"-1 -1 2 2\" width=\"44\" height=\"44\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>", "logo_s": "<svg viewBox=\"-1 -1 2 2\" width=\"28\" height=\"28\" aria-label=\"logo\" role=\"img\"><circle r=\"1\" fill=\"#1A222F\"/><path d=\"M-0.36 -0.42 V0 A0.36 0.36 0 0 0 0.36 0 V-0.26\" fill=\"none\" stroke=\"#E7B633\" stroke-width=\"0.26\"/><polygon points=\"0.08,-0.25 0.64,-0.25 0.36,-0.64\" fill=\"#E7B633\"/><\/svg>"}, "board": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec", "ping": "https://script.google.com/macros/s/AKfycbwsn-jIahxr5pibVuGQASsFH7R8EVHhwxw_ZuBuSo5gT_gDbQhMn5y1MUD2Lq446C0t0w/exec"};
 const PING=META.ping||"",BOARD=META.board||"";
 const $=id=>document.getElementById(id);
 const KEY="flashcards:"+META.key,PKEY="flashcards:player";
@@ -1296,9 +1299,9 @@ function pingVisit(deck,known){if(!PING||noCount())return;try{const k="flashcard
 // shared badges (6 Dec 2026): flashCards collection (natural phenomena) + cross-game (All-rounder, Week Warrior)
 const FCOLL=[[10, "fcm10", "💧", "Dewdrop"], [25, "fcm25", "🌈", "Rainbow"], [50, "fcm50", "❄️", "Snowstorm"], [100, "fcm100", "⛈️", "Thunderstorm"], [200, "fcm200", "🌪️", "Tornado"], [350, "fcm350", "🌌", "Northern Lights"], [500, "fcm500", "🌑", "Total Eclipse"], [700, "fcm700", "🌋", "Volcano"], [900, "fcm900", "💥", "Supernova"]],XGAME=[["allround", "🌟", "All-rounder", "play all three games in the same week"], ["weekwar", "🛡️", "Week Warrior", "play on 5 different days in the same week"]];
 // cards mastered across every flashCards pack saved on this device (deck records have a 'cards' map; ladder records don't).
-// Only the current packs count: their keys end in the spec code 8461 / 8462 / 8463. The 10 old 8464 packs replaced on
+// Only the current packs count: their keys end in the spec code (GCSE 8461 / 8462 / 8463, A-level 7402 / 7405 / 7408 / h420 / h432 / h556). The 10 old 8464 packs replaced on
 // 6 Dec keep their records on the device but are no longer played, so they are left out (add a code here for a new spec).
-function fcMastered(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf("flashcards:free-flashcards-")!==0||!/-846[123]$/.test(k))continue;
+function fcMastered(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf("flashcards:free-flashcards-")!==0||!/-(846[123]|740[258]|h420|h432|h556)$/.test(k))continue;
   let o=null;try{o=JSON.parse(localStorage.getItem(k)||"null")}catch(e){continue}
   if(o&&o.cards&&typeof o.cards==="object")Object.keys(o.cards).forEach(c=>{if(o.cards[c]&&(o.cards[c].s||0)>=2)n++})}}catch(e){}return n}
 function fcCollAward(aw){const n=fcMastered();FCOLL.forEach(c=>{if(n>=c[0])aw(c[1])});return n}
@@ -1425,8 +1428,8 @@ function drawQ(){if(CALC_ON)ULGCalc.close();const it=set[pos];tries=0;typed="";a
   document.querySelectorAll("#keys [data-k]").forEach(b=>b.onclick=()=>press(b.dataset.k));
   document.querySelectorAll("#keys [data-mc]").forEach(b=>b.onclick=()=>{typed=Number(b.dataset.mc);submit()});
   const c=$("checkBtn");if(c)c.onclick=submit;$("hud").classList.remove("hidden");window.scrollTo(0,0);frameMsg({top:1})}
-function drawBox(cls){const b=$("ansbox");b.className="ansbox"+(typed===""?" ph":"")+(cls?" "+cls:"");b.textContent=typed===""?"type your answer":typed}
-function press(k){if(answered)return;if(k==="⌫")typed=String(typed).slice(0,-1);else if(String(typed).length<14){if(k==="−"){if(typed==="")typed="-";else return}else typed+=k}
+function drawBox(cls){const b=$("ansbox"),a=set[pos].ans,mc=a.type==="mc";b.className="ansbox"+(typed===""?" ph":"")+(mc&&typed===""?" hidden":"")+(cls?" "+cls:"");b.style.fontSize=mc?"18px":"";if(mc)b.innerHTML=typed===""?"":a.options[typed];else b.textContent=typed===""?"type your answer":typed}
+function press(k){if(answered||set[pos].ans.type==="mc")return;if(k==="⌫")typed=String(typed).slice(0,-1);else if(String(typed).length<14){if(k==="−"){if(typed==="")typed="-";else return}else typed+=k}
   drawBox();const c=$("checkBtn");if(c)c.disabled=typed===""||typed==="-"}
 document.addEventListener("keydown",e=>{if($("quiz").classList.contains("hidden"))return;
   if(answered){if(e.key==="Enter"){e.preventDefault();$("next").click()}return}
