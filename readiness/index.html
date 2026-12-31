@@ -64,7 +64,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rv.rvf{border-left:4px solid var(--r)}.rv.rvo{border-left:4px solid var(--a)}.rv.rvf,.rv.rvo{border-radius:0 10px 10px 0}
 .rv .qt{font-size:16px;margin:4px 0 8px}
 .rv p{margin:4px 0;font-size:15px}
-.dl{border-left:4px solid var(--a);padding:8px 12px;background:var(--card);border-radius:0 10px 10px 0}
+.dl{display:block;border-left:4px solid var(--a);padding:8px 12px;background:var(--card);border-radius:0 10px 10px 0}
 .conf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .conf span{font-weight:500;margin-right:4px}
 .conf button{min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid var(--line);background:var(--bg)}
@@ -90,26 +90,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .skip{font-size:14px;color:var(--mute);margin-top:14px}
 .skip button{background:none;border:0;padding:0;text-decoration:underline;color:var(--ink)}
 #report{display:none}
-.good{background:#ecf4f3;border-left:4px solid #1f9d55;border-radius:8px;padding:12px 16px;margin:16px 0}.good:empty{display:none}.good ul{margin:6px 0 0;padding-left:20px}.good li{margin-bottom:4px}
+.good{background:var(--gb);border-left:4px solid #1f9d55;border-radius:8px;padding:12px 16px;margin:16px 0}.good:empty{display:none}.good ul{margin:6px 0 0;padding-left:20px}.good li{margin-bottom:4px}
 .verdict{font-size:clamp(26px,4vw,38px);margin:4px 0 8px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
-.kpi{background:var(--card);border-radius:12px;padding:14px 16px}
-.kpi b{display:block;font-family:Outfit,sans-serif;font-size:30px;line-height:1.1}
-.kpi span{font-size:14px;color:var(--mute)}
+.score{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin:0 0 14px}.score b{font:600 30px/1.1 Outfit,sans-serif}.score span{color:var(--mute);font-size:15px}
+.sb,.score .sb{color:light-dark(var(--r),#ff8f99);font-weight:600}
+#vline:empty{display:none}.good p{margin:0}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:34px 0 12px}.hd h2{margin:0}
+.oa{min-height:44px;padding:6px 16px;border-radius:22px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;flex:none}
+.sd{border-radius:12px;margin-bottom:8px}.sd.R{background:var(--rb)}.sd.A{background:var(--ab)}.sd.G{background:var(--gb)}
+.sd summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:2px 12px;align-items:center;padding:12px 14px;min-height:60px;border-radius:12px}
+.sd summary::-webkit-details-marker{display:none}.sd summary:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.sd h3{font-size:17px;margin:0}.sd .s{grid-column:1;font-size:14px;color:var(--mute)}.sd .tag{grid-column:2;grid-row:1/3}
+.sd .ch{grid-column:3;grid-row:1/3;width:10px;height:10px;border-right:2.5px solid;border-bottom:2.5px solid;transform:rotate(45deg);margin:-5px 0 0 2px}.sd[open] .ch{transform:rotate(-135deg);margin-top:5px}
+.sd .in{padding:2px 14px 6px}.sd .in>p{margin:0 0 10px;font-size:15px}.sd .rv{background:var(--bg)}
 h2{font-size:26px;margin:34px 0 12px}
-.skill{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:14px 16px;border-radius:12px;margin-bottom:10px;align-items:center}
-.skill.R{background:var(--rb)}.skill.A{background:var(--ab)}.skill.G{background:var(--gb)}
-.skill h3{font-size:18px}
 .tag{font-weight:600;font-size:14px;padding:3px 12px;border-radius:14px;color:#fff}
 .R .tag{background:var(--r)}.A .tag{background:var(--a);color:#2a1c00}.G .tag{background:var(--g)}
-.skill .bar{grid-column:1/-1;background:light-dark(#ffffffaa,#00000040)}
-.R .bar i{background:var(--r)}.A .bar i{background:var(--a)}.G .bar i{background:var(--g)}
-.skill p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
-.fix{list-style:none;padding:0;margin:0}
-.fix li{border-left:4px solid var(--r);background:var(--card);border-radius:0 10px 10px 0;padding:12px 16px;margin-bottom:10px}
-.fix.u li{border-color:var(--a)}
-.fix b{font-family:Outfit,sans-serif}
-.fix small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .steps{padding-left:1.2em}.steps li{margin-bottom:6px}
 footer{border-top:1px solid var(--line);margin-top:30px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
@@ -170,14 +166,12 @@ body.slim #topback .backl{margin:0;padding:4px 0;min-height:0;border:0;backgroun
     <p class="qn" id="rtitle"></p>
     <h1 class="verdict" id="verdict"></h1>
     <p id="vline"></p>
-    <div class="kpis" id="kpis"></div>
+    <p class="score" id="score"></p>
     <div class="good" id="good"></div>
-    <h2>Skill by skill</h2>
-    <div id="skills"></div>
-    <div id="lists"></div>
-    <div id="prac"></div>
-    <h2>Next steps</h2>
+    <h2>What to do next</h2>
     <ol class="steps" id="steps"></ol>
+    <div class="hd"><h2>Skill by skill</h2><button class="oa" id="openall" type="button">Open all</button></div>
+    <div id="skills"></div>
     <div class="good" id="close"></div>
     <p class="note" id="dlv"></p>
     <p id="rback"></p>
@@ -209,9 +203,9 @@ function fit(el){el.querySelectorAll('.katex').forEach(k=>{k.style.fontSize='';
  whole(k,room,tail);
  const need=k.closest('.katex-display')?parts[parts.length-1].right-parts[0].left:Math.max(...parts.map((r,i)=>r.width+(i==parts.length-1?tail:0)));
  if(room>0&&need>room+1.5)k.style.fontSize=parseFloat(getComputedStyle(k).fontSize)*room/need*.98+'px'})}
-let fitW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==fitW){fitW=innerWidth;['q','lists'].forEach(x=>fit($(x)))}});
+let fitW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==fitW){fitW=innerWidth;['q','skills'].forEach(x=>fit($(x)))}});
 // The equation font can arrive after the first measure, and it changes the widths.
-if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>['q','lists'].forEach(x=>fit($(x))));
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>['q','skills'].forEach(x=>fit($(x))));
 
 const said=(a,c,g)=>g===false?`You answered ${a}. `:c==='G'?`You guessed ${a}. `:c==='U'?`You answered ${a}, but weren't sure. `:`You answered ${a} and were sure. `;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -567,34 +561,50 @@ async function submit(){
  }catch(e){b.disabled=false;b.textContent='Try again';alertBox('We could not reach the marking service. Check your connection and press again. Your answers are saved.')}
 }
 function alertBox(m){let p=$('err');if(!p){p=document.createElement('p');p.id='err';p.className='msg';$('test').querySelector('.wrap').appendChild(p)}p.textContent=m}
+// The report: result, one line of praise, what to do next, then one row per skill that opens to show its answers, sheet and game.
+// Each wrong or blank answer is explained once, in its skill. Same plan and wording as the report email (reportHtml in Core.gs).
+const listOf=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function plan(r){
+ const S=[],w=(r.practice||[]).filter(p=>p.sheet),q=[...new Set(r.fixFirst.map(x=>x.q))],ns=r.notSecure.map(x=>x.q);
+ if(w.length)S.push(w.length>1?`Do the ${w.length} worksheets for your weaker skills, starting with ${w[0].skill}. The worked solutions are at the back.`:`Do the worksheet for ${w[0].skill}. The worked solutions are at the back.`);
+ else if(r.stretch&&r.stretch.length)S.push(`For a challenge, try the stretch worksheet${r.stretch.length>1?'s':''}. The worked solutions are at the back.`);
+ if(q.length)S.push(`In two days, redo question${q.length>1?'s':''} ${listOf(q)} without looking at the explanation${q.length>1?'s':''}. You were sure of ${q.length>1?'these, but they were':'this, but it was'} wrong.`);
+ else if(ns.length&&(r.marks===r.max||green(r)))S.push(`Practise ${ns.length>6?`the ${ns.length} questions`:`question${ns.length>1?'s':''} ${listOf(ns)}`} until you feel sure. You got ${ns.length>1?'them':'it'} right, but didn't mark ${ns.length>1?'them':'it'} sure.`);
+ if(r.steps.length)S.push(r.steps[r.steps.length-1]); // the 3 to 4 week step, or the retest when there is one
+ return S;
+}
+const green=r=>r.skills.every(s=>s.rag==='G');
+const praise=r=>{const p=r.positives||[];return r.insufficient?'Try a few questions to find out where to start.':p.find(x=>!/^You are ready on /.test(x))||p[0]||''};
+const lead=r=>{const n=r.notSecure.length;return r.insufficient?'No questions were answered, so this report cannot show readiness yet.':n&&(r.marks===r.max||green(r))?`${r.marks===r.max?'Full marks':'Every skill is ready'}, but you didn't mark ${n} of your right answers sure. Practise ${n>1?'those':'that one'} until you feel sure.`:green(r)?r.line:''};
 function show(r,dl){
+ const RT={R:'Needs work',A:'Nearly there',G:'Ready'},sent=!!(dl&&dl.student==='SENT'),by={},sure=new Set(r.fixFirst.map(x=>x.q));
+ r.fixFirst.concat(r.other).forEach(x=>{by[x.q+'.'+(x.step||1)]=x});
  $('rtitle').textContent='Your '+r.title+' report';$('dlv').innerHTML=dl&&dl.message?`<span class="dl">${esc(dl.message)}</span>`:''; // R12B-01: no delivery claim without the server's recorded state
- $('verdict').textContent=r.verdict;$('vline').textContent=r.line;
- $('kpis').innerHTML=[[`${r.marks}/${r.max}`,'marks'],[`${r.pc}%`,'score'],[r.sureWrong,'sure but wrong'],[r.notSecure.length,'right but not secure']].concat(r.omitted?[[r.omitted,'not answered']]:[]).map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
- const RT={R:'Needs work',A:'Nearly there',G:'Ready'};
- $('skills').innerHTML=r.skills.map(s=>`<div class="skill ${s.rag}"><h3>${sk(s.name)}</h3><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><div class="bar"><i style="width:${Math.round(s.pc*100)}%"></i></div><p>${s.got} of ${s.max} marks &middot; question${s.qs.length>1?'s':''} ${s.qs.join(', ')}${s.sureWrong?` &middot; ${s.sureWrong} sure but wrong`:''}${s.note?`<br>${esc(s.note)}`:''}</p></div>`).join('');
- const li=x=>`<li><b>Question ${x.q}${x.step?' step '+x.step:''}</b> &middot; ${sk(x.skill)}<small>${x.ans!==null&&x.ans!==undefined?said(esc(x.ans)+(x.ansText?' ('+x.ansText+')':''),x.conf,x.given):''}${x.why}</small></li>`;
- // Each wrong or blank answer is explained once, beside its question (same layout and rules as the report email).
- const full=!!(r.review&&r.review.length),by1={},first={};r.fixFirst.concat(r.other).forEach(x=>{by1[x.q+'.'+(x.step||1)]=x});r.fixFirst.forEach(x=>{first[x.q]=1});
- const part=(x,p,j)=>{const k=by1[x.q+'.'+(j+1)],yours=p.yours===null?'':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):'"'+p.yours+'"');
+ $('verdict').textContent=r.verdict;$('vline').textContent=lead(r);
+ $('score').innerHTML=`<b>${r.marks}/${r.max}</b><span>${r.pc}%</span>${r.sureWrong?`<span class="sb">${r.sureWrong} sure but wrong</span>`:''}${r.omitted?`<span>${r.omitted} not answered</span>`:''}`;
+ $('good').innerHTML=praise(r)?`<p>${sk(praise(r))}</p>`:'';
+ $('steps').innerHTML=plan(r).map((s,i)=>`<li>${sk(s)}${!i&&sent&&/worksheet/.test(s)?' You will find '+(/worksheets/.test(s)?'them':'it')+' attached to your report email.':''}</li>`).join('');
+ const part=(x,p,j)=>{const k=by[x.q+'.'+(j+1)],yours=p.yours===null?'':(p.pre?p.pre+' ':'')+(p.typed?esc(p.yours):'"'+p.yours+'"');
   return `<p>${p.label?p.label+'<br>':''}${p.yours===null?'Not answered.':p.st==='correct'?`You answered ${yours} &#10003; right.`:said(yours,k&&k.conf,k?k.given:false)}${p.st==='correct'?'':`<br>Right answer: <b>${p.pre?p.pre+' ':''}${p.correct}${p.unit?' '+p.unit:''}</b>${/\.$/.test(p.correct)?'':'.'}${p.why?'<br>'+p.why:''}${p.expl?(p.why&&saysAnswer(p.why,p.correct)?'':'<br>How to do it: '+p.expl):(p.st==='wrong'&&!p.why?' Compare your working with the right answer, then practise this skill.':'')}`}</p>`};
- const card=(x,c)=>`<div class="rv ${c}"><b>Question ${x.q}</b> &middot; ${sk(x.skill)}${T&&T.Q&&T.Q[x.q-1]?fig(T.Q[x.q-1]):''}<div class="qt">${x.stem}</div>${x.parts.map((p,j)=>part(x,p,j)).join('')}</div>`;
- let h='<h2>Fix these first</h2>';
- if(!r.fixFirst.length)h+='<ul class="fix u"><li>None. Every answer you were sure of was right.</li></ul>';
- else h+='<p>You were sure of these answers, but they were wrong. These are the mistakes most likely to cost marks in the exam.</p>'+(full?r.review.filter(x=>first[x.q]).map(x=>card(x,'rvf')).join(''):'<ul class="fix">'+r.fixFirst.map(li).join('')+'</ul>');
- if(full){const wrong=x=>x.parts.some(p=>p.st==='wrong'),oth=r.review.filter(x=>!first[x.q]&&wrong(x)),blank=r.review.filter(x=>!first[x.q]&&!wrong(x));
-  if(oth.length)h+='<h2>Other answers to go over</h2>'+oth.map(x=>card(x,'rvo')).join('');
-  if(blank.length)h+='<h2>Not answered</h2><p>These were left blank. They score 0 but are not counted as mistakes.</p>'+blank.map(x=>card(x,'')).join('')}
- else{
- h+='<h2>Other answers to go over</h2><ul class="fix u">'+(r.other.map(li).join('')||'<li>None.</li>')+'</ul>';
- if(r.notAnswered&&r.notAnswered.length){const by={};r.notAnswered.forEach(x=>{(by[x.skill]=by[x.skill]||[]).push(x.q+(x.step?' (step '+x.step+')':''))});h+='<h2>Not answered</h2><p>These were left blank. They score 0 but are not counted as mistakes.</p><ul class="fix u">'+Object.keys(by).map(k=>`<li><b>${esc(k)}</b><small>Question${by[k].length>1?'s':''} ${by[k].join(', ')}</small></li>`).join('')+'</ul>'}
- }
- h+='<h2>Right, but not secure</h2><p>You got these right but didn\'t mark them sure. Practise them until they feel easy.</p><ul class="fix u">'+(r.notSecure.map(x=>`<li><b>Question ${x.q}</b> &middot; ${sk(x.skill)}<small>Right, but ${x.given===false?`you didn't say how sure you were`:`you marked it as ${x.conf==='Guess'?'a guess':x.conf.toLowerCase()}`}.</small></li>`).join('')||'<li>None.</li>')+'</ul>';
- $('lists').innerHTML=h;math($('lists'));
- $('prac').innerHTML=(r.practice&&r.practice.length)?'<h2>What to practise</h2><ul class="fix u">'+r.practice.map(p=>`<li><b>${sk(p.skill)}</b>${p.wrong.length?`<small>Re-read what went wrong in question${p.wrong.length>1?'s':''} ${p.wrong.join(', ')} above.</small>`:p.blank&&p.blank.length?`<small>Have a go at question${p.blank.length>1?'s':''} ${p.blank.join(', ')}.</small>`:''}${p.sheet?`<small>${dl&&dl.student==='SENT'?`Your ${sk(p.sheet)} for this skill is attached to your report email.`:`Recommended: the ${sk(p.sheet)} for this skill.`}</small>`:''}${p.url?`<small>Then practise with <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.</small>`:''}</li>`).join('')+'</ul>':'';$('steps').innerHTML=r.steps.map(s=>`<li>${sk(s)}</li>`).join('');
- $('good').innerHTML=(r.positives&&r.positives.length)?'<b>What went well</b><ul>'+r.positives.map(g=>`<li>${sk(g)}</li>`).join('')+'</ul>':'';$('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
+ const box=(q,wrong,body)=>`<div class="rv${sure.has(q)?' rvf':wrong?' rvo':''}"><b>Question ${q}</b>${sure.has(q)?' &middot; <span class="sb">sure but wrong</span>':''}${body}</div>`;
+ const first=(a,b)=>sure.has(b.q)-sure.has(a.q)||a.q-b.q;
+ // Without a review (not switched on for this report) the answers come from the short lists instead.
+ const cards=n=>r.review?r.review.filter(x=>x.skill===n).sort(first).map(x=>box(x.q,x.parts.some(p=>p.st==='wrong'),`${T&&T.Q&&T.Q[x.q-1]?fig(T.Q[x.q-1]):''}<div class="qt">${x.stem}</div>${x.parts.map((p,j)=>part(x,p,j)).join('')}`))
+  :r.fixFirst.concat(r.other).filter(x=>x.skill===n).sort(first).map(x=>box(x.q,true,`<p>${x.step?'Step '+x.step+'. ':''}${said(esc(x.ans)+(x.ansText?' ('+x.ansText+')':''),x.conf,x.given)}${x.why}</p>`)).concat((r.notAnswered||[]).filter(x=>x.skill===n).map(x=>box(x.q,false,`<p>${x.step?'Step '+x.step+'. ':''}Not answered.</p>`)));
+ $('skills').innerHTML=r.skills.map(s=>{
+  const c=cards(s.name),ns=r.notSecure.filter(x=>x.skill===s.name).map(x=>x.q),p=(r.practice||[]).find(x=>x.u===s.u)||{},sheet=p.sheet||((r.stretch||[]).includes(s.u)?'stretch sheet':'');
+  const more=c.length?`${c.length} to go over`:ns.length?`${ns.length} not sure`:'';
+  const use=[sheet?`${s.rag==='G'?'For a challenge, try':'Practise with'} the <b>${sk(sheet)}</b>.`:'',p.url?`${sheet?'Then practise with':'Practise with'} <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.label)}</a>.`:''].filter(Boolean).join(' ');
+  return `<details class="sd ${s.rag}"><summary><h3>${sk(s.name)}</h3><span class="s">${s.got} of ${s.max} marks${more?' &middot; '+more:''}</span><span class="tag">${s.insufficient?'Not enough evidence':RT[s.rag]}</span><i class="ch"></i></summary><div class="in">${s.note?`<p>${esc(s.note)}</p>`:''}${use?`<p>${use}</p>`:''}${c.join('')}${ns.length?`<p>${c.length?'Also practise':'Practise'} question${ns.length>1?'s':''} ${listOf(ns)}: right, but you didn't mark ${ns.length>1?'them':'it'} sure.</p>`:''}${!c.length&&!ns.length?'<p>Every answer was right, and you were sure. Nothing to go over.</p>':''}</div></details>`}).join('');
+ math($('skills'));
+ const D=[...$('skills').children],all=()=>D.every(d=>d.open),oa=$('openall');
+ const name=()=>{oa.textContent=all()?'Close all':'Open all'};name();
+ oa.onclick=()=>{const o=!all();D.forEach(d=>{d.open=o})};
+ D.forEach(d=>d.addEventListener('toggle',()=>{name();if(d.open)fit(d)})); // equations can only be measured once they are showing
+ window.onbeforeprint=()=>D.forEach(d=>{d.open=true});
+ $('close').innerHTML=r.closing?`<b>${esc(r.closing)}</b>`:'';
  $('rback').innerHTML=backLink();
- document.body.classList.remove('taking','slim');$('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';fit($('lists'));window.scrollTo(0,0);
+ document.body.classList.remove('taking','slim');$('loading').style.display='none';$('test').style.display='none';$('report').style.display='block';window.scrollTo(0,0);
 }
 // The marking service sometimes never answers a request. Ask up to 3 times (after 15 and 30 seconds, or 2 seconds after
 // one fails) and use the first good answer; opening a test twice is safe, the server keeps one copy. Stop at 50 seconds.
