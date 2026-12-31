@@ -624,7 +624,7 @@ async function start(){
   if(d.done&&d.report){$('title').textContent=d.report.title+' Readiness Test';$('sub').textContent='You have finished this test. Here is your report.';return show(d.report,d.delivery)}
   if(d.error)return fail(d.error);
   if(d.bundle&&d.bundle.tests)return myTests(d.bundle);
-  T=d.test;$('title').textContent=T.title;$('title').insertAdjacentHTML('beforeend','<span class="rt"> Readiness Test</span>');$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(d.closesText&&!inBundle?` Please finish by ${d.closesText}.`:'');if(inBundle){const o=document.getElementById('topback');if(o)o.remove();$('sub').insertAdjacentHTML('afterend','<div id="topback">'+backLink()+'</div>')}
+  T=d.test;$('title').textContent=T.title;$('title').insertAdjacentHTML('beforeend','<span class="rt"> Readiness Test</span>');$('sub').textContent=`${T.Q.length} questions. For each answer, say how sure you are. Your report appears as soon as you finish.`+(inBundle?(d.closes?` Open until ${new Date(d.closes-1).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'})}.`:''):d.closesText?` Please finish by ${d.closesText}.`:'');if(inBundle){const o=document.getElementById('topback');if(o)o.remove();$('sub').insertAdjacentHTML('afterend','<div id="topback">'+backLink()+'</div>')}
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   const n=x=>x&&x.A?x.A.filter(a=>a&&a.v&&a.v.some(v=>v!==null&&v!=='')).length:-1;
   if(d.progress&&d.progress.r&&(!s||s.r!==d.progress.r))s=d.progress; // v3.7.5: reopened by the owner, the server's answers win
